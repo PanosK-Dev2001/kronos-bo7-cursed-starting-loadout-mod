@@ -1,0 +1,120 @@
+# Development notes
+
+Findings from building and testing the mod (December 2026, Kronos BO7).
+Everything here was checked in-game with `tools/start_loadout_diag` or the
+mod's own debug log, unless marked as a guess.
+
+## How the starting weapons are handed out
+
+1. **Spawn (t ≈ 0.2 s).** The game builds the player's loadout and calls the
+   loadout-built callback `level.var_1f72e89d9af3c430` with `self` = player and
+   the loadout struct. Kronos's `custom_scripts/mp_bo6_loadout.gsc` already
+   sets this callback, so a mod must **wrap** it (call the previous one), not
+   replace it. It fires in Zombies, Cursed modes included.
+2. **~1 s after spawn.** In the Cursed modes the stock "starting weapon
+   override" (`level.zm_mode_modifiers.var_a551bdc7e905a4fd` is true) builds
+   `sat_pi_alcor_mp` (1911) and `sat_me_knife_mp` (knife) with
+   `weapon::makeweaponwithdefaults()`, which passes each through
+   `self [[ level.addbaseattachments ]]( weapon )`, then gives the result.
+   Whatever the hook returns is what the player gets.
+3. The loadout's own weapons are built first and then replaced by the override.
+
+## Loadout struct fields (Zombies)
+
+| Field | Holds | Example |
+|---|---|---|
+| `loadoutPrimary` | Starting weapon name (no `_mp`) | `sat_pi_timir` |
+| `loadoutPrimaryAttachments` | Its attachments | `sat_stock_akimbo_pi_timir`, ... |
+| `loadoutPrimaryVariantID` | Blueprint id | `0` |
+| `var_94d0f8ea18599de3` | The built primary weapon object | `sat_pi_timir_mp` |
+| `loadoutSecondary` | Unused in Zombies | `none` |
+| `loadoutTertiary` | **Melee weapon** | `sat_me_ballisticknife` |
+| `var_9dcef9a8722c3abb` | The built melee weapon object | `sat_me_ballisticknife_mp` |
+| `loadoutMeleeSlot` | Unused in Zombies | `none` |
+
+## Zombie Builds
+
+- Saved builds are in `self.favoriteweapons[ "<weapon>_mp" ]`. Kronos's
+  `zm_bo6_builds.gsc` writes to `self.var_9b26c9a8c154627`: it is the **same
+  array** (same keys at the same time).
+- Build entry fields: `.attachments` and `.attachmentvariantids` (17 slots,
+  `"none"` / `0` when empty), `.variantid`, `.camoref`, `.reticle`,
+  `.cosmeticattachment`, `.stickers`, `.chroma`.
+- `weaponmetadata::function_c68204eff69ed046( "<weapon>_mp" )` builds the
+  weapon from that entry, or returns `undefined` with no build. It needs the
+  `_mp` suffix. Building re-enters `level.addbaseattachments`.
+- Only weapons in the mode's weapon list get entries (47 BO7 weapons here).
+- **BO6 (`t10_`) builds arrive ~3.5 s after spawn**, after the hand-out. For
+  BO6 picks the mod uses the loadout's built weapon object instead, which
+  already carries the BO6 build.
+- Weapons with no saved build (e.g. `sat_me_maru`, a BO6 pickaxe) also fall
+  back to the loadout's built weapon. Works fine.
+
+## Cursed Reimagined interaction
+
+- It wraps `level.addbaseattachments` within a couple of frames of it being
+  defined (`level.cursed_1911_build_hooked = 1`) and swaps the 1911 / knife
+  for their Zombie Builds using one-shot flags
+  `self.cursed_1911_build_pending` / `self.cursed_knife_build_pending`.
+  Its wrapper does **not** call the previous hook for those two weapons, so our
+  wrapper must be the outermost one: we wait (max 10 frames) for its flag.
+- Optional "Zombie Builds = PaP" (`level.cursed_opt_builds_pap = 1`, on by
+  default): moves every non-blueprint build's attachments to
+  `.builds_pap_att` / `.builds_pap_ids` and adds them back in the
+  `"on_add_pap_attachments"` callback, only those not already on the gun.
+  The mod puts them back for its one build call, then restores the entry.
+- Its classic knife (Mocha Maul) code works with any melee; the classic
+  hits-to-kill damage only applies to `sat_me_knife_mp`. The BO1-style 1911
+  damage only applies to `sat_pi_alcor_mp`.
+
+## Pack-a-Punch
+
+- PaP rebuilds from the gun's own attachments and adds pack parts
+  (`sat_zm_<weapon>_pack`, receivers).
+- **Stock rule, 1911 only:** PaP adds `sat_stock_akimbo_pi_alcor` and
+  `sat_rec_pi_alcor_pap`, so the 1911 becomes akimbo even with no akimbo in the
+  build (tested with Cursed Reimagined off). Other pistols keep exactly their
+  attachments (a non-akimbo Jäger 45 stayed single). Kept on purpose: it is
+  the classic feel and akimbo can be toggled in BO7.
+
+## Weapon names
+
+Source: `cod25/kronos/challenges.tsv` (camo challenges per weapon) and Kronos's
+UI Lua. In-game names are only listed where confirmed.
+
+| | BO7 (`sat_`) | BO6 (`t10_`) |
+|---|---|---|
+| Pistols | `sat_pi_alcor` (1911), `sat_pi_timir` (Jäger 45), `sat_pi_atlas`, `sat_pi_orion` | `t10_pi_p12_paris30`, `t10_pi_p13_usugar9`, `t10_pi_p14_mable`, `t10_pi_p14_stiger`, `t10_pi_p42_pyork` |
+| Melee | `sat_me_knife`, `sat_me_ballisticknife`, `sat_me_shockbaton`, `sat_me_maru`, `sat_me_castor`, `sat_me_nashira`, `sat_me_saiph`, `sat_me_wasat` | `t10_me_p15_knife`, `p16_bat`, `p30_cleaver`, `p31_drill`, `p36_skateboard`, `p37_katanas`, `p38_sais`, `p39_nunchaku`, `p40_bostaff`, `p48_keene`, `p51_pickaxe`, `p55_bgloves`, `p59_csaw` |
+
+`sat_pi_ztronraygun` is a Wonder Weapon and is excluded from pistol picks.
+
+## Kronos facts used
+
+- Mods live in `cod25/kronos/mods/<id>/` (`mod.json`, `scripts/*.gsc`,
+  `lua/*_post.lua`). Kronos compiles each `.gsc` to `scripts/compiled/*.gscc`
+  on launch; delete the `.gscc` to force a rebuild. Enabled state is in
+  `cod25/kronos/mods.json`.
+- Storage API: `nengine_store_set( store, key, value )` /
+  `nengine_store_save( store, file )` writes
+  `cod25/kronos/<store>/<file>.json`; `nengine_store_load` / `_get` read it.
+- Gametypes: `zm_rb_r_mod` (Cursed), `zm_rb_r_mod_survival`
+  (Cursed Survival), `zm_rb_rh_mod` (Mister Peeks Mayhem), `zm_rb` (standard).
+- Pregame loadout pages (Lua): `ZMLoadoutOverview`, `ZMLoadoutConfirmation`.
+
+## Test results (v0.1)
+
+| Mode | Cursed Reimagined | Picks | Result |
+|---|---|---|---|
+| Cursed Survival | on | Jäger 45 akimbo + ballistic knife | Full build at spawn, PaP I keeps akimbo |
+| Cursed | off | Jäger 45 akimbo + ballistic knife | Full build, PaP III on both |
+| Mister Peeks Mayhem | off | 1911 akimbo + Maru | 1911 build, Maru via loadout weapon, PaP III |
+| Cursed Survival | off | BO6 usugar9 + BO6 pickaxe | Both via loadout weapon, PaP III keeps akimbo |
+| Mister Peeks Mayhem | off | AR + shock baton | 1911 kept, melee swapped |
+| Cursed Survival | off | Jäger 45 single | Stays single after PaP I |
+| any | off | 1911 without akimbo | Single at spawn, akimbo after PaP (stock) |
+| any | off | AR (default 1911 build) | 1911 with Zombie Build |
+| any | off | Going down | Keeps the swapped pistol and melee |
+
+Not tested yet: co-op (2+ players); Cursed Reimagined on with a non-pistol
+starting weapon; the version without settings switches (same logic).

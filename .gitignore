@@ -1,0 +1,8 @@
+# Kronos compiles every .gsc into scripts/compiled/*.gscc on launch
+compiled/
+*.gscc
+
+# Editor / OS
+.vscode/
+Thumbs.db
+desktop.ini

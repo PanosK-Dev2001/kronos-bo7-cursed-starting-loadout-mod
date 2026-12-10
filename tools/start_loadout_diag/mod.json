@@ -1,0 +1,6 @@
+{
+  "name": "Starting Loadout Diagnostic",
+  "author": "AmazzingKappa",
+  "version": "0.1",
+  "description": "Test build. Changes nothing in-game: logs the Zombies loadout, the starting-weapon hand-out and Zombie Builds to cod25/kronos/sld_diag/report.json."
+}
