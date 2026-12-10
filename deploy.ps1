@@ -27,8 +27,8 @@ function Copy-Mod([string]$Source, [string]$Id) {
     Write-Host "Deployed $Id -> $dst"
 }
 
-Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_start_loadout') 'cursed_start_loadout'
+Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_starting_loadout') 'cursed_starting_loadout'
 if ($Diag) {
-    Copy-Mod (Join-Path $PSScriptRoot 'tools\start_loadout_diag') 'start_loadout_diag'
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\starting_loadout_diag') 'starting_loadout_diag'
 }
 Write-Host "Done. Enable the mod in the Kronos launcher if it is not already on."

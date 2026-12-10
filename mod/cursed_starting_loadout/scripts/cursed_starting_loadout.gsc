@@ -6,7 +6,7 @@
 // when Cursed Reimagined's "Zombie Builds = PaP" option is on).
 // Every other mode is left untouched.
 //
-// How (all confirmed with the start_loadout_diag test build):
+// How (all confirmed with the starting_loadout_diag test build):
 //  - The loadout-built callback level.var_1f72e89d9af3c430 runs at spawn in
 //    these modes too, with loadoutPrimary (starting weapon) and
 //    loadoutTertiary (melee). We remember a pistol / melee pick from it.
@@ -16,7 +16,7 @@
 //    requests first and returns the picked weapon's Zombie Build instead.
 //  - Nothing found / anything fails: the request continues down the chain
 //    unchanged (Cursed's 1911 / knife, or stock).
-// Debug log: cod25/kronos/cursed_start_loadout/debug_<mode>.json
+// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json
 
 #using scripts\common\callbacks;
 #using scripts\common\system;
@@ -24,17 +24,17 @@
 #using scripts\mp\common\utility\game_utility;
 #using scripts\mp\weaponmetadata;
 
-#namespace cursed_start_loadout;
+#namespace cursed_starting_loadout;
 
 function private autoexec __init__system__()
 {
-    system::register( #"cursed_start_loadout", undefined, &init, undefined );
+    system::register( #"cursed_starting_loadout", undefined, &init, undefined );
 }
 
 function init()
 {
     // SETTINGS
-    level.csl_debug = 1;          // 1 = write cod25/kronos/cursed_start_loadout/debug_<mode>.json
+    level.csl_debug = 1;          // 1 = write cod25/kronos/cursed_starting_loadout/debug_<mode>.json
     level.csl_gametype = game_utility::getgametype();
     if ( !csl_supported_mode() )
     {
@@ -357,13 +357,13 @@ function private csl_writer()
             continue;
         }
         level.csl_dirty = 0;
-        nengine_store_set( "cursed_start_loadout", "count", level.csl_log.size );
+        nengine_store_set( "cursed_starting_loadout", "count", level.csl_log.size );
         for ( i = 0; i < level.csl_log.size; i++ )
         {
-            nengine_store_set( "cursed_start_loadout", "l" + csl_pad( i ), level.csl_log[ i ] );
+            nengine_store_set( "cursed_starting_loadout", "l" + csl_pad( i ), level.csl_log[ i ] );
         }
         // One file per mode (debug_zm_rb_r_mod.json, ...), so test runs in different modes don't overwrite each other.
-        nengine_store_save( "cursed_start_loadout", "debug_" + level.csl_gametype );
+        nengine_store_save( "cursed_starting_loadout", "debug_" + level.csl_gametype );
     }
 }
 

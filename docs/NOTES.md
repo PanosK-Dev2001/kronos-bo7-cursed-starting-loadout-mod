@@ -1,7 +1,7 @@
 # Development notes
 
 Findings from building and testing the mod (December 2026, Kronos BO7).
-Everything here was checked in-game with `tools/start_loadout_diag` or the
+Everything here was checked in-game with `tools/starting_loadout_diag` or the
 mod's own debug log, unless marked as a guess.
 
 ## How the starting weapons are handed out

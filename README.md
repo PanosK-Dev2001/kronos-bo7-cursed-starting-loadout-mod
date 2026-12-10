@@ -27,32 +27,57 @@ instead, built with **your saved Zombie Build** (attachments, camo, everything).
 
 ## Install
 
-**Manual:** copy `mod/cursed_start_loadout` into `cod25/kronos/mods/`, then
+**Manual:** copy `mod/cursed_starting_loadout` into `cod25/kronos/mods/`, then
 enable **Cursed Starting Loadout** in the Kronos launcher.
 
-**From this repo (PowerShell):**
+**From this repo (PowerShell):** `deploy.ps1` copies the latest version from the
+repo into the game. Run it from the repo folder:
 
 ```powershell
-.\deploy.ps1
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 ```
 
-Use `-KronosDir "<path>\cod25\kronos"` if your install is elsewhere.
+What it does:
+
+- Copies `mod/cursed_starting_loadout/mod.json` and `scripts/*.gsc` into
+  `cod25/kronos/mods/cursed_starting_loadout/`.
+- Deletes the old compiled cache (`scripts/compiled/*.gscc`), so Kronos
+  rebuilds the scripts on the next launch instead of running an outdated copy.
+- Touches nothing else in the game folder.
+
+Options:
+
+| Option | Does |
+|---|---|
+| `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
+| `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
+
+Why `-ExecutionPolicy Bypass`: Windows blocks local `.ps1` scripts by default.
+This runs the script once without changing any Windows setting. If you have
+allowed local scripts (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`),
+plain `.\deploy.ps1` works too.
+
+**Development loop:** edit in the repo → run `deploy.ps1` → start a Cursed match
+→ check `cod25/kronos/cursed_starting_loadout/debug_<mode>.json`.
 
 ## Settings
 
-One setting at the top of `scripts/cursed_start_loadout.gsc`:
+One setting at the top of `scripts/cursed_starting_loadout.gsc`:
 
 | Setting | Default | Does |
 |---|---|---|
-| `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_start_loadout/debug_<mode>.json` |
+| `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
 
 ## Repository layout
 
 | Path | What |
 |---|---|
-| `mod/cursed_start_loadout/` | The mod |
-| `tools/start_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
-| `docs/NOTES.md` | How it works, weapon names, test results |
+| `mod/cursed_starting_loadout/` | The mod |
+| `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
+| `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
+| `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
+| `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |
+| `CLAUDE.md` | Project guide for AI-assisted development sessions |
 | `deploy.ps1` | Copies the mod into the Kronos mods folder |
 
 ## License

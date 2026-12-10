@@ -1,0 +1,64 @@
+# Cursed Starting Loadout: project guide
+
+Black Ops 7 Zombies mod (GSC) for the Kronos offline client. In the Cursed modes
+it replaces the forced 1911 + knife with the pistol and melee from the player's
+normal Zombies loadout, using their full Zombie Build.
+
+## Read first
+
+| Doc | Read it for |
+|---|---|
+| `docs/CODE_GUIDE.md` | What every function and variable in the mod does, and the rules the code must keep |
+| `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, Cursed Reimagined, weapon names, test results |
+| `docs/DEVLOG.md` | How we got here, and every pitfall we hit |
+
+## How we work
+
+- **Investigate first, build in small steps.** The stock game scripts are not
+  on disk, so nothing about the engine is assumed: prove it in-game first
+  (diagnostic tool or debug log), then build on it.
+- **The user tests in-game; Claude reads the logs.** Give clean numbered test
+  steps: which mods are on in the launcher, which loadout, which mode, what to
+  look for. One mode per test, so per-mode logs don't overwrite each other.
+- **Ask before** changing behaviour or settings, and before every push
+  (the repo is public).
+
+## Workflow
+
+1. Edit in this repo (`mod/cursed_starting_loadout/`).
+2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
+   (`-Diag` also deploys `tools/starting_loadout_diag`). It clears the compiled
+   cache so Kronos recompiles.
+3. User plays a Cursed match (launcher: this mod on, others as the test says).
+4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_starting_loadout\debug_<mode>.json`.
+   Only keys `l000` .. `l<count-1>` belong to the last run; older keys can linger.
+5. Commit; push only when the user says so.
+
+## Paths
+
+- Game: `D:\Games\Kronos BO7\cod25\kronos\` (mods in `mods\`, enabled state in `mods.json`).
+- Installed mod id (folder name): `cursed_starting_loadout` (renamed from
+  `cursed_start_loadout` on 2026-12-10). Kronos keys the enabled state on it, so
+  a rename means re-enabling the mod in the launcher. Avoid renaming once
+  other people have it installed.
+- Reference mods (read-only, learning only, no license): `mods\cursed_reimagined\`,
+  `mods\vega_menu\`, Kronos's own `custom_scripts\`.
+
+## GSC rules learned the hard way
+
+- No dynamic field access (`self.( name )` is not GSC): write each field out.
+- Avoid `struct` as an identifier.
+- Wrap callbacks and hooks, never replace them: save the previous function,
+  call it, and keep passing through when not acting.
+- Only use builtins already seen compiling in Cursed Reimagined, Vega or
+  Kronos's scripts; when unsure, grep those first.
+- Weapon names compare as strings: `weapon.basename == "sat_pi_alcor_mp"`.
+- Zombie Build lookups need the `_mp` suffix.
+
+## Tooling notes (this PC)
+
+- PowerShell 5.1: no `&&`; `robocopy` exit code 1 means success.
+- `git` / `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI`
+  (sessions started before install may not have them on PATH).
+- Commit identity is set per repo (GitHub noreply address). SSH key has no
+  passphrase; pushing works non-interactively.
