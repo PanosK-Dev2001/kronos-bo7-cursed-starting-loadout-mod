@@ -55,6 +55,11 @@ One setting at the top of `scripts/cursed_start_loadout.gsc`:
 | `docs/NOTES.md` | How it works, weapon names, test results |
 | `deploy.ps1` | Copies the mod into the Kronos mods folder |
 
+## License
+
+[MIT](LICENSE). Use it, change it, build something better on top of it: just
+keep the copyright notice so the credit stays with the code.
+
 ## Credits
 
 - Hook approach (wrapping `level.addbaseattachments` and the stock Zombie Build
