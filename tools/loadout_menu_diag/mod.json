@@ -1,0 +1,7 @@
+{
+    "name": "Loadout Menu Diagnostic",
+    "author": "AmazzingKappa (PanosK-Dev2001)",
+    "version": "0.1",
+    "type": "ui",
+    "description": "Test build. Changes nothing: logs every menu the game opens and the widgets inside it to the Kronos client log (cod25/poi_reg.log, lines start with [lmd]). Used to find how the pre-match loadout screen locks the weapon and melee slots in Cursed."
+}
