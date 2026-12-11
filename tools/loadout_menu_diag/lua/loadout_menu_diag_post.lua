@@ -1,54 +1,97 @@
--- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua)
+-- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.2
 --
 -- Why it exists:
 --   Before a Cursed match you can open "Edit Loadout", but the weapon, melee
---   and equipment slots are locked. We want to know HOW the game locks them,
---   so we can later unlock just the pistol and melee slots.
+--   and equipment slots are locked. We want to know WHICH game function
+--   decides that, so we can later unlock just the pistol and melee slots.
 --
 -- What it does:
 --   Nothing in the game changes. It only writes lines to the Kronos client
 --   log, cod25\poi_reg.log (rewritten at every game start). Every line we
 --   write starts with "[lmd]" (Loadout Menu Diagnostic) so it is easy to find.
 --
---   MENU OPEN   every menu the game opens: its name and the menus under it.
---   TREE        1.5 seconds after a menu opens (so its lists have filled in):
---               every widget inside it, one per line, indented by depth.
+--   MENU OPEN     every menu the game opens: its name and the menus under it.
+--   SURVEY        once, when the first loadout menu opens: which game
+--                 modules exist and the readable names inside them.
+--   TRACE START   a loadout menu (ZMLoadoutOverview / ZMLoadoutConfirmation)
+--                 is about to be built. For the next TRACE_WINDOW_MS we log
+--                 every call into the traced game modules:
+--     CALL          module.function(arguments) -> results
+--   TRACE END     the window closed, with how many times each function ran.
+--
+-- Round 1 (version 0.1) listed every widget in each menu. That showed the
+-- slot texts exist whether a slot is locked or not, so widget lists are now
+-- off (LOG_WIDGET_TREES) and we trace the functions behind the menu instead.
 --
 -- Words used below:
 --   menu     a full screen or popup (main menu, lobby, loadout editor...).
 --   widget   one piece of a menu: a button, a text, an image, a list...
---   LUI      the game's own UI system. Its functions are reached through
---            globals such as LUI, MenuBuilder and Engine.
+--   module   a Lua table of game functions, such as LOADOUT or CONDITIONS.
+--   LUI      the game's own UI system (globals LUI, MenuBuilder, Engine).
 --   hash     many game names are stored as numbers made from the text
---            (for example "ZMMainMenu" becomes a big number). xhash(text)
---            turns a text into that number so we can compare.
+--            ("ZMMainMenu" becomes a big number). xhash(text) makes that
+--            number so we can compare. Most module function names are
+--            hashes, so the log shows them as "xhash: #x...".
+--   wrap     put our function in place of a game function; ours calls the
+--            original with the same arguments and returns exactly what it
+--            returned, logging on the side. The game behaves the same.
 --
--- Written from scratch. Vega Menu and the Kronos HUD mods were read only to
--- learn which game functions exist (MenuBuilder.buildMenu, getFirstChild,
--- getNextSibling, Wait(...).onComplete); no code was copied.
+-- Written from scratch. Vega Menu and Kronos's own Lua were read only to
+-- learn which game functions and modules exist; no code was copied.
 
 do
   ---------------------------------------------------------------------------
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local TREE_DELAY_MS = 1500             -- wait before listing a menu's widgets
-  local MAX_TREE_DEPTH = 12              -- how deep to go inside a menu
-  local MAX_CHILDREN_PER_WIDGET = 80     -- stop listing after this many children
-  local MAX_LINES_PER_TREE = 600         -- stop one menu's list after this many lines
-  local MAX_LINES_TOTAL = 30000          -- stop logging after this many lines
+  local VERSION = "0.2"
+  local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
   local HOOK_RETRY_MS = 1000
 
-  -- A widget value is logged when its field name contains one of these words.
-  local INTERESTING_WORDS = {
-    "lock", "disab", "enabl", "restrict", "avail", "edit", "readonly",
-    "hidden", "visible", "slot", "weapon", "melee", "category", "item",
-    "loadout", "class", "state", "mode",
+  -- Tracing
+  local TRACE_WINDOW_MS = 25000          -- how long to trace after a loadout menu opens
+  local MAX_LOGGED_CALLS_PER_FUNCTION = 6  -- per window; the summary still counts all
+  local MAX_ARGUMENTS_SHOWN = 6
+
+  -- Menus that start a trace window.
+  local TRACED_MENU_NAMES = { "ZMLoadoutOverview", "ZMLoadoutConfirmation" }
+
+  -- Game modules whose functions we wrap (only the ones that exist).
+  -- PlaylistUtils and Playlist are left out on purpose: Kronos wraps
+  -- functions there itself (map filtering), and we don't want to get in
+  -- the way of that.
+  local TRACED_MODULE_NAMES = {
+    "LOADOUT", "CONDITIONS", "GUNSMITH", "WeaponBuildUtils", "WEAPON",
+    "GameModesUtils", "ZM", "GameType",
   }
 
+  -- Globals whose names contain one of these words are listed in the survey.
+  local SURVEY_GLOBAL_WORDS = {
+    "LOADOUT", "WEAPON", "GUNSMITH", "LOCK", "RESTRICT", "CURSED", "CLASS",
+    "ZM", "CONDITION", "EQUIP", "MELEE", "SLOT",
+  }
+
+  -- Readable names that might be behind a hashed function name. If xhash of
+  -- one of these equals a traced key, the log shows the name instead.
+  local CANDIDATE_FUNCTION_NAMES = {
+    "IsLocked", "IsItemLocked", "IsWeaponLocked", "IsSlotLocked",
+    "IsLoadoutLocked", "IsLoadoutSlotLocked", "IsWeaponSlotLocked",
+    "IsRestricted", "IsWeaponRestricted", "IsItemRestricted",
+    "IsSlotRestricted", "IsLoadoutRestricted", "IsDisabled",
+    "IsSlotDisabled", "IsItemDisabled", "IsWeaponDisabled",
+    "IsEditable", "IsSlotEditable", "IsLoadoutEditable", "CanEdit",
+    "CanEditLoadout", "CanEditSlot", "CanEditWeapon", "IsCursed",
+    "IsCursedMode", "IsCursedActive", "IsBlackOpsClassic",
+    "IsClassicMode", "IsDefaultWeapon", "IsDefaultKnife",
+    "IsDefaultLoadout", "UseDefaultLoadout", "GetLockedText",
+    "GetLockReason", "GetRestriction", "IsWeaponLockedInMode",
+    "IsLoadoutLockedInMode",
+  }
+
+  local LOG_WIDGET_TREES = false         -- round 1 output, off now
+
   -- Menu names we can recognise even when the game gives us only a hash.
-  -- Most are guesses; a guess that never matches costs nothing.
   local KNOWN_MENU_NAMES = {
     "mainmenu", "ZMMainMenu", "ZMPublicLobby", "privatematchlobby",
     "ZMMatchSelection", "ZMLoadoutOverview", "ZMLoadoutConfirmation",
@@ -58,8 +101,11 @@ do
     "WeaponSelect", "WeaponSelection", "WeaponCategory", "WeaponCategories",
     "ChooseWeapon", "Gunsmith", "GunsmithMenu", "WeaponBuild",
     "ZMAugmentLandingMenu", "ZMAugmentListMenu", "AugmentSelectMenu",
-    "editgobblegumloadoutbutton", "SystemOverlay_Compact", "PopupMessage",
+    "SystemOverlay_Compact", "PopupMessage",
   }
+
+  -- Game settings (dvars) logged when a trace starts, to tell modes apart.
+  local LOGGED_DVARS = { "s1_engine_gt", "ui_gametype", "g_gametype", "ui_mapname" }
 
   ---------------------------------------------------------------------------
   -- Start-up: if this file runs a second time (UI reload), switch off the
@@ -70,7 +116,13 @@ do
     pcall(previous_copy.stop)
   end
 
-  local diag = { enabled = true, lines_written = 0, menus_seen = 0, hook_tries = 0 }
+  local diag = {
+    enabled = true, lines_written = 0, menus_seen = 0, hook_tries = 0,
+    trace_window = 0,         -- number of the current trace window (0 = none yet)
+    tracing = false,          -- true while a trace window is open
+    wrapped = {},             -- every function we wrapped (to undo and to count)
+    surveyed = false,
+  }
   rawset(_G, "LoadoutMenuDiag", diag)
 
   ---------------------------------------------------------------------------
@@ -79,7 +131,7 @@ do
   ---------------------------------------------------------------------------
   local function read_field(object, key) return object[key] end
 
-  -- Turn a text into the game's hash number, or nil if not possible.
+  -- Turn a text into the game's hash, or nil if not possible.
   local function to_hash(text)
     local xhash = rawget(_G, "xhash")
     if type(xhash) ~= "function" then return nil end
@@ -120,8 +172,6 @@ do
     return hashed ~= nil and game_name == hashed
   end
 
-  -- A readable name for a menu: the text itself, a known name that matches
-  -- its hash, or the raw value as text.
   local function readable_menu_name(game_name)
     if type(game_name) == "string" then return game_name end
     for _, known in ipairs(KNOWN_MENU_NAMES) do
@@ -130,6 +180,9 @@ do
     return "unknown:" .. tostring(game_name)
   end
 
+  -- Keep every value a function returned, even trailing nils.
+  local function pack(...) return { count = select("#", ...), ... } end
+
   ---------------------------------------------------------------------------
   -- Logging
   ---------------------------------------------------------------------------
@@ -137,8 +190,7 @@ do
     if not diag.enabled or diag.lines_written >= MAX_LINES_TOTAL then return end
     diag.lines_written = diag.lines_written + 1
     local line = LOG_PREFIX .. text
-    local kronos = rawget(_G, "KRONOS")
-    local kronos_log = safe_get(kronos, "log")
+    local kronos_log = safe_get(rawget(_G, "KRONOS"), "log")
     if type(kronos_log) == "function" then
       pcall(kronos_log, line)
     else
@@ -151,159 +203,323 @@ do
 
   -- A short, one-line text for any Lua value.
   local function short_text(value)
-    local text = tostring(value)
+    local kind = type(value)
+    if kind == "string" then
+      local text = value:gsub("[\r\n]+", " ")
+      if #text > 60 then text = text:sub(1, 57) .. "..." end
+      return "\"" .. text .. "\""
+    end
+    if kind == "table" then return "table" end
+    if kind == "function" then return "function" end
+    local ok, text = pcall(tostring, value)
+    if not ok then return "?" end
     text = text:gsub("[\r\n]+", " ")
-    if #text > 80 then text = text:sub(1, 77) .. "..." end
+    if #text > 60 then text = text:sub(1, 57) .. "..." end
     return text
   end
 
-  -- true when a field name contains one of the INTERESTING_WORDS.
-  local function is_interesting_field(field_name)
-    local lower = string.lower(tostring(field_name))
-    for _, word in ipairs(INTERESTING_WORDS) do
-      if lower:find(word, 1, true) then return true end
+  -- "a, b, c" for a list of values, cut after MAX_ARGUMENTS_SHOWN.
+  local function list_text(values, count)
+    local parts = {}
+    for i = 1, math.min(count, MAX_ARGUMENTS_SHOWN) do parts[#parts + 1] = short_text(values[i]) end
+    if count > MAX_ARGUMENTS_SHOWN then parts[#parts + 1] = "..." end
+    return table.concat(parts, ", ")
+  end
+
+  -- Log a long list of names over several lines of about 200 characters.
+  local function log_name_list(title, names)
+    table.sort(names)
+    local line = ""
+    for _, name in ipairs(names) do
+      if #line + #name > 200 then log_line(title .. line); line = "" end
+      line = line .. (line == "" and "" or ", ") .. name
+    end
+    if line ~= "" then log_line(title .. line) end
+  end
+
+  local function contains_any_word(text, words)
+    local upper = string.upper(text)
+    for _, word in ipairs(words) do
+      if upper:find(string.upper(word), 1, true) then return true end
     end
     return false
   end
 
   ---------------------------------------------------------------------------
-  -- Describing one widget
+  -- Timers and game state
   ---------------------------------------------------------------------------
-
-  -- The field name the parent stores this child under (for example
-  -- parent.Label = child gives "Label"), or "?" when there is none.
-  local function field_name_in_parent(parent, child)
-    if parent == nil then return "-" end
-    local found = "?"
-    pcall(function()
-      for key, value in pairs(parent) do
-        if value == child and type(key) == "string" then found = key; return end
-      end
-    end)
-    return found
-  end
-
-  -- Simple values (true/false, numbers, short texts) stored on the widget
-  -- whose field name looks related to locking or loadouts.
-  local function interesting_values(widget)
-    local parts = {}
-    pcall(function()
-      for key, value in pairs(widget) do
-        local kind = type(value)
-        if (kind == "boolean" or kind == "number" or kind == "string") and is_interesting_field(key) then
-          parts[#parts + 1] = tostring(key) .. "=" .. short_text(value)
-          if #parts >= 12 then return end
-        end
-      end
-    end)
-    table.sort(parts)
-    return table.concat(parts, " ")
-  end
-
-  local function describe_widget(widget, parent)
-    local parts = { "[" .. field_name_in_parent(parent, widget) .. "]" }
-
-    local id = safe_get(widget, "id")
-    if id ~= nil then parts[#parts + 1] = "id=" .. short_text(id) end
-
-    local text = safe_call(widget, "getText") or safe_call(widget, "GetText")
-    if text ~= nil and text ~= "" then parts[#parts + 1] = "text=\"" .. short_text(text) .. "\"" end
-
-    local values = interesting_values(widget)
-    if values ~= "" then parts[#parts + 1] = values end
-
-    return table.concat(parts, " ")
-  end
-
-  ---------------------------------------------------------------------------
-  -- Listing every widget in a menu (a "tree")
-  ---------------------------------------------------------------------------
-  local function log_tree(menu, menu_name)
-    local lines_in_tree = 0
-    local was_cut = false
-
-    local function visit(widget, parent, depth)
-      if lines_in_tree >= MAX_LINES_PER_TREE then was_cut = true; return end
-      lines_in_tree = lines_in_tree + 1
-      log_line(string.rep("  ", depth) .. describe_widget(widget, parent))
-
-      if depth >= MAX_TREE_DEPTH then return end
-      local child = safe_call(widget, "getFirstChild")
-      local children_seen = 0
-      while child ~= nil and children_seen < MAX_CHILDREN_PER_WIDGET do
-        visit(child, widget, depth + 1)
-        children_seen = children_seen + 1
-        child = safe_call(child, "getNextSibling")
-      end
-      if child ~= nil then was_cut = true end
-    end
-
-    log_line("TREE BEGIN " .. menu_name)
-    visit(menu, nil, 1)
-    log_line("TREE END " .. menu_name .. " widgets=" .. lines_in_tree .. (was_cut and " (cut short)" or ""))
-  end
-
   -- Run a function after a delay, using a widget's Wait timer.
   local function run_later(widget, delay_ms, action)
     local timer = safe_call(widget, "Wait", delay_ms)
     if timer == nil then return false end
-    local ok = pcall(function()
+    return pcall(function()
       timer.onComplete = function() pcall(action) end
     end)
-    return ok
   end
 
-  ---------------------------------------------------------------------------
-  -- What is open right now: the stack of menus, oldest first.
-  ---------------------------------------------------------------------------
+  local function lui_root()
+    local root = nil
+    pcall(function() root = rawget(_G, "LUI").GetRoot() end)
+    return root
+  end
+
+  local function read_dvar(name)
+    local value = nil
+    pcall(function()
+      local hash_dvar = rawget(_G, "xhashdvar") or safe_get(rawget(_G, "CLUA"), "PushXHashDvar")
+      local key = type(hash_dvar) == "function" and hash_dvar(name) or name
+      value = rawget(_G, "Dvar").GetDvarString(key)
+    end)
+    return value == nil and "?" or tostring(value)
+  end
+
   local function menu_stack_text()
     local names = {}
     pcall(function()
-      local engine = rawget(_G, "Engine")
-      local root = safe_call(engine, "GetLuiRoot")
-      if root == nil then
-        local get_root = safe_get(rawget(_G, "LUI"), "GetRoot")
-        if type(get_root) == "function" then root = get_root() end
-      end
+      local root = safe_call(rawget(_G, "Engine"), "GetLuiRoot") or lui_root()
       local stack = safe_get(safe_get(root, "flowManager"), "menuInfoStack")
       if type(stack) ~= "table" then return end
-      for i = 1, #stack do
-        names[#names + 1] = readable_menu_name(safe_get(stack[i], "name"))
-      end
+      for i = 1, #stack do names[#names + 1] = readable_menu_name(safe_get(stack[i], "name")) end
     end)
     if #names == 0 then return "(unknown)" end
     return table.concat(names, " > ")
   end
 
-  local function current_gametype()
-    local value = safe_get(rawget(_G, "KRONOS"), "gametype")
-    if type(value) == "function" then
-      local ok, result = pcall(value)
-      value = ok and result or nil
+  ---------------------------------------------------------------------------
+  -- Survey: what game modules and names exist (logged once)
+  ---------------------------------------------------------------------------
+  local function survey()
+    if diag.surveyed then return end
+    diag.surveyed = true
+
+    -- Globals with an interesting name, and what kind of value they are.
+    local globals = {}
+    pcall(function()
+      for name, value in pairs(_G) do
+        if type(name) == "string" and contains_any_word(name, SURVEY_GLOBAL_WORDS) then
+          globals[#globals + 1] = name .. ":" .. type(value)
+        end
+      end
+    end)
+    log_name_list("SURVEY globals: ", globals)
+
+    -- For each traced module: how many functions, and the readable names.
+    for _, module_name in ipairs(TRACED_MODULE_NAMES) do
+      local module = rawget(_G, module_name)
+      if type(module) ~= "table" then
+        log_line("SURVEY " .. module_name .. ": not found")
+      else
+        local functions, hashed, readable = 0, 0, {}
+        pcall(function()
+          for key, value in pairs(module) do
+            if type(value) == "function" then functions = functions + 1 end
+            if type(key) == "string" then
+              readable[#readable + 1] = key .. ":" .. type(value)
+            else
+              hashed = hashed + 1
+            end
+          end
+        end)
+        log_line("SURVEY " .. module_name .. ": functions=" .. functions .. " hashed_names=" .. hashed
+          .. " readable_names=" .. #readable)
+        log_name_list("SURVEY " .. module_name .. " names: ", readable)
+      end
     end
-    return value == nil and "?" or short_text(value)
+
+    -- VISIBILITY_CONDITIONS: named show/hide rules used by menus.
+    local conditions = rawget(_G, "VISIBILITY_CONDITIONS")
+    if type(conditions) == "table" then
+      local names = {}
+      pcall(function()
+        for key in pairs(conditions) do names[#names + 1] = tostring(key) end
+      end)
+      log_line("SURVEY VISIBILITY_CONDITIONS: entries=" .. #names)
+      log_name_list("SURVEY VISIBILITY_CONDITIONS names: ", names)
+    else
+      log_line("SURVEY VISIBILITY_CONDITIONS: not found")
+    end
   end
 
   ---------------------------------------------------------------------------
-  -- The hook: wrap MenuBuilder.buildMenu, the game function that builds
-  -- every menu. We call the original first and always return its result,
-  -- so the game behaves exactly as before; our logging runs in a pcall.
+  -- Tracing: wrap every function in the traced modules
   ---------------------------------------------------------------------------
-  local function pack(...) return { count = select("#", ...), ... } end
 
+  -- hash text -> readable candidate name, filled on first use.
+  local candidate_by_hash_text = nil
+  local function key_text(key)
+    if type(key) == "string" then return key end
+    if candidate_by_hash_text == nil then
+      candidate_by_hash_text = {}
+      for _, name in ipairs(CANDIDATE_FUNCTION_NAMES) do
+        local hashed = to_hash(name)
+        if hashed ~= nil then candidate_by_hash_text[tostring(hashed)] = name end
+      end
+    end
+    local text = tostring(key)
+    local known = candidate_by_hash_text[text]
+    if known then return known .. " (" .. text .. ")" end
+    return text
+  end
+
+  -- Build the wrapper for one game function. While no trace window is open
+  -- it only calls the original. While one is open it also counts the call
+  -- and logs the first few calls with their arguments and results.
+  local function make_wrapper(label, original)
+    local record = { label = label, original = original, window = 0, calls = 0, logged = 0 }
+    record.wrapper = function(...)
+      if not diag.tracing then return original(...) end
+      if record.window ~= diag.trace_window then
+        record.window, record.calls, record.logged = diag.trace_window, 0, 0
+      end
+      record.calls = record.calls + 1
+      local results = pack(original(...))
+      if record.logged < MAX_LOGGED_CALLS_PER_FUNCTION then
+        record.logged = record.logged + 1
+        local arguments = pack(...)
+        pcall(function()
+          log_line("CALL " .. label .. "(" .. list_text(arguments, arguments.count) .. ") -> "
+            .. list_text(results, results.count))
+        end)
+      end
+      return unpack(results, 1, results.count)
+    end
+    return record
+  end
+
+  local function wrap_modules()
+    local wrapped_count = 0
+
+    -- Plain modules: wrap each function stored directly in the table.
+    for _, module_name in ipairs(TRACED_MODULE_NAMES) do
+      local module = rawget(_G, module_name)
+      if type(module) == "table" then
+        local to_wrap = {}
+        pcall(function()
+          for key, value in pairs(module) do
+            if type(value) == "function" then to_wrap[#to_wrap + 1] = key end
+          end
+        end)
+        for _, key in ipairs(to_wrap) do
+          local original = module[key]
+          local record = make_wrapper(module_name .. "." .. key_text(key), original)
+          if pcall(function() module[key] = record.wrapper end) then
+            record.owner, record.key = module, key
+            diag.wrapped[#diag.wrapped + 1] = record
+            wrapped_count = wrapped_count + 1
+          end
+        end
+      end
+    end
+
+    -- VISIBILITY_CONDITIONS: each entry keeps its rule in entry.conditionFunc.
+    local conditions = rawget(_G, "VISIBILITY_CONDITIONS")
+    if type(conditions) == "table" then
+      local entries = {}
+      pcall(function()
+        for key, entry in pairs(conditions) do entries[#entries + 1] = { key = key, entry = entry } end
+      end)
+      for _, item in ipairs(entries) do
+        local original = safe_get(item.entry, "conditionFunc")
+        if type(original) == "function" then
+          local record = make_wrapper("VIS." .. key_text(item.key), original)
+          if pcall(function() item.entry.conditionFunc = record.wrapper end) then
+            record.owner, record.key = item.entry, "conditionFunc"
+            diag.wrapped[#diag.wrapped + 1] = record
+            wrapped_count = wrapped_count + 1
+          end
+        end
+      end
+    end
+
+    log_line("wrapped " .. wrapped_count .. " game functions for tracing")
+  end
+
+  -- Undo every wrap that is still ours.
+  local function unwrap_modules()
+    for _, record in ipairs(diag.wrapped) do
+      pcall(function()
+        if record.owner[record.key] == record.wrapper then record.owner[record.key] = record.original end
+      end)
+    end
+    diag.wrapped = {}
+  end
+
+  local function end_trace_window(window)
+    if window ~= diag.trace_window or not diag.tracing then return end
+    diag.tracing = false
+    local counts = {}
+    for _, record in ipairs(diag.wrapped) do
+      if record.window == window and record.calls > 0 then
+        counts[#counts + 1] = record.label .. "=" .. record.calls
+      end
+    end
+    log_line("TRACE END #" .. window .. " functions_called=" .. #counts)
+    log_name_list("TRACE COUNTS #" .. window .. ": ", counts)
+  end
+
+  local function start_trace_window(menu_name)
+    survey()
+    if #diag.wrapped == 0 then wrap_modules() end
+    diag.trace_window = diag.trace_window + 1
+    local window = diag.trace_window
+    local dvars = {}
+    for _, name in ipairs(LOGGED_DVARS) do dvars[#dvars + 1] = name .. "=" .. read_dvar(name) end
+    log_line("TRACE START #" .. window .. " menu=" .. menu_name .. " " .. table.concat(dvars, " "))
+    diag.tracing = true
+    if not run_later(lui_root(), TRACE_WINDOW_MS, function() end_trace_window(window) end) then
+      log_line("no timer: trace window #" .. window .. " stays open until the next one")
+    end
+  end
+
+  ---------------------------------------------------------------------------
+  -- Round 1 widget list (off by default, kept for later use)
+  ---------------------------------------------------------------------------
+  local function log_tree(menu, menu_name)
+    local lines_in_tree = 0
+    local function visit(widget, depth)
+      if lines_in_tree >= 600 or depth > 12 then return end
+      lines_in_tree = lines_in_tree + 1
+      local text = safe_call(widget, "getText")
+      log_line(string.rep("  ", depth) .. "id=" .. short_text(safe_get(widget, "id"))
+        .. (text and text ~= "" and (" text=" .. short_text(text)) or ""))
+      local child = safe_call(widget, "getFirstChild")
+      local seen = 0
+      while child ~= nil and seen < 80 do
+        visit(child, depth + 1)
+        seen = seen + 1
+        child = safe_call(child, "getNextSibling")
+      end
+    end
+    log_line("TREE BEGIN " .. menu_name)
+    visit(menu, 1)
+    log_line("TREE END " .. menu_name .. " widgets=" .. lines_in_tree)
+  end
+
+  ---------------------------------------------------------------------------
+  -- The menu hook: wrap MenuBuilder.buildMenu, which builds every menu.
+  ---------------------------------------------------------------------------
   local menu_builder, original_build_menu, our_build_menu
 
-  local function on_menu_built(game_name, menu)
+  local function is_traced_menu(game_name)
+    for _, name in ipairs(TRACED_MENU_NAMES) do
+      if is_name(game_name, name) then return name end
+    end
+    return nil
+  end
+
+  local function before_menu_built(game_name)
+    local traced = is_traced_menu(game_name)
+    if traced then start_trace_window(traced) end
+  end
+
+  local function after_menu_built(game_name, menu)
     diag.menus_seen = diag.menus_seen + 1
     local name = readable_menu_name(game_name)
     local number = diag.menus_seen
-    log_line("MENU OPEN #" .. number .. " " .. name .. " gametype=" .. current_gametype()
-      .. " stack=" .. menu_stack_text())
-    if menu == nil then return end
-    local scheduled = run_later(menu, TREE_DELAY_MS, function()
-      if diag.enabled then log_tree(menu, "#" .. number .. " " .. name) end
-    end)
-    if not scheduled then log_tree(menu, "#" .. number .. " " .. name .. " (no timer, listed at once)") end
+    log_line("MENU OPEN #" .. number .. " " .. name .. " stack=" .. menu_stack_text())
+    if LOG_WIDGET_TREES and menu ~= nil then
+      run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
+    end
   end
 
   local function try_hook()
@@ -314,8 +530,9 @@ do
 
     original_build_menu = current
     our_build_menu = function(game_name, scoped_data, ...)
+      if diag.enabled then pcall(before_menu_built, game_name) end
       local results = pack(original_build_menu(game_name, scoped_data, ...))
-      if diag.enabled then pcall(on_menu_built, game_name, results[1]) end
+      if diag.enabled then pcall(after_menu_built, game_name, results[1]) end
       return unpack(results, 1, results.count)
     end
     local ok = pcall(function() menu_builder.buildMenu = our_build_menu end)
@@ -323,14 +540,16 @@ do
     return ok
   end
 
-  -- Undo the hook (used when this file is loaded again).
+  -- Undo everything (used when this file is loaded again).
   diag.stop = function()
-    diag.enabled = false
+    diag.tracing = false
+    unwrap_modules()
     if menu_builder ~= nil and our_build_menu ~= nil then
       pcall(function()
         if menu_builder.buildMenu == our_build_menu then menu_builder.buildMenu = original_build_menu end
       end)
     end
+    diag.enabled = false
   end
 
   -- MenuBuilder may not exist yet when this file loads: retry every second.
@@ -342,13 +561,11 @@ do
       log_line("gave up: MenuBuilder.buildMenu not found")
       return
     end
-    local root = nil
-    pcall(function() root = rawget(_G, "LUI").GetRoot() end)
-    if not run_later(root, HOOK_RETRY_MS, keep_trying) then
+    if not run_later(lui_root(), HOOK_RETRY_MS, keep_trying) then
       log_line("could not hook and has no timer to retry (try " .. diag.hook_tries .. ")")
     end
   end
 
-  log_line("loaded, version 0.1")
+  log_line("loaded, version " .. VERSION)
   keep_trying()
 end
