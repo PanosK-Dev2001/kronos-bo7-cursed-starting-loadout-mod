@@ -126,6 +126,47 @@ UI Lua. In-game names are only listed where confirmed.
   (Cursed Survival), `zm_rb_rh_mod` (Mister Peeks Mayhem), `zm_rb` (standard).
 - Pregame loadout pages (Lua): `ZMLoadoutOverview`, `ZMLoadoutConfirmation`.
 
+## UI (Lua) mods and the pre-match loadout lock
+
+Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
+
+- **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
+  (name must not clash with a Kronos core Lua file). Kronos runs them in the
+  game's menu Lua (LuaJIT). `KRONOS.log(text)` writes to `cod25/poi_reg.log`
+  as `k1 mod: <text>`; that log is rewritten at every game start.
+- **Every menu is built by `MenuBuilder.buildMenu(name, data)`.** Wrapping it
+  (call the original, return its results) sees every menu open. Menu names
+  arrive as hashes; compare with `xhash("ZMLoadoutOverview")`.
+- **Screens:** Ready Up = `ZMLoadoutConfirmation`; its Edit Loadout =
+  `ZMLoadoutOverview` (the main-menu Loadout is the same menu). The weapon
+  picker opened from a slot is a menu whose name hash is `#x044300646996dd154`
+  (another, `#x098656c93d636232b`, opened from other slots).
+- **Game widgets are not plain Lua tables:** `pairs()` finds no fields and
+  their ids are hashes, so listing widgets can't show which are visible.
+- **Game modules are plain Lua tables** (`LOADOUT`, `CONDITIONS`, `GUNSMITH`,
+  `WEAPON`, `Restrictions`, ...). Their function names are hashes
+  (`CONDITIONS` has 1,527 functions, none with a readable name). A function
+  can be replaced in its table, which is how Kronos's own Lua changes menus.
+- **`Wait()` on the same widget cancels the previous timer.** Use a widget
+  of your own (added to the root) as a timer.
+- **THE CURSED LOCK:** `CONDITIONS[#x0fa74a555af5ae806](controller)` returns
+  `true` in Cursed and `false` in Standard. Making it return `false` while
+  the Ready Up / Edit Loadout menus are open unlocks the pistol and melee
+  slots; picks made there reach the match, and this mod hands them out
+  (tested: Orion pistol + knife, and a sniper pick → 1911 + Castor). The
+  gamepad keeps working with only this change.
+- With that check unlocked, the weapon picker offers **every** weapon class,
+  not just pistols.
+- **Gamepad input died in the loadout menus in test 0.4**, which wrapped
+  ~3,900 game functions (call tracer) *and* forced the per-slot checks below.
+  0.5 removed both and the gamepad worked; which of the two caused it is not
+  proven. Keep changes to the few functions that matter.
+- Other checks that differ between Cursed and Standard, not needed for the
+  unlock: `CONDITIONS[#x08a484c7776ba5ac5](controller)` (true in Cursed, never
+  asked after the menus were built), `GUNSMITH[#x015fbbb545075837e](item, controller)`
+  (false in Cursed), and the per-slot `CONDITIONS[#x0eed23599bb8b5035]` /
+  `[#x0a39864d748316ee1](?, slot)` (true for some slots in Cursed).
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

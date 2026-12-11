@@ -136,3 +136,48 @@ can read without knowing the engine.
 Merge the branch after review; push when the user says so. Ideas: a one-command
 offline compile check, in-game self-tests for the small helper functions, and
 co-op testing.
+
+## 2026-12-11: unlocking the Cursed pre-match loadout (branch `diag/loadout-menu-lua`)
+
+### The goal
+In Cursed, the Ready Up screen's Edit Loadout shows the weapon, melee and
+equipment slots locked. Unlock only the pistol and melee slots, and let the
+primary slot pick pistols only. The GSC mod already hands out whatever the
+loadout holds, so this is UI-only (Lua).
+
+### How it went
+1. **Learned UI mods from what was installed:** Kronos's own HUD themes
+   (`bo3_hud`, ...) and Vega Menu (read only, no license). Both are Lua with
+   `"type": "ui"`; Vega wraps `MenuBuilder.buildMenu` to change menus.
+2. **0.1, list the widgets:** the hook worked first try and named the screens
+   (`ZMLoadoutConfirmation` → `ZMLoadoutOverview`), but slot texts like
+   "WEAPON LOCKED" exist whether or not a slot is locked. Dead end.
+3. **0.2, trace the game modules:** wrapped 3,652 functions in `LOADOUT`,
+   `CONDITIONS`, ... and logged calls. Too noisy (first 6 calls per function,
+   both modes in one launch), but its survey found `Restrictions` and
+   `LockState`.
+4. **0.3, fair comparison:** each different call logged once, one mode per
+   launch (Cursed run, save the log, Standard run). On the Ready Up screen
+   only 3 of ~370 functions answered differently; 2 more per-slot ones on
+   Edit Loadout.
+5. **0.4, flip test:** forced the Standard answer for all 5. Unlocked, and
+   the match started with the picked weapons, but the gamepad stopped
+   working.
+6. **0.5, narrow down:** only `CONDITIONS[#x0fa74a555af5ae806]`, tracer off.
+   Unlocked, gamepad fine, picks reached the match. That check is the lock.
+
+### Pitfalls and their fixes
+| Pitfall | Fix |
+|---|---|
+| Widget lists can't show the lock (labels always exist) | Trace the functions behind the menu instead |
+| Both modes in one launch blurred the comparison | One mode per launch; copy `poi_reg.log` between runs |
+| Logging the first N calls depended on click order | Log each different call/result once per window |
+| Summaries never printed | `Wait()` on a shared widget cancels earlier timers: use our own widget |
+| Gamepad dead in the loadout menus (0.4) | Either the ~3,900 tracer wrappers or the per-slot flips (not proven which); 0.5 without both is fine. Change only what matters |
+| Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
+
+### Next
+Goal 2: the unlock also opens the tactical/lethal slots (to be checked) and
+the picker offers every class. Keep equipment locked and show only pistols
+in the primary slot's picker; then turn the diagnostic's flip into a small
+UI part of the mod itself.
