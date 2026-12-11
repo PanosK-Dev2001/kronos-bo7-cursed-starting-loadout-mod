@@ -95,6 +95,12 @@ UI Lua. In-game names are only listed where confirmed.
   `lua/*_post.lua`). Kronos compiles each `.gsc` to `scripts/compiled/*.gscc`
   on launch; delete the `.gscc` to force a rebuild. Enabled state is in
   `cod25/kronos/mods.json`.
+- Kronos's client is the proxy DLL `cod25/XINPUT9_1_0.dll`. Its strings show
+  how it compiles scripts: `gscc ... --name "custom_scripts/{}.gsc"`, i.e.
+  every `.gsc` (Kronos's and mods') is compiled **on its own**, named
+  `custom_scripts/<file>.gsc`, then linked (`not linked (unresolved imports)`
+  on failure). Not yet tested: whether one mod file can `#using` another, or
+  what happens when two mods ship a file with the same name (guess).
 - Storage API: `nengine_store_set( store, key, value )` /
   `nengine_store_save( store, file )` writes
   `cod25/kronos/<store>/<file>.json`; `nengine_store_load` / `_get` read it.

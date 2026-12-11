@@ -72,7 +72,7 @@ before loading in.
 | Pitfall | Fix |
 |---|---|
 | `self.( name )` (dynamic field) is not valid GSC | Write each field explicitly |
-| `struct` as a parameter name might be reserved | Renamed to `ls` |
+| `struct` as a parameter name might be reserved | Renamed (now `loadout_struct`) |
 | Edited `.gsc` but Kronos ran the old `.gscc` | Delete `scripts/compiled/*.gscc` (`deploy.ps1` does it) |
 | One report file for every mode → overwritten | File name includes the gametype |
 | Store keeps old keys after a shorter run | Read only up to `count` |
