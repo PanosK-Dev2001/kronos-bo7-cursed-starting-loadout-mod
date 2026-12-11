@@ -1,4 +1,4 @@
--- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.3
+-- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.4
 --
 -- Why it exists:
 --   Before a Cursed match you can open "Edit Loadout", but the weapon, melee
@@ -28,6 +28,17 @@
 --        each function, which depended on what the player clicked first.
 --   0.3  logs each different call once; also traces Restrictions, LockState
 --        and the loadout data modules the 0.2 survey found; fixes the summary.
+--        Comparing a Cursed run with a Standard run found 5 functions whose
+--        answer matches the lock (see FLIPS below).
+--   0.4  FLIP TEST. This version DOES change the menu: while the pre-match
+--        loadout menus are open it makes the 5 candidate functions give
+--        the answer they give in Standard. If the padlocks disappear, one of
+--        them is the lock. Logged as:
+--     FLIP          a candidate's answer was changed (first few per function).
+--        The flips switch on when ZMLoadoutConfirmation or ZMLoadoutOverview
+--        is built, and off again when ZMMatchSelection, ZMMainMenu or
+--        mainmenu is built, so the rest of the game is left alone.
+--        Test only: do not start a match with this version on.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -53,7 +64,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.3"
+  local VERSION = "0.4"
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
   local HOOK_RETRY_MS = 1000
@@ -112,6 +123,30 @@ do
 
   local LOG_WIDGET_TREES = false         -- round 1 output, off now
 
+  -- FLIP TEST (0.4). The 5 functions whose answer differed between a Cursed
+  -- and a Standard run (0.3). "hash" is the function's name as the log
+  -- prints it; "answer" is what Standard returned, which we force here.
+  local FLIPS = {
+    { module = "CONDITIONS", hash = "xhash: #x08a484c7776ba5ac5", answer = false,
+      note = "whole mode, asked with the controller only: true in Cursed" },
+    { module = "CONDITIONS", hash = "xhash: #x0fa74a555af5ae806", answer = false,
+      note = "whole mode, asked with the controller only: true in Cursed" },
+    { module = "GUNSMITH", hash = "xhash: #x015fbbb545075837e", answer = true,
+      note = "asked per weapon card: false in Cursed (can edit / open Gunsmith?)" },
+    { module = "CONDITIONS", hash = "xhash: #x0eed23599bb8b5035", answer = false,
+      note = "asked per slot: true for some slots in Cursed only" },
+    { module = "CONDITIONS", hash = "xhash: #x0a39864d748316ee1", answer = false,
+      note = "asked per slot: true for some slots in Cursed only" },
+  }
+  -- Which of the FLIPS this build uses (by position in the list above).
+  -- First test: all five. Later tests narrow it down to the one that matters.
+  local ACTIVE_FLIPS = { 1, 2, 3, 4, 5 }
+  local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
+
+  -- Menus that switch the flips on, and menus that switch them off again.
+  local FLIP_ON_MENU_NAMES = { "ZMLoadoutConfirmation", "ZMLoadoutOverview" }
+  local FLIP_OFF_MENU_NAMES = { "ZMMatchSelection", "ZMMainMenu", "mainmenu" }
+
   -- Menu names we can recognise even when the game gives us only a hash.
   local KNOWN_MENU_NAMES = {
     "mainmenu", "ZMMainMenu", "ZMPublicLobby", "privatematchlobby",
@@ -143,6 +178,8 @@ do
     tracing = false,          -- true while a trace window is open
     wrapped = {},             -- every function we wrapped (to undo and to count)
     surveyed = false,
+    flips_installed = false,  -- FLIP TEST: wrappers put in place (once)
+    flips_on = false,         -- FLIP TEST: true while the loadout menus are open
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -493,14 +530,91 @@ do
     log_line("wrapped " .. wrapped_count .. " game functions for tracing")
   end
 
-  -- Undo every wrap that is still ours.
+  -- Undo every wrap that is still ours, newest first (a flip wraps a
+  -- tracer wrapper, so it must come off before the tracer).
   local function unwrap_modules()
-    for _, record in ipairs(diag.wrapped) do
+    for i = #diag.wrapped, 1, -1 do
+      local record = diag.wrapped[i]
       pcall(function()
         if record.owner[record.key] == record.wrapper then record.owner[record.key] = record.original end
       end)
     end
     diag.wrapped = {}
+  end
+
+  ---------------------------------------------------------------------------
+  -- FLIP TEST (0.4): force the Standard answer for the candidate functions
+  ---------------------------------------------------------------------------
+
+  -- Find the key a module stores a function under, by the text the log
+  -- shows for it ("xhash: #x..."). Returns nil when not found.
+  local function find_key_by_text(module, wanted_text)
+    local found = nil
+    pcall(function()
+      for key in pairs(module) do
+        if tostring(key) == wanted_text then found = key; return end
+      end
+    end)
+    return found
+  end
+
+  local function install_flips()
+    for _, position in ipairs(ACTIVE_FLIPS) do
+      local flip = FLIPS[position]
+      local label = "#" .. position .. " " .. flip.module .. "." .. flip.hash
+      local module = rawget(_G, flip.module)
+      local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
+      local current = key ~= nil and module[key] or nil
+      if type(current) ~= "function" then
+        log_line("FLIP NOT FOUND " .. label)
+      else
+        local flips_logged = 0
+        local record = { owner = module, key = key, original = current }
+        record.wrapper = function(...)
+          if not diag.flips_on then return current(...) end
+          local results = pack(current(...))
+          -- Only true/false answers are changed; anything else passes through.
+          if type(results[1]) == "boolean" and results[1] ~= flip.answer then
+            if flips_logged < MAX_LOGGED_FLIPS_PER_FUNCTION then
+              flips_logged = flips_logged + 1
+              local arguments = pack(...)
+              pcall(log_line, "FLIP " .. label .. "(" .. list_text(arguments, arguments.count) .. ") "
+                .. tostring(results[1]) .. " -> " .. tostring(flip.answer))
+            end
+            results[1] = flip.answer
+          end
+          return unpack(results, 1, results.count)
+        end
+        if pcall(function() module[key] = record.wrapper end) then
+          diag.wrapped[#diag.wrapped + 1] = record
+          log_line("FLIP INSTALLED " .. label .. " forces " .. tostring(flip.answer) .. " (" .. flip.note .. ")")
+        else
+          log_line("FLIP COULD NOT INSTALL " .. label)
+        end
+      end
+    end
+  end
+
+  local function name_in_list(game_name, names)
+    for _, name in ipairs(names) do
+      if is_name(game_name, name) then return true end
+    end
+    return false
+  end
+
+  -- Switch the flips on or off depending on which menu is being built.
+  local function update_flips_for_menu(game_name)
+    if name_in_list(game_name, FLIP_ON_MENU_NAMES) then
+      if not diag.flips_installed then
+        diag.flips_installed = true
+        install_flips()
+      end
+      if not diag.flips_on then log_line("FLIPS ON (" .. readable_menu_name(game_name) .. ")") end
+      diag.flips_on = true
+    elseif diag.flips_on and name_in_list(game_name, FLIP_OFF_MENU_NAMES) then
+      diag.flips_on = false
+      log_line("FLIPS OFF (" .. readable_menu_name(game_name) .. ")")
+    end
   end
 
   local function end_trace_window(window)
@@ -584,7 +698,8 @@ do
 
   local function before_menu_built(game_name)
     local traced = is_traced_menu(game_name)
-    if traced then start_trace_window(traced) end
+    if traced then start_trace_window(traced) end   -- wraps the modules on first use
+    update_flips_for_menu(game_name)                 -- flips go on top of the tracer wrappers
   end
 
   local function after_menu_built(game_name, menu)
@@ -618,6 +733,7 @@ do
   -- Undo everything (used when this file is loaded again).
   diag.stop = function()
     diag.tracing = false
+    diag.flips_on = false
     unwrap_modules()
     if menu_builder ~= nil and our_build_menu ~= nil then
       pcall(function()
