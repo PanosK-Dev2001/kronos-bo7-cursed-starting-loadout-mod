@@ -401,8 +401,16 @@ function private csl_is_usable_weapon( candidate_weapon )
     return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
 }
 
+// =====================================================================
+// =====================================================================
+//  DEBUG LOG
+//  Everything below only writes the debug log. Nothing here changes the
+//  game: with level.csl_debug = 0 none of it runs.
+// =====================================================================
+// =====================================================================
+
 // ---------------------------------------------------------------------
-// Pack-a-Punch check (log only, changes nothing)
+// Pack-a-Punch check (log only)
 // ---------------------------------------------------------------------
 
 // "on_add_pap_attachments": the game's callback when a weapon is Pack-a-Punched.
@@ -424,7 +432,7 @@ function private csl_log_pack_a_punch_after_callbacks( params )
 }
 
 // ---------------------------------------------------------------------
-// Debug log
+// Writing the log
 // ---------------------------------------------------------------------
 
 // Adds one line ("t<milliseconds> <message>") to the debug log.
