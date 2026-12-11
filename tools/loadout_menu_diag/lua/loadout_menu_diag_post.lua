@@ -1,4 +1,4 @@
--- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.2
+-- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.3
 --
 -- Why it exists:
 --   Before a Cursed match you can open "Edit Loadout", but the weapon, melee
@@ -14,14 +14,23 @@
 --   SURVEY        once, when the first loadout menu opens: which game
 --                 modules exist and the readable names inside them.
 --   TRACE START   a loadout menu (ZMLoadoutOverview / ZMLoadoutConfirmation)
---                 is about to be built. For the next TRACE_WINDOW_MS we log
---                 every call into the traced game modules:
+--                 is about to be built. Until TRACE_WINDOW_MS later (or the
+--                 next loadout menu) we log calls into the traced modules:
 --     CALL          module.function(arguments) -> results
+--                   Each DIFFERENT arguments/results pair is logged once per
+--                   window, so two runs can be compared line by line.
 --   TRACE END     the window closed, with how many times each function ran.
 --
--- Round 1 (version 0.1) listed every widget in each menu. That showed the
--- slot texts exist whether a slot is locked or not, so widget lists are now
--- off (LOG_WIDGET_TREES) and we trace the functions behind the menu instead.
+-- History:
+--   0.1  listed every widget in each menu. The slot texts exist whether a
+--        slot is locked or not, so widget lists are now off (LOG_WIDGET_TREES).
+--   0.2  traced LOADOUT, CONDITIONS, ... but logged only the first 6 calls of
+--        each function, which depended on what the player clicked first.
+--   0.3  logs each different call once; also traces Restrictions, LockState
+--        and the loadout data modules the 0.2 survey found; fixes the summary.
+--
+-- Memory addresses ("userdata: 0x01fb...") change every run, so they are
+-- written as plain "userdata" to keep runs comparable.
 --
 -- Words used below:
 --   menu     a full screen or popup (main menu, lobby, loadout editor...).
@@ -44,14 +53,15 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.2"
+  local VERSION = "0.3"
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
   local HOOK_RETRY_MS = 1000
 
   -- Tracing
   local TRACE_WINDOW_MS = 25000          -- how long to trace after a loadout menu opens
-  local MAX_LOGGED_CALLS_PER_FUNCTION = 6  -- per window; the summary still counts all
+  local MAX_DISTINCT_CALLS_PER_FUNCTION = 25  -- different calls logged per window
+  local MAX_EXAMINED_CALLS_PER_FUNCTION = 400 -- after this, a function is only counted
   local MAX_ARGUMENTS_SHOWN = 6
 
   -- Menus that start a trace window.
@@ -64,7 +74,18 @@ do
   local TRACED_MODULE_NAMES = {
     "LOADOUT", "CONDITIONS", "GUNSMITH", "WeaponBuildUtils", "WEAPON",
     "GameModesUtils", "ZM", "GameType",
+    -- found by the 0.2 survey:
+    "Restrictions", "LockState", "LoadoutData", "_LoadoutWeaponData",
+    "_LoadoutEquipmentData", "EQUIPMENT", "UNLOCK", "Unlocks",
+    "UnlockDataTable", "WeaponBuildData", "Gunsmith",
   }
+
+  -- For these modules, also wrap functions one table deeper
+  -- (for example Restrictions.<something>.<function>).
+  local TRACED_DEEP_MODULE_NAMES = { "Restrictions", "LockState", "LoadoutData", "UNLOCK" }
+
+  -- Plain global functions to wrap as well.
+  local TRACED_GLOBAL_FUNCTIONS = { "LockTable", "LockStaticWidgetModule", "InitLoadoutDataSources" }
 
   -- Globals whose names contain one of these words are listed in the survey.
   local SURVEY_GLOBAL_WORDS = {
@@ -214,6 +235,7 @@ do
     local ok, text = pcall(tostring, value)
     if not ok then return "?" end
     text = text:gsub("[\r\n]+", " ")
+    text = text:gsub("^userdata: 0x%x+$", "userdata")   -- memory address changes every run
     if #text > 60 then text = text:sub(1, 57) .. "..." end
     return text
   end
@@ -363,22 +385,25 @@ do
 
   -- Build the wrapper for one game function. While no trace window is open
   -- it only calls the original. While one is open it also counts the call
-  -- and logs the first few calls with their arguments and results.
+  -- and logs each DIFFERENT "arguments -> results" once per window.
   local function make_wrapper(label, original)
-    local record = { label = label, original = original, window = 0, calls = 0, logged = 0 }
+    local record = { label = label, original = original, window = 0, calls = 0, distinct = 0, seen = {} }
     record.wrapper = function(...)
       if not diag.tracing then return original(...) end
       if record.window ~= diag.trace_window then
-        record.window, record.calls, record.logged = diag.trace_window, 0, 0
+        record.window, record.calls, record.distinct, record.seen = diag.trace_window, 0, 0, {}
       end
       record.calls = record.calls + 1
       local results = pack(original(...))
-      if record.logged < MAX_LOGGED_CALLS_PER_FUNCTION then
-        record.logged = record.logged + 1
+      if record.distinct < MAX_DISTINCT_CALLS_PER_FUNCTION and record.calls <= MAX_EXAMINED_CALLS_PER_FUNCTION then
         local arguments = pack(...)
         pcall(function()
-          log_line("CALL " .. label .. "(" .. list_text(arguments, arguments.count) .. ") -> "
-            .. list_text(results, results.count))
+          local call_text = "(" .. list_text(arguments, arguments.count) .. ") -> " .. list_text(results, results.count)
+          if not record.seen[call_text] then
+            record.seen[call_text] = true
+            record.distinct = record.distinct + 1
+            log_line("CALL " .. label .. call_text)
+          end
         end)
       end
       return unpack(results, 1, results.count)
@@ -386,29 +411,63 @@ do
     return record
   end
 
+  local function list_contains(list, wanted)
+    for _, item in ipairs(list) do if item == wanted then return true end end
+    return false
+  end
+
+  -- Wrap one function stored at owner[key]; label is what the log shows.
+  local function wrap_one(owner, key, label)
+    local ok, original = pcall(read_field, owner, key)
+    if not ok or type(original) ~= "function" then return false end
+    local record = make_wrapper(label, original)
+    if not pcall(function() owner[key] = record.wrapper end) then return false end
+    record.owner, record.key = owner, key
+    diag.wrapped[#diag.wrapped + 1] = record
+    return true
+  end
+
+  -- Wrap every function stored directly in a table. Returns how many.
+  local function wrap_table(owner, label)
+    local keys = {}
+    pcall(function()
+      for key, value in pairs(owner) do
+        if type(value) == "function" then keys[#keys + 1] = key end
+      end
+    end)
+    local count = 0
+    for _, key in ipairs(keys) do
+      if wrap_one(owner, key, label .. "." .. key_text(key)) then count = count + 1 end
+    end
+    return count
+  end
+
   local function wrap_modules()
     local wrapped_count = 0
 
-    -- Plain modules: wrap each function stored directly in the table.
+    -- Modules: wrap each function stored directly in the table, and for
+    -- the "deep" ones also the functions inside their direct sub-tables.
     for _, module_name in ipairs(TRACED_MODULE_NAMES) do
       local module = rawget(_G, module_name)
       if type(module) == "table" then
-        local to_wrap = {}
-        pcall(function()
-          for key, value in pairs(module) do
-            if type(value) == "function" then to_wrap[#to_wrap + 1] = key end
-          end
-        end)
-        for _, key in ipairs(to_wrap) do
-          local original = module[key]
-          local record = make_wrapper(module_name .. "." .. key_text(key), original)
-          if pcall(function() module[key] = record.wrapper end) then
-            record.owner, record.key = module, key
-            diag.wrapped[#diag.wrapped + 1] = record
-            wrapped_count = wrapped_count + 1
+        wrapped_count = wrapped_count + wrap_table(module, module_name)
+        if list_contains(TRACED_DEEP_MODULE_NAMES, module_name) then
+          local sub_tables = {}
+          pcall(function()
+            for key, value in pairs(module) do
+              if type(value) == "table" and value ~= module then sub_tables[#sub_tables + 1] = { key = key, value = value } end
+            end
+          end)
+          for _, sub in ipairs(sub_tables) do
+            wrapped_count = wrapped_count + wrap_table(sub.value, module_name .. "." .. key_text(sub.key))
           end
         end
       end
+    end
+
+    -- Plain global functions.
+    for _, name in ipairs(TRACED_GLOBAL_FUNCTIONS) do
+      if wrap_one(_G, name, name) then wrapped_count = wrapped_count + 1 end
     end
 
     -- VISIBILITY_CONDITIONS: each entry keeps its rule in entry.conditionFunc.
@@ -457,16 +516,32 @@ do
     log_name_list("TRACE COUNTS #" .. window .. ": ", counts)
   end
 
+  -- Our own invisible widget, used only as a timer. In 0.2 the timers ran
+  -- on the shared root widget, and each new Wait() there cancelled the
+  -- previous one, so the summaries never printed. A widget of our own is
+  -- only waited on by us; waiting again on it replaces the old window's
+  -- timer, which is fine because a new window closes the old one anyway.
+  local function timer_widget()
+    if diag.timer_widget ~= nil then return diag.timer_widget end
+    pcall(function()
+      local widget = LUI.UIElement.new()
+      lui_root():addElement(widget)
+      diag.timer_widget = widget
+    end)
+    return diag.timer_widget
+  end
+
   local function start_trace_window(menu_name)
     survey()
     if #diag.wrapped == 0 then wrap_modules() end
+    if diag.tracing then end_trace_window(diag.trace_window) end   -- close the previous window first
     diag.trace_window = diag.trace_window + 1
     local window = diag.trace_window
     local dvars = {}
     for _, name in ipairs(LOGGED_DVARS) do dvars[#dvars + 1] = name .. "=" .. read_dvar(name) end
     log_line("TRACE START #" .. window .. " menu=" .. menu_name .. " " .. table.concat(dvars, " "))
     diag.tracing = true
-    if not run_later(lui_root(), TRACE_WINDOW_MS, function() end_trace_window(window) end) then
+    if not run_later(timer_widget(), TRACE_WINDOW_MS, function() end_trace_window(window) end) then
       log_line("no timer: trace window #" .. window .. " stays open until the next one")
     end
   end
