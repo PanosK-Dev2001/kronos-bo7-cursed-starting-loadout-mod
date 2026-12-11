@@ -95,6 +95,30 @@ UI Lua. In-game names are only listed where confirmed.
   `lua/*_post.lua`). Kronos compiles each `.gsc` to `scripts/compiled/*.gscc`
   on launch; delete the `.gscc` to force a rebuild. Enabled state is in
   `cod25/kronos/mods.json`.
+- Kronos's client is the proxy DLL `cod25/XINPUT9_1_0.dll`. Its strings show
+  how it compiles scripts: `gscc ... --name "custom_scripts/{}.gsc"`, i.e.
+  every `.gsc` (Kronos's and mods') is compiled **on its own**, named
+  `custom_scripts/<file>.gsc`, then linked (`not linked (unresolved imports)`
+  on failure).
+- **A mod can have several script files** (tested 2026-12-11): the main file
+  writes `#using custom_scripts\<other_file>;` and calls the other file's
+  non-private functions as `<its_namespace>::<function>( ... )`, including
+  `&<its_namespace>::<function>` and callbacks registered from the other file.
+  Kronos compiles mod scripts when a match loads, not at game start (one
+  `.gscc` per file in `scripts/compiled/`). Because every file becomes
+  `custom_scripts/<file>`, file names must be unique across all installed
+  mods (guess: a clash would break one of them), so prefix them with the mod id.
+- **Offline compile check:** Kronos ships the compiler it uses,
+  `cod25/kronos/tools/acts.exe` (Atian tools). Same output as in-game:
+  `acts.exe gscc <file>.gsc -o <out> -g bo7 -p bo7 --name "custom_scripts/<file>.gsc"`.
+  Syntax errors come back with file, line and column and a non-zero exit code.
+  It does not check links between files; only the game does that.
+- `cod25/kronos/crash/crash.txt` logs a "handled fault outside any module" in
+  almost every session, since before this mod existed; the match carries on.
+  With Kronos's Carry Forward option on (`settings.json` `game.carryForward`)
+  the game crashed at the menu and showed "no player data" (2026-12-11), before
+  any mod script was compiled. `cod25/poi_reg.log` is the client's own log
+  (`cfwd:` lines are Carry Forward, `gsc:` lines the script loader).
 - Storage API: `nengine_store_set( store, key, value )` /
   `nengine_store_save( store, file )` writes
   `cod25/kronos/<store>/<file>.json`; `nengine_store_load` / `_get` read it.

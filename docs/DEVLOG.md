@@ -72,7 +72,7 @@ before loading in.
 | Pitfall | Fix |
 |---|---|
 | `self.( name )` (dynamic field) is not valid GSC | Write each field explicitly |
-| `struct` as a parameter name might be reserved | Renamed to `ls` |
+| `struct` as a parameter name might be reserved | Renamed (now `loadout_struct`) |
 | Edited `.gsc` but Kronos ran the old `.gscc` | Delete `scripts/compiled/*.gscc` (`deploy.ps1` does it) |
 | One report file for every mode → overwritten | File name includes the gametype |
 | Store keeps old keys after a shorter run | Read only up to `count` |
@@ -98,6 +98,41 @@ before loading in.
     everything to `cursed_starting_loadout` (and the diagnostic tool to
     `starting_loadout_diag`) while only the author had it installed.
 
+## 2026-12-11: readable code and a second file (branch `cleanup/readable-names`)
+
+### The goal
+Same behaviour, but code that someone who knows Black Ops 7 and basic coding
+can read without knowing the engine.
+
+### How it went
+1. **Agreed the naming rules:** full words, `snake_case`, the `csl_` /
+   `sld_` prefix, named constants instead of bare strings and numbers, and a
+   plain-English comment on every game name we can't rename. GSC has no
+   `const` we've seen compile, so constants are `level.csl_...` fields set
+   once in `init()`.
+2. **Renamed everything** in the mod and the diagnostic tool (e.g. `g` →
+   `mode`, `ls` → `loadout_struct`, `csl_abba` →
+   `csl_on_add_base_attachments`). Tested in all three Cursed modes, BO6 and
+   BO7 picks, rifle start → 1911, PaP: same log lines as v0.1.
+3. **Found an offline compiler.** Kronos's client (`XINPUT9_1_0.dll`) runs
+   `tools/acts.exe gscc` on every script; we can run it ourselves to catch
+   syntax errors without launching the game.
+4. **Split the debug log into its own file.** The client's strings showed
+   each script is compiled as `custom_scripts/<file>.gsc` and linked;
+   `#using custom_scripts\cursed_starting_loadout_debug_log;` worked on the
+   first in-game try (Cursed Survival, PaP on pistol and melee logged).
+5. **A crash that wasn't ours.** With Carry Forward switched on, the game
+   crashed at the menu and showed "no player data". Our scripts had not even
+   been compiled (that happens at match load). With Carry Forward off,
+   everything worked.
+
+### Pitfalls and their fixes
+| Pitfall | Fix |
+|---|---|
+| `git commit -F -` with a PowerShell here-string piped in fails in PS 5.1 | Write the message to a file, `git commit -F <file>` |
+| A crash right after an update looks like ours | Check `scripts/compiled/`: no `.gscc` means our code never ran |
+
 ### Next
-A cleanup branch: clearer names and possibly several files, same behaviour.
-To be planned together in the next session.
+Merge the branch after review; push when the user says so. Ideas: a one-command
+offline compile check, in-game self-tests for the small helper functions, and
+co-op testing.

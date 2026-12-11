@@ -1,28 +1,32 @@
 // Cursed Starting Loadout
-// In Cursed (zm_rb_r_mod), Cursed Survival (zm_rb_r_mod_survival) and
-// Mister Peeks Mayhem (zm_rb_rh_mod) the game forces the 1911 and the knife.
-// This mod hands out the pistol and melee picked in the pregame Zombies
-// loadout instead, with the player's full Zombie Build (all attachments, even
-// when Cursed Reimagined's "Zombie Builds = PaP" option is on).
+// In Cursed, Cursed Survival and Mister Peeks Mayhem the game forces the 1911
+// and the knife. This mod hands out the pistol and melee picked in the pregame
+// Zombies loadout instead, with the player's full Zombie Build (all
+// attachments, even when Cursed Reimagined's "Zombie Builds = PaP" option is on).
 // Every other mode is left untouched.
 //
-// How (all confirmed with the starting_loadout_diag test build):
-//  - The loadout-built callback level.var_1f72e89d9af3c430 runs at spawn in
-//    these modes too, with loadoutPrimary (starting weapon) and
-//    loadoutTertiary (melee). We remember a pistol / melee pick from it.
-//  - ~1 s after spawn the stock override builds "sat_pi_alcor_mp" and
-//    "sat_me_knife_mp" through level.addbaseattachments, then gives them.
-//    Our wrapper is installed after Cursed Reimagined's, so it sees those two
-//    requests first and returns the picked weapon's Zombie Build instead.
-//  - Nothing found / anything fails: the request continues down the chain
-//    unchanged (Cursed's 1911 / knife, or stock).
-// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+// How (all confirmed in-game with the starting_loadout_diag test build):
+//  1. At spawn the game calls its "loadout built" callback with the player's
+//     loadout (starting weapon + melee). We remember the pistol / melee pick.
+//  2. ~1 s after spawn the game builds the 1911 and the knife to hand them
+//     out. Every weapon build goes through the game's "add base attachments"
+//     hook. Ours sits on top of Cursed Reimagined's, sees those two requests
+//     first and returns the picked weapon (with its Zombie Build) instead.
+//  3. Nothing found / anything fails: the request continues down the chain
+//     unchanged, so the worst case is the normal 1911 / knife.
+// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json, written
+// by the second file, cursed_starting_loadout_debug_log.gsc.
+//
+// Naming: everything this mod adds starts with csl_ (Cursed Starting Loadout)
+// so it never clashes with the game or other mods. Names without csl_ belong
+// to the game, Kronos or Cursed Reimagined and are explained where used.
 
 #using scripts\common\callbacks;
 #using scripts\common\system;
 #using scripts\common\utility;
 #using scripts\mp\common\utility\game_utility;
 #using scripts\mp\weaponmetadata;
+#using custom_scripts\cursed_starting_loadout_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
 
 #namespace cursed_starting_loadout;
 
@@ -34,214 +38,283 @@ function private autoexec __init__system__()
 function init()
 {
     // SETTINGS
-    level.csl_debug = 1;          // 1 = write cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+    level.csl_debug = 1;    // 1 = write cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+
+    // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
+    // Gametypes the mod runs in (internal mode names, confirmed in-game).
+    level.csl_mode_cursed = "zm_rb_r_mod";
+    level.csl_mode_cursed_survival = "zm_rb_r_mod_survival";
+    level.csl_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
+
+    // The weapons the Cursed modes force at spawn.
+    level.csl_weapon_1911 = "sat_pi_alcor";
+    level.csl_weapon_knife = "sat_me_knife";
+
+    // Weapon name prefixes: BO7 weapons start with sat_, BO6 weapons with t10_.
+    level.csl_pistol_prefix_bo7 = "sat_pi_";
+    level.csl_pistol_prefix_bo6 = "t10_pi_";
+    level.csl_melee_prefix_bo7 = "sat_me_";
+    level.csl_melee_prefix_bo6 = "t10_me_";
+    level.csl_not_a_pistol = "raygun";    // the Ray Gun is a Wonder Weapon, not a pistol pick
+    level.csl_not_a_melee = "fists";      // bare fists are not a melee pick
+
+    // Timings.
+    level.csl_swap_window_seconds = 5;                       // only the first 1911 / knife within 5 s of spawning is swapped
+    level.csl_max_frames_waiting_for_game_hook = 600;        // how long to wait for the game's add base attachments hook to exist
+    level.csl_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
+
     level.csl_gametype = game_utility::getgametype();
-    if ( !csl_supported_mode() )
+    if ( !csl_is_cursed_mode() )
     {
         return;
     }
-    level.csl_log = [];
-    level.csl_dirty = 0;
-    csl_note( "INIT mode=" + level.csl_gametype );
+    // The debug log lives in its own file: cursed_starting_loadout_debug_log.gsc.
+    csl_debug_log::start_if_enabled();
+    csl_debug_log::add_line( "INIT mode=" + level.csl_gametype );
 
-    level callback::add( #"player_spawned", &csl_on_spawned );
-    level callback::add( "on_add_pap_attachments", &csl_on_pap );
-    level thread csl_hook_loadout();
-    level thread csl_hook_abba();
-    if ( istrue( level.csl_debug ) )
+    level callback::add( #"player_spawned", &csl_on_player_spawned );
+    level thread csl_hook_loadout_built_callback();
+    level thread csl_hook_add_base_attachments();
+}
+
+function private csl_is_cursed_mode()
+{
+    mode = level.csl_gametype;
+    return mode == level.csl_mode_cursed
+        || mode == level.csl_mode_cursed_survival
+        || mode == level.csl_mode_mister_peeks_mayhem;
+}
+
+function private csl_is_pistol( weapon_name )
+{
+    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.csl_not_a_pistol ) )
     {
-        level thread csl_writer();
+        return 0;
     }
+    return issubstr( weapon_name, level.csl_pistol_prefix_bo7 ) || issubstr( weapon_name, level.csl_pistol_prefix_bo6 );
 }
 
-function private csl_supported_mode()
+function private csl_is_melee( weapon_name )
 {
-    g = level.csl_gametype;
-    return g == "zm_rb_r_mod" || g == "zm_rb_r_mod_survival" || g == "zm_rb_rh_mod";
+    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.csl_not_a_melee ) )
+    {
+        return 0;
+    }
+    return issubstr( weapon_name, level.csl_melee_prefix_bo7 ) || issubstr( weapon_name, level.csl_melee_prefix_bo6 );
 }
 
-function private csl_is_pistol( name )
+// Built weapons and Zombie Build lookups use the weapon name with "_mp" added
+// ("sat_pi_alcor" -> "sat_pi_alcor_mp"); the loadout gives names without it.
+function private csl_mp_name( weapon_name )
 {
-    return isstring( name ) && ( issubstr( name, "sat_pi_" ) || issubstr( name, "t10_pi_" ) ) && !issubstr( name, "raygun" );
-}
-
-function private csl_is_melee( name )
-{
-    return isstring( name ) && ( issubstr( name, "sat_me_" ) || issubstr( name, "t10_me_" ) ) && !issubstr( name, "fists" );
+    return weapon_name + "_mp";
 }
 
 // ---------------------------------------------------------------------
 // 1. Remember the loadout picks
 // ---------------------------------------------------------------------
-function private csl_hook_loadout()
+
+// level.var_1f72e89d9af3c430: the game's "loadout built" callback (hashed name,
+// the real one is unknown). Called at spawn with self = the player and the
+// player's loadout as its argument. Kronos's BO6 loadout script already uses
+// it, so we wrap it: keep the previous function and call it first.
+function private csl_hook_loadout_built_callback()
 {
-    // Kronos sets this callback from an autoexec: wrap it, never replace it.
+    // Kronos sets the callback from an autoexec: wait so we wrap its function.
     waitframe();
     waitframe();
-    level.csl_prev_loadout_cb = level.var_1f72e89d9af3c430;
-    level.var_1f72e89d9af3c430 = &csl_loadout_built;
+    level.csl_previous_loadout_built_callback = level.var_1f72e89d9af3c430;
+    level.var_1f72e89d9af3c430 = &csl_on_loadout_built;
 }
 
-function private csl_loadout_built( ls )
+// Loadout fields used (the game's names):
+//   loadoutPrimary         starting weapon name, e.g. "sat_pi_timir"
+//   loadoutTertiary        melee weapon name, e.g. "sat_me_ballisticknife"
+//   var_94d0f8ea18599de3   the starting weapon, already built (hashed name)
+//   var_9dcef9a8722c3abb   the melee weapon, already built (hashed name)
+function private csl_on_loadout_built( loadout_struct )
 {
-    prev = level.csl_prev_loadout_cb;
-    if ( isfunction( prev ) )
+    previous_callback = level.csl_previous_loadout_built_callback;
+    if ( isfunction( previous_callback ) )
     {
-        self [[ prev ]]( ls );
+        self [[ previous_callback ]]( loadout_struct );
     }
-    if ( !isdefined( ls ) || !isdefined( self ) || !isplayer( self ) )
+    if ( !isdefined( loadout_struct ) || !isdefined( self ) || !isplayer( self ) )
     {
         return;
     }
 
-    self.csl_pistol = undefined;
-    self.csl_pistol_obj = undefined;
-    self.csl_melee = undefined;
-    self.csl_melee_obj = undefined;
-    if ( csl_is_pistol( ls.loadoutPrimary ) )
+    self.csl_pistol_name = undefined;
+    self.csl_pistol_loadout_weapon = undefined;
+    self.csl_melee_name = undefined;
+    self.csl_melee_loadout_weapon = undefined;
+    if ( csl_is_pistol( loadout_struct.loadoutPrimary ) )
     {
-        self.csl_pistol = ls.loadoutPrimary;
-        self.csl_pistol_obj = ls.var_94d0f8ea18599de3;
+        self.csl_pistol_name = loadout_struct.loadoutPrimary;
+        self.csl_pistol_loadout_weapon = loadout_struct.var_94d0f8ea18599de3;
     }
     else
     {
         // Starting weapon is not a pistol: keep the 1911, but with this
         // player's own 1911 Zombie Build (plain 1911 if there is none).
-        self.csl_pistol = "sat_pi_alcor";
+        self.csl_pistol_name = level.csl_weapon_1911;
     }
-    if ( csl_is_melee( ls.loadoutTertiary ) )
+    if ( csl_is_melee( loadout_struct.loadoutTertiary ) )
     {
-        self.csl_melee = ls.loadoutTertiary;
-        self.csl_melee_obj = ls.var_9dcef9a8722c3abb;
+        self.csl_melee_name = loadout_struct.loadoutTertiary;
+        self.csl_melee_loadout_weapon = loadout_struct.var_9dcef9a8722c3abb;
     }
     else
     {
         // No melee pick: keep the knife, with the knife Zombie Build.
-        self.csl_melee = "sat_me_knife";
+        self.csl_melee_name = level.csl_weapon_knife;
     }
-    csl_note( "LOADOUT " + csl_str( self.name ) + " primary=" + csl_str( ls.loadoutPrimary ) + " tertiary=" + csl_str( ls.loadoutTertiary ) + " -> pistol=" + csl_str( self.csl_pistol ) + " melee=" + csl_str( self.csl_melee ) );
+    csl_debug_log::add_line( "LOADOUT " + csl_debug_log::to_text( self.name ) + " primary=" + csl_debug_log::to_text( loadout_struct.loadoutPrimary ) + " tertiary=" + csl_debug_log::to_text( loadout_struct.loadoutTertiary ) + " -> pistol=" + csl_debug_log::to_text( self.csl_pistol_name ) + " melee=" + csl_debug_log::to_text( self.csl_melee_name ) );
 }
 
 // ---------------------------------------------------------------------
-// 2. Arm a one-shot swap at spawn (same conditions as Cursed's 1911 build)
+// 2. At spawn, arm a one-time swap (same conditions as Cursed's 1911 build)
 // ---------------------------------------------------------------------
-function private csl_on_spawned( params )
+function private csl_on_player_spawned( params )
 {
     if ( !isplayer( self ) )
     {
         return;
     }
-    self.csl_pistol_pending = undefined;
-    self.csl_melee_pending = undefined;
-    if ( !isdefined( level.zm_mode_modifiers ) || !istrue( level.zm_mode_modifiers.var_a551bdc7e905a4fd ) )
+    self.csl_pistol_swap_pending = undefined;
+    self.csl_melee_swap_pending = undefined;
+    if ( !csl_mode_forces_starting_weapons() )
     {
-        csl_note( "SPAWN " + csl_str( self.name ) + " no starting override, nothing to do" );
+        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " no starting override, nothing to do" );
         return;
     }
-    if ( utility::issharedfuncdefined( #"zombie", #"is_loading_saved_round" ) && istrue( utility::callsharedfunc( #"zombie", #"is_loading_saved_round" ) ) )
+    if ( csl_is_loading_saved_round() )
     {
-        csl_note( "SPAWN " + csl_str( self.name ) + " saved round load, nothing to do" );
+        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " saved round load, nothing to do" );
         return;
     }
-    if ( isdefined( self.csl_pistol ) )
+    if ( isdefined( self.csl_pistol_name ) )
     {
-        self.csl_pistol_pending = 1;
+        self.csl_pistol_swap_pending = 1;
     }
-    if ( isdefined( self.csl_melee ) )
+    if ( isdefined( self.csl_melee_name ) )
     {
-        self.csl_melee_pending = 1;
+        self.csl_melee_swap_pending = 1;
     }
-    csl_note( "SPAWN " + csl_str( self.name ) + " armed pistol=" + istrue( self.csl_pistol_pending ) + " melee=" + istrue( self.csl_melee_pending ) );
-    self thread csl_expire();
+    csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " armed pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) );
+    self thread csl_cancel_swap_after_window();
 }
 
-// If the stock hand-out never comes, disarm so no later 1911 / knife is touched.
-function private csl_expire()
+// level.zm_mode_modifiers.var_a551bdc7e905a4fd (hashed name): true when the
+// mode replaces the loadout with forced starting weapons (the 1911 + knife).
+function private csl_mode_forces_starting_weapons()
 {
-    self notify( #"csl_expire" );
-    self endon( #"csl_expire" );
+    return isdefined( level.zm_mode_modifiers ) && istrue( level.zm_mode_modifiers.var_a551bdc7e905a4fd );
+}
+
+// True while a saved game is being loaded (the player gets their saved
+// weapons back, so there is nothing to swap).
+function private csl_is_loading_saved_round()
+{
+    return utility::issharedfuncdefined( #"zombie", #"is_loading_saved_round" ) && istrue( utility::callsharedfunc( #"zombie", #"is_loading_saved_round" ) );
+}
+
+// If the game's 1911 / knife hand-out never comes, cancel the swap, so a
+// later 1911 / knife (Mystery Box, wall-buy) is never touched.
+function private csl_cancel_swap_after_window()
+{
+    self notify( #"csl_cancel_swap_after_window" );    // stop the timer of an earlier spawn
+    self endon( #"csl_cancel_swap_after_window" );
     self endon( #"disconnect" );
-    wait 5;
-    if ( istrue( self.csl_pistol_pending ) || istrue( self.csl_melee_pending ) )
+    wait level.csl_swap_window_seconds;
+    if ( istrue( self.csl_pistol_swap_pending ) || istrue( self.csl_melee_swap_pending ) )
     {
-        csl_note( "EXPIRE " + csl_str( self.name ) + " hand-out not seen (pistol=" + istrue( self.csl_pistol_pending ) + " melee=" + istrue( self.csl_melee_pending ) + ")" );
+        csl_debug_log::add_line( "EXPIRE " + csl_debug_log::to_text( self.name ) + " hand-out not seen (pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) + ")" );
     }
-    self.csl_pistol_pending = undefined;
-    self.csl_melee_pending = undefined;
+    self.csl_pistol_swap_pending = undefined;
+    self.csl_melee_swap_pending = undefined;
 }
 
 // ---------------------------------------------------------------------
-// 3. Swap the 1911 / knife in level.addbaseattachments
+// 3. Swap the 1911 / knife when the game builds them
 // ---------------------------------------------------------------------
-function private csl_hook_abba()
+
+// level.addbaseattachments: the game's "add base attachments" hook. Called
+// every time a weapon is built (self = whoever it is for), it returns the
+// weapon to use. Cursed Reimagined wraps it to give the 1911 / knife their
+// Zombie Builds; we wrap it on top of that so we see those requests first.
+function private csl_hook_add_base_attachments()
 {
     level endon( #"game_ended" );
-    for ( i = 0; i < 600 && !isdefined( level.addbaseattachments ); i++ )
+    for ( frame = 0; frame < level.csl_max_frames_waiting_for_game_hook && !isdefined( level.addbaseattachments ); frame++ )
     {
         waitframe();
     }
     if ( !isdefined( level.addbaseattachments ) )
     {
-        csl_note( "HOOK addbaseattachments never defined, mod inactive" );
+        csl_debug_log::add_line( "HOOK addbaseattachments never defined, mod inactive" );
         return;
     }
-    // Cursed Reimagined wraps it within a couple of frames; go on top of it.
-    // Short wait: without Cursed Reimagined we must still be in before the
-    // starting hand-out (~1 s after the first spawn).
-    for ( i = 0; i < 10 && !istrue( level.cursed_1911_build_hooked ); i++ )
+    // level.cursed_1911_build_hooked: set by Cursed Reimagined once its own
+    // wrapper is in. It wraps within a couple of frames; then we go on top.
+    for ( frame = 0; frame < level.csl_max_frames_waiting_for_cursed_reimagined && !istrue( level.cursed_1911_build_hooked ); frame++ )
     {
         waitframe();
     }
-    level.csl_prev_abba = level.addbaseattachments;
-    level.addbaseattachments = &csl_abba;
-    csl_note( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
+    level.csl_previous_add_base_attachments = level.addbaseattachments;
+    level.addbaseattachments = &csl_on_add_base_attachments;
+    csl_debug_log::add_line( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
 }
 
-// Same calling convention as zm_add_base_attachments: self = caller's self.
-function private csl_abba( weaponobj )
+// Our add base attachments hook. Same calling convention as the game's:
+// self = the caller's self, returns the weapon to use.
+function private csl_on_add_base_attachments( requested_weapon )
 {
-    if ( isdefined( self ) && isplayer( self ) && isweapon( weaponobj ) )
+    if ( isdefined( self ) && isplayer( self ) && isweapon( requested_weapon ) )
     {
-        if ( istrue( self.csl_pistol_pending ) && weaponobj.basename == "sat_pi_alcor_mp" )
+        if ( istrue( self.csl_pistol_swap_pending ) && requested_weapon.basename == csl_mp_name( level.csl_weapon_1911 ) )
         {
-            // Disarm FIRST: building the replacement re-enters this hook.
-            self.csl_pistol_pending = undefined;
-            w = self csl_swap( "pistol", self.csl_pistol, self.csl_pistol_obj );
-            if ( isdefined( w ) )
+            // Cancel FIRST: building the replacement calls this hook again.
+            self.csl_pistol_swap_pending = undefined;
+            swapped_weapon = self csl_swap_weapon( "pistol", self.csl_pistol_name, self.csl_pistol_loadout_weapon );
+            if ( isdefined( swapped_weapon ) )
             {
-                return w;
+                return swapped_weapon;
             }
         }
-        else if ( istrue( self.csl_melee_pending ) && weaponobj.basename == "sat_me_knife_mp" )
+        else if ( istrue( self.csl_melee_swap_pending ) && requested_weapon.basename == csl_mp_name( level.csl_weapon_knife ) )
         {
-            self.csl_melee_pending = undefined;
-            w = self csl_swap( "melee", self.csl_melee, self.csl_melee_obj );
-            if ( isdefined( w ) )
+            self.csl_melee_swap_pending = undefined;
+            swapped_weapon = self csl_swap_weapon( "melee", self.csl_melee_name, self.csl_melee_loadout_weapon );
+            if ( isdefined( swapped_weapon ) )
             {
-                return w;
+                return swapped_weapon;
             }
         }
     }
 
-    prev = level.csl_prev_abba;
-    if ( isfunction( prev ) )
+    // Not ours (or the swap failed): pass the request down the chain unchanged.
+    previous_hook = level.csl_previous_add_base_attachments;
+    if ( isfunction( previous_hook ) )
     {
-        return self [[ prev ]]( weaponobj );
+        return self [[ previous_hook ]]( requested_weapon );
     }
-    return weaponobj;
+    return requested_weapon;
 }
 
-// Returns the weapon to hand out, or undefined to let the 1911 / knife through.
-function private csl_swap( tag, name, loadout_obj )
+// Returns the weapon to hand out instead of the 1911 / knife, or undefined to
+// let the 1911 / knife through. slot is "pistol" or "melee".
+function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
 {
-    key = name + "_mp";
+    weapon_mp_name = csl_mp_name( weapon_name );
 
-    // Cursed's own one-shot flags: off while we build, so a nested call for the
-    // same weapon (e.g. the 1911 picked as the pistol) takes the plain path.
-    // Put back only if we fail, so Cursed can still do its own 1911 / knife.
-    cursed_1911_was = self.cursed_1911_build_pending;
-    cursed_knife_was = self.cursed_knife_build_pending;
-    if ( tag == "pistol" )
+    // Cursed Reimagined's one-time "give the 1911 / knife its Zombie Build"
+    // flags. Turned off while we build, so a nested call for the same weapon
+    // (e.g. the 1911 picked as the pistol) takes the plain path. Put back only
+    // if we fail, so Cursed Reimagined can still do its own 1911 / knife.
+    cursed_1911_build_pending_before = self.cursed_1911_build_pending;
+    cursed_knife_build_pending_before = self.cursed_knife_build_pending;
+    if ( slot == "pistol" )
     {
         self.cursed_1911_build_pending = undefined;
     }
@@ -250,166 +323,73 @@ function private csl_swap( tag, name, loadout_obj )
         self.cursed_knife_build_pending = undefined;
     }
 
-    w = self csl_build( key );
-    how = "zombie build";
-    if ( !csl_usable( w ) )
+    // First choice: the player's Zombie Build. Second: the weapon the loadout
+    // already built (BO6 builds arrive too late, and some weapons have no build).
+    swapped_weapon = self csl_build_with_zombie_build( weapon_mp_name );
+    source = "zombie build";
+    if ( !csl_is_usable_weapon( swapped_weapon ) )
     {
-        w = undefined;
-        if ( csl_usable( loadout_obj ) && loadout_obj.basename == key )
+        swapped_weapon = undefined;
+        if ( csl_is_usable_weapon( loadout_weapon ) && loadout_weapon.basename == weapon_mp_name )
         {
-            w = loadout_obj;
-            how = "loadout weapon";
+            swapped_weapon = loadout_weapon;
+            source = "loadout weapon";
         }
     }
 
-    if ( !isdefined( w ) )
+    if ( !isdefined( swapped_weapon ) )
     {
-        self.cursed_1911_build_pending = cursed_1911_was;
-        self.cursed_knife_build_pending = cursed_knife_was;
-        csl_note( "SWAP " + tag + " " + key + " failed, keeping the default" );
+        self.cursed_1911_build_pending = cursed_1911_build_pending_before;
+        self.cursed_knife_build_pending = cursed_knife_build_pending_before;
+        csl_debug_log::add_line( "SWAP " + slot + " " + weapon_mp_name + " failed, keeping the default" );
         return undefined;
     }
-    csl_note( "SWAP " + tag + " -> " + csl_str( w.basename ) + " (" + how + ")" );
-    return w;
+    csl_debug_log::add_line( "SWAP " + slot + " -> " + csl_debug_log::to_text( swapped_weapon.basename ) + " (" + source + ")" );
+    return swapped_weapon;
 }
 
-// The stock "apply my Zombie Build" call. If Cursed Reimagined moved the
-// build's attachments aside (Builds = PaP), put them back only for this one
-// build call; the saved struct is restored right after (no wait in between),
-// so the Box / wall-buys / PaP keep Cursed's behaviour.
-function private csl_build( key )
+// Builds the weapon from the player's saved Zombie Build.
+//   self.favoriteweapons[ "<weapon>_mp" ]: the player's saved Zombie Builds.
+//   weaponmetadata::function_c68204eff69ed046( name ) (hashed name): the
+//     game's "build this weapon from my Zombie Build" call; undefined if none.
+// Cursed Reimagined's "Zombie Builds = PaP" option moves a build's attachments
+// into builds_pap_att / builds_pap_ids until Pack-a-Punch. We put them back
+// for this one build call only and restore them right after (no wait in
+// between), so the Mystery Box, wall-buys and PaP keep Cursed's behaviour.
+function private csl_build_with_zombie_build( weapon_mp_name )
 {
-    e = undefined;
+    zombie_build = undefined;
     if ( isdefined( self.favoriteweapons ) && isarray( self.favoriteweapons ) )
     {
-        e = self.favoriteweapons[ key ];
+        zombie_build = self.favoriteweapons[ weapon_mp_name ];
     }
-    restored = 0;
-    saved_att = undefined;
-    saved_ids = undefined;
-    if ( isdefined( e ) && isarray( e.builds_pap_att ) )
+    attachments_put_back = 0;
+    attachments_before = undefined;
+    variant_ids_before = undefined;
+    if ( isdefined( zombie_build ) && isarray( zombie_build.builds_pap_att ) )
     {
-        saved_att = e.attachments;
-        saved_ids = e.attachmentvariantids;
-        e.attachments = e.builds_pap_att;
-        if ( isarray( e.builds_pap_ids ) )
+        attachments_before = zombie_build.attachments;
+        variant_ids_before = zombie_build.attachmentvariantids;
+        zombie_build.attachments = zombie_build.builds_pap_att;
+        if ( isarray( zombie_build.builds_pap_ids ) )
         {
-            e.attachmentvariantids = e.builds_pap_ids;
+            zombie_build.attachmentvariantids = zombie_build.builds_pap_ids;
         }
-        restored = 1;
+        attachments_put_back = 1;
     }
 
-    w = self weaponmetadata::function_c68204eff69ed046( key );
+    built_weapon = self weaponmetadata::function_c68204eff69ed046( weapon_mp_name );
 
-    if ( restored )
+    if ( attachments_put_back )
     {
-        e.attachments = saved_att;
-        e.attachmentvariantids = saved_ids;
+        zombie_build.attachments = attachments_before;
+        zombie_build.attachmentvariantids = variant_ids_before;
     }
-    return w;
+    return built_weapon;
 }
 
-function private csl_usable( w )
+// Defined, really a weapon, and not the game's "no weapon" placeholder.
+function private csl_is_usable_weapon( candidate_weapon )
 {
-    return isdefined( w ) && isweapon( w ) && !isnullweapon( w );
-}
-
-// ---------------------------------------------------------------------
-// Pack-a-Punch check (log only, changes nothing)
-// ---------------------------------------------------------------------
-function private csl_on_pap( params )
-{
-    if ( !istrue( level.csl_debug ) || !isplayer( self ) || !isdefined( params ) || !isweapon( params.weapon ) )
-    {
-        return;
-    }
-    csl_note( "PAP " + csl_str( self.name ) + " weapon=" + csl_str( params.weapon.basename ) + " level=" + csl_str( params.usedlevel ) + " attachments(now)=[" + csl_list( params.attachments ) + "]" );
-    self thread csl_on_pap_after( params );
-}
-
-// One frame later every PaP callback (Cursed's included) has run.
-function private csl_on_pap_after( params )
-{
-    waitframe();
-    csl_note( "PAP after callbacks attachments=[" + csl_list( params.attachments ) + "]" );
-}
-
-// ---------------------------------------------------------------------
-// Debug log
-// ---------------------------------------------------------------------
-function private csl_note( msg )
-{
-    if ( !istrue( level.csl_debug ) || !isdefined( level.csl_log ) || level.csl_log.size >= 200 )
-    {
-        return;
-    }
-    level.csl_log[ level.csl_log.size ] = "t" + gettime() + " " + msg;
-    level.csl_dirty = 1;
-}
-
-function private csl_writer()
-{
-    for ( ;; )
-    {
-        wait 1;
-        if ( !level.csl_dirty )
-        {
-            continue;
-        }
-        level.csl_dirty = 0;
-        nengine_store_set( "cursed_starting_loadout", "count", level.csl_log.size );
-        for ( i = 0; i < level.csl_log.size; i++ )
-        {
-            nengine_store_set( "cursed_starting_loadout", "l" + csl_pad( i ), level.csl_log[ i ] );
-        }
-        // One file per mode (debug_zm_rb_r_mod.json, ...), so test runs in different modes don't overwrite each other.
-        nengine_store_save( "cursed_starting_loadout", "debug_" + level.csl_gametype );
-    }
-}
-
-function private csl_pad( i )
-{
-    if ( i < 10 )
-    {
-        return "00" + i;
-    }
-    if ( i < 100 )
-    {
-        return "0" + i;
-    }
-    return "" + i;
-}
-
-function private csl_str( v )
-{
-    if ( !isdefined( v ) )
-    {
-        return "undefined";
-    }
-    if ( isarray( v ) )
-    {
-        return "[array " + v.size + "]";
-    }
-    return "" + v;
-}
-
-function private csl_list( arr )
-{
-    if ( !isdefined( arr ) )
-    {
-        return "undefined";
-    }
-    if ( !isarray( arr ) )
-    {
-        return csl_str( arr );
-    }
-    s = "";
-    foreach ( v in arr )
-    {
-        if ( isdefined( v ) && !( v === "none" ) )
-        {
-            s = s + csl_str( v ) + ",";
-        }
-    }
-    return s;
+    return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
 }
