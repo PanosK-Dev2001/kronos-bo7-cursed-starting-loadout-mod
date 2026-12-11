@@ -14,7 +14,8 @@
 //     first and returns the picked weapon (with its Zombie Build) instead.
 //  3. Nothing found / anything fails: the request continues down the chain
 //     unchanged, so the worst case is the normal 1911 / knife.
-// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json, written
+// by the second file, cursed_starting_loadout_debug_log.gsc.
 //
 // Naming: everything this mod adds starts with csl_ (Cursed Starting Loadout)
 // so it never clashes with the game or other mods. Names without csl_ belong
@@ -25,6 +26,7 @@
 #using scripts\common\utility;
 #using scripts\mp\common\utility\game_utility;
 #using scripts\mp\weaponmetadata;
+#using custom_scripts\cursed_starting_loadout_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
 
 #namespace cursed_starting_loadout;
 
@@ -61,27 +63,18 @@ function init()
     level.csl_max_frames_waiting_for_game_hook = 600;        // how long to wait for the game's add base attachments hook to exist
     level.csl_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
 
-    // Debug log.
-    level.csl_debug_store = "cursed_starting_loadout";    // folder under cod25/kronos/
-    level.csl_debug_max_lines = 200;
-
     level.csl_gametype = game_utility::getgametype();
     if ( !csl_is_cursed_mode() )
     {
         return;
     }
-    level.csl_log_lines = [];
-    level.csl_log_has_unsaved_lines = 0;
-    csl_log( "INIT mode=" + level.csl_gametype );
+    // The debug log lives in its own file: cursed_starting_loadout_debug_log.gsc.
+    csl_debug_log::start_if_enabled();
+    csl_debug_log::add_line( "INIT mode=" + level.csl_gametype );
 
     level callback::add( #"player_spawned", &csl_on_player_spawned );
-    level callback::add( "on_add_pap_attachments", &csl_on_pack_a_punch );
     level thread csl_hook_loadout_built_callback();
     level thread csl_hook_add_base_attachments();
-    if ( istrue( level.csl_debug ) )
-    {
-        level thread csl_save_log_every_second();
-    }
 }
 
 function private csl_is_cursed_mode()
@@ -176,7 +169,7 @@ function private csl_on_loadout_built( loadout_struct )
         // No melee pick: keep the knife, with the knife Zombie Build.
         self.csl_melee_name = level.csl_weapon_knife;
     }
-    csl_log( "LOADOUT " + csl_to_text( self.name ) + " primary=" + csl_to_text( loadout_struct.loadoutPrimary ) + " tertiary=" + csl_to_text( loadout_struct.loadoutTertiary ) + " -> pistol=" + csl_to_text( self.csl_pistol_name ) + " melee=" + csl_to_text( self.csl_melee_name ) );
+    csl_debug_log::add_line( "LOADOUT " + csl_debug_log::to_text( self.name ) + " primary=" + csl_debug_log::to_text( loadout_struct.loadoutPrimary ) + " tertiary=" + csl_debug_log::to_text( loadout_struct.loadoutTertiary ) + " -> pistol=" + csl_debug_log::to_text( self.csl_pistol_name ) + " melee=" + csl_debug_log::to_text( self.csl_melee_name ) );
 }
 
 // ---------------------------------------------------------------------
@@ -192,12 +185,12 @@ function private csl_on_player_spawned( params )
     self.csl_melee_swap_pending = undefined;
     if ( !csl_mode_forces_starting_weapons() )
     {
-        csl_log( "SPAWN " + csl_to_text( self.name ) + " no starting override, nothing to do" );
+        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " no starting override, nothing to do" );
         return;
     }
     if ( csl_is_loading_saved_round() )
     {
-        csl_log( "SPAWN " + csl_to_text( self.name ) + " saved round load, nothing to do" );
+        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " saved round load, nothing to do" );
         return;
     }
     if ( isdefined( self.csl_pistol_name ) )
@@ -208,7 +201,7 @@ function private csl_on_player_spawned( params )
     {
         self.csl_melee_swap_pending = 1;
     }
-    csl_log( "SPAWN " + csl_to_text( self.name ) + " armed pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) );
+    csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " armed pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) );
     self thread csl_cancel_swap_after_window();
 }
 
@@ -236,7 +229,7 @@ function private csl_cancel_swap_after_window()
     wait level.csl_swap_window_seconds;
     if ( istrue( self.csl_pistol_swap_pending ) || istrue( self.csl_melee_swap_pending ) )
     {
-        csl_log( "EXPIRE " + csl_to_text( self.name ) + " hand-out not seen (pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) + ")" );
+        csl_debug_log::add_line( "EXPIRE " + csl_debug_log::to_text( self.name ) + " hand-out not seen (pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) + ")" );
     }
     self.csl_pistol_swap_pending = undefined;
     self.csl_melee_swap_pending = undefined;
@@ -259,7 +252,7 @@ function private csl_hook_add_base_attachments()
     }
     if ( !isdefined( level.addbaseattachments ) )
     {
-        csl_log( "HOOK addbaseattachments never defined, mod inactive" );
+        csl_debug_log::add_line( "HOOK addbaseattachments never defined, mod inactive" );
         return;
     }
     // level.cursed_1911_build_hooked: set by Cursed Reimagined once its own
@@ -270,7 +263,7 @@ function private csl_hook_add_base_attachments()
     }
     level.csl_previous_add_base_attachments = level.addbaseattachments;
     level.addbaseattachments = &csl_on_add_base_attachments;
-    csl_log( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
+    csl_debug_log::add_line( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
 }
 
 // Our add base attachments hook. Same calling convention as the game's:
@@ -348,10 +341,10 @@ function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
     {
         self.cursed_1911_build_pending = cursed_1911_build_pending_before;
         self.cursed_knife_build_pending = cursed_knife_build_pending_before;
-        csl_log( "SWAP " + slot + " " + weapon_mp_name + " failed, keeping the default" );
+        csl_debug_log::add_line( "SWAP " + slot + " " + weapon_mp_name + " failed, keeping the default" );
         return undefined;
     }
-    csl_log( "SWAP " + slot + " -> " + csl_to_text( swapped_weapon.basename ) + " (" + source + ")" );
+    csl_debug_log::add_line( "SWAP " + slot + " -> " + csl_debug_log::to_text( swapped_weapon.basename ) + " (" + source + ")" );
     return swapped_weapon;
 }
 
@@ -399,121 +392,4 @@ function private csl_build_with_zombie_build( weapon_mp_name )
 function private csl_is_usable_weapon( candidate_weapon )
 {
     return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
-}
-
-// =====================================================================
-// =====================================================================
-//  DEBUG LOG
-//  Everything below only writes the debug log. Nothing here changes the
-//  game: with level.csl_debug = 0 none of it runs.
-// =====================================================================
-// =====================================================================
-
-// ---------------------------------------------------------------------
-// Pack-a-Punch check (log only)
-// ---------------------------------------------------------------------
-
-// "on_add_pap_attachments": the game's callback when a weapon is Pack-a-Punched.
-function private csl_on_pack_a_punch( params )
-{
-    if ( !istrue( level.csl_debug ) || !isplayer( self ) || !isdefined( params ) || !isweapon( params.weapon ) )
-    {
-        return;
-    }
-    csl_log( "PAP " + csl_to_text( self.name ) + " weapon=" + csl_to_text( params.weapon.basename ) + " level=" + csl_to_text( params.usedlevel ) + " attachments(now)=[" + csl_list_to_text( params.attachments ) + "]" );
-    self thread csl_log_pack_a_punch_after_callbacks( params );
-}
-
-// One frame later every Pack-a-Punch callback (Cursed's included) has run.
-function private csl_log_pack_a_punch_after_callbacks( params )
-{
-    waitframe();
-    csl_log( "PAP after callbacks attachments=[" + csl_list_to_text( params.attachments ) + "]" );
-}
-
-// ---------------------------------------------------------------------
-// Writing the log
-// ---------------------------------------------------------------------
-
-// Adds one line ("t<milliseconds> <message>") to the debug log.
-function private csl_log( message )
-{
-    if ( !istrue( level.csl_debug ) || !isdefined( level.csl_log_lines ) || level.csl_log_lines.size >= level.csl_debug_max_lines )
-    {
-        return;
-    }
-    level.csl_log_lines[ level.csl_log_lines.size ] = "t" + gettime() + " " + message;
-    level.csl_log_has_unsaved_lines = 1;
-}
-
-// nengine_store_set / nengine_store_save: Kronos's storage functions. They
-// write cod25/kronos/<store>/<file>.json (the game itself writes no log files).
-function private csl_save_log_every_second()
-{
-    for ( ;; )
-    {
-        wait 1;
-        if ( !level.csl_log_has_unsaved_lines )
-        {
-            continue;
-        }
-        level.csl_log_has_unsaved_lines = 0;
-        nengine_store_set( level.csl_debug_store, "count", level.csl_log_lines.size );
-        for ( line_number = 0; line_number < level.csl_log_lines.size; line_number++ )
-        {
-            nengine_store_set( level.csl_debug_store, "l" + csl_pad_to_three_digits( line_number ), level.csl_log_lines[ line_number ] );
-        }
-        // One file per mode (debug_zm_rb_r_mod.json, ...), so test runs in different modes don't overwrite each other.
-        nengine_store_save( level.csl_debug_store, "debug_" + level.csl_gametype );
-    }
-}
-
-// 7 -> "007", so the log keys sort in order.
-function private csl_pad_to_three_digits( number )
-{
-    if ( number < 10 )
-    {
-        return "00" + number;
-    }
-    if ( number < 100 )
-    {
-        return "0" + number;
-    }
-    return "" + number;
-}
-
-// Any value -> text for the log ("undefined", "[array 3]", ...).
-function private csl_to_text( value )
-{
-    if ( !isdefined( value ) )
-    {
-        return "undefined";
-    }
-    if ( isarray( value ) )
-    {
-        return "[array " + value.size + "]";
-    }
-    return "" + value;
-}
-
-// An attachment list -> "a,b,c," for the log, skipping empty "none" slots.
-function private csl_list_to_text( list )
-{
-    if ( !isdefined( list ) )
-    {
-        return "undefined";
-    }
-    if ( !isarray( list ) )
-    {
-        return csl_to_text( list );
-    }
-    text = "";
-    foreach ( item in list )
-    {
-        if ( isdefined( item ) && !( item === "none" ) )
-        {
-            text = text + csl_to_text( item ) + ",";
-        }
-    }
-    return text;
 }

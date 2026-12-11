@@ -1,8 +1,22 @@
-# Code guide: `cursed_starting_loadout.gsc`
+# Code guide
 
-A walk through the script: what happens during a match, what each function
+A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
-Line numbers refer to the readable-names version (behaviour unchanged since v0.1).
+Behaviour is unchanged since v0.1.
+
+## Files
+
+| File (`mod/cursed_starting_loadout/scripts/`) | Holds |
+|---|---|
+| `cursed_starting_loadout.gsc` | The mod: settings, constants, remembering the picks, the swap |
+| `cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
+
+The main file loads the second with
+`#using custom_scripts\cursed_starting_loadout_debug_log;` and calls it as
+`csl_debug_log::add_line( ... )`. Kronos compiles every mod script on its own
+under the name `custom_scripts/<file>.gsc`, which is why the path starts with
+`custom_scripts`. File names must be unique across all installed mods, so they
+all start with `cursed_starting_loadout`.
 
 ## Naming rules
 
@@ -29,65 +43,64 @@ t ≈ 0.2 s   csl_on_loadout_built()              game builds the loadout -> rem
 t ≈ 0.2 s   csl_on_player_spawned()             player spawns -> arm the one-time swap (5 s window)
 t ≈ 1.2 s   csl_on_add_base_attachments()       game builds the 1911 / knife
                 -> csl_swap_weapon() -> csl_build_with_zombie_build()   return the chosen weapon instead
-later       csl_on_pack_a_punch()               Pack-a-Punch -> log only
-every 1 s   csl_save_log_every_second()         writes the debug log if anything changed
+later       csl_debug_log::on_pack_a_punch()    Pack-a-Punch -> log only
+every 1 s   csl_debug_log::save_every_second()  writes the debug log if anything changed
 ```
 
-## Sections and functions
+## Functions: `cursed_starting_loadout.gsc`
 
 ### Setup
 
 | Function | Line | Does |
 |---|---|---|
-| `__init__system__()` | 31 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 36 | Settings (`level.csl_debug`), constants, reads the gametype, stops outside Cursed modes, registers the `player_spawned` and `on_add_pap_attachments` callbacks, starts the hook and log threads |
-| `csl_is_cursed_mode()` | 87 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `csl_is_pistol( weapon_name )` | 95 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `csl_is_melee( weapon_name )` | 104 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `csl_mp_name( weapon_name )` | 115 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `__init__system__()` | 33 | `autoexec`: registers the system so `init()` runs during level load |
+| `init()` | 38 | Settings (`level.csl_debug`), constants, reads the gametype, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads |
+| `csl_is_cursed_mode()` | 80 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `csl_is_pistol( weapon_name )` | 88 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `csl_is_melee( weapon_name )` | 97 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `csl_mp_name( weapon_name )` | 108 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_loadout_built_callback()` | 128 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
-| `csl_on_loadout_built( loadout_struct )` | 142 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `csl_hook_loadout_built_callback()` | 121 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
+| `csl_on_loadout_built( loadout_struct )` | 135 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_on_player_spawned( params )` | 185 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
-| `csl_mode_forces_starting_weapons()` | 217 | Reads the game's hashed "forced starting weapons" flag |
-| `csl_is_loading_saved_round()` | 224 | Asks the game whether a saved round is loading |
-| `csl_cancel_swap_after_window()` | 231 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `csl_on_player_spawned( params )` | 178 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
+| `csl_mode_forces_starting_weapons()` | 210 | Reads the game's hashed "forced starting weapons" flag |
+| `csl_is_loading_saved_round()` | 217 | Asks the game whether a saved round is loading |
+| `csl_cancel_swap_after_window()` | 224 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_add_base_attachments()` | 253 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `csl_on_add_base_attachments( requested_weapon )` | 278 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 314 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `csl_build_with_zombie_build( weapon_mp_name )` | 366 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `csl_is_usable_weapon( candidate_weapon )` | 399 | Defined, a weapon, and not the "no weapon" placeholder |
+| `csl_hook_add_base_attachments()` | 246 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `csl_on_add_base_attachments( requested_weapon )` | 271 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 307 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `csl_build_with_zombie_build( weapon_mp_name )` | 359 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `csl_is_usable_weapon( candidate_weapon )` | 392 | Defined, a weapon, and not the "no weapon" placeholder |
 
-### Pack-a-Punch log
+## Functions: `cursed_starting_loadout_debug_log.gsc`
 
-| Function | Line | Does |
-|---|---|---|
-| `csl_on_pack_a_punch( params )` | 409 | Logs the weapon, PaP level and its attachment list (debug only) |
-| `csl_log_pack_a_punch_after_callbacks( params )` | 420 | One frame later logs the list again, after every PaP callback ran |
-
-### Debug log
+Called from the main file as `csl_debug_log::<name>`. The private ones are
+only used inside this file.
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_log( message )` | 431 | Adds `"t<ms> <message>"` to `level.csl_log_lines` (max 200 lines) |
-| `csl_save_log_every_second()` | 443 | Every second, if there are unsaved lines: writes `count` and `l000`.. to store `cursed_starting_loadout`, file `debug_<gametype>` |
-| `csl_pad_to_three_digits( number )` | 464 | `7` → `"007"` (keys sort in order) |
-| `csl_to_text( value )` | 478 | Any value → text (`undefined`, `[array n]`) |
-| `csl_list_to_text( list )` | 492 | Array → `"a,b,c,"`, skipping `"none"` |
+| `start_if_enabled()` | 15 | Called once by `init()`. Sets the log constants and an empty log; if `level.csl_debug` is on, registers the Pack-a-Punch callback and starts the saving thread |
+| `add_line( message )` | 33 | Adds `"t<ms> <message>"` to `level.csl_log_lines` (max 200 lines) |
+| `on_pack_a_punch( params )` | 46 | private. Logs the weapon, PaP level and its attachment list |
+| `log_pack_a_punch_after_callbacks( params )` | 57 | private. One frame later logs the list again, after every PaP callback ran |
+| `save_every_second()` | 69 | private. Every second, if there are unsaved lines: writes `count` and `l000`.. to store `cursed_starting_loadout`, file `debug_<gametype>` |
+| `pad_to_three_digits( number )` | 90 | private. `7` → `"007"` (keys sort in order) |
+| `to_text( value )` | 108 | Any value → text (`undefined`, `[array n]`) |
+| `list_to_text( list )` | 122 | Array → `"a,b,c,"`, skipping `"none"` |
 
 ## Variables
 
@@ -108,15 +121,15 @@ every 1 s   csl_save_log_every_second()         writes the debug log if anything
 | `level.csl_swap_window_seconds` | `5` | Swap only within this long after spawning |
 | `level.csl_max_frames_waiting_for_game_hook` | `600` | Wait for `level.addbaseattachments` to exist |
 | `level.csl_max_frames_waiting_for_cursed_reimagined` | `10` | Wait for Cursed Reimagined's wrapper |
-| `level.csl_debug_store` | `"cursed_starting_loadout"` | Debug log folder under `cod25/kronos/` |
-| `level.csl_debug_max_lines` | `200` | Debug log size cap |
+| `level.csl_debug_store` | `"cursed_starting_loadout"` | Debug log folder under `cod25/kronos/` (set in the debug log file) |
+| `level.csl_debug_max_lines` | `200` | Debug log size cap (set in the debug log file) |
 
 ### Level (shared, one per match)
 
 | Variable | Set by | Meaning |
 |---|---|---|
 | `level.csl_gametype` | `init` | Current gametype string |
-| `level.csl_log_lines`, `level.csl_log_has_unsaved_lines` | `csl_log` | Debug lines, "needs writing" flag |
+| `level.csl_log_lines`, `level.csl_log_has_unsaved_lines` | `csl_debug_log::add_line` | Debug lines, "needs writing" flag |
 | `level.csl_previous_loadout_built_callback` | `csl_hook_loadout_built_callback` | Loadout callback we wrapped (Kronos's) |
 | `level.csl_previous_add_base_attachments` | `csl_hook_add_base_attachments` | `addbaseattachments` we wrapped (Cursed's or stock) |
 
@@ -188,4 +201,4 @@ The messages are the same as in v0.1, so old and new logs compare line by line.
 | `SPAWN` | `csl_on_player_spawned` | `SPAWN <name> armed pistol=1 melee=1` |
 | `SWAP` | `csl_swap_weapon` | `SWAP pistol -> sat_pi_timir_mp (zombie build)` or `(loadout weapon)` |
 | `EXPIRE` | `csl_cancel_swap_after_window` | hand-out not seen within 5 s |
-| `PAP` | `csl_on_pack_a_punch` / `..._after_callbacks` | weapon, level and attachment list before / after callbacks |
+| `PAP` | `csl_debug_log::on_pack_a_punch` / `..._after_callbacks` | weapon, level and attachment list before / after callbacks |
