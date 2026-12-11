@@ -1,4 +1,4 @@
--- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.4
+-- Loadout Menu Diagnostic (a Kronos "ui" mod, written in Lua), version 0.5
 --
 -- Why it exists:
 --   Before a Cursed match you can open "Edit Loadout", but the weapon, melee
@@ -39,6 +39,12 @@
 --        is built, and off again when ZMMatchSelection, ZMMainMenu or
 --        mainmenu is built, so the rest of the game is left alone.
 --        Test only: do not start a match with this version on.
+--        Result: the pistol and melee slots unlocked and the match started
+--        with the picked weapons. Only flips #2, #4 and #5 ever fired.
+--        But the gamepad stopped working in the loadout menus.
+--   0.5  Narrowing down: flip #2 only, and the call tracer switched off
+--        (TRACE_CALLS), since its 3,900 wrappers are a suspect for the
+--        gamepad problem.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -64,7 +70,8 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.4"
+  local VERSION = "0.5"
+  local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
   local HOOK_RETRY_MS = 1000
@@ -139,8 +146,8 @@ do
       note = "asked per slot: true for some slots in Cursed only" },
   }
   -- Which of the FLIPS this build uses (by position in the list above).
-  -- First test: all five. Later tests narrow it down to the one that matters.
-  local ACTIVE_FLIPS = { 1, 2, 3, 4, 5 }
+  -- 0.4: all five (it unlocked; only #2, #4, #5 fired). 0.5: #2 alone.
+  local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
 
   -- Menus that switch the flips on, and menus that switch them off again.
@@ -698,7 +705,7 @@ do
 
   local function before_menu_built(game_name)
     local traced = is_traced_menu(game_name)
-    if traced then start_trace_window(traced) end   -- wraps the modules on first use
+    if traced and TRACE_CALLS then start_trace_window(traced) end   -- wraps the modules on first use
     update_flips_for_menu(game_name)                 -- flips go on top of the tracer wrappers
   end
 
