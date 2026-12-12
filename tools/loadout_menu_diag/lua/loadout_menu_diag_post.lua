@@ -71,9 +71,14 @@
 --        we find the game code line that asked; for the lines in
 --        KEEP_LOCK_SITES the lock stays on, everywhere else it is lifted.
 --        Logged as:
---     LOCK ASKED    file:line #n -> KEPT/lifted | locals: the asking
---                   function's own values (first few per line)
---     LOCK SITE     per line, when the menus close: asked / kept / lifted
+--     LOCK ASKED    file:line #n -> KEPT/lifted | from: who called it
+--                   (first few per line)
+--     LOCK SITE     per line, back on Ready Up or when the menus close:
+--                   asked / kept / lifted
+--        Result: no line was ever found (debug.getinfo by stack level does
+--        not work here), so everything stayed unlocked.
+--   0.8b The asking line is read from debug.traceback instead, which
+--        worked in 0.6 and 0.7. Errors are logged (SITE ERROR).
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -99,7 +104,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.8"
+  local VERSION = "0.8b"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -193,9 +198,7 @@ do
     "#x4541b1f72c4f3396a:10310",
     "#x4541b1f72c4f3396a:10335",
   }
-  local MAX_STACK_LEVELS = 40            -- how far up the call stack we look
   local MAX_SITE_LOGS = 3                -- LOCK ASKED lines per asking line, per menu visit
-  local MAX_LOCALS_SHOWN = 12            -- local values listed per LOCK ASKED line
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
   -- module = the global table holding the function, or nil to search every
@@ -826,59 +829,54 @@ do
   -- SELECTIVE LOCK (0.8): which game code line is asking the lock?
   ---------------------------------------------------------------------------
 
-  -- Walk up the call stack to the game code that asked the lock, and
-  -- describe it: { text = "file:line", count = n, locals = "..." }.
-  -- The stack, from here upwards: this walker, pcall, asking_site_info,
-  -- the flip wrapper (all ours or [C], skipped), then CONDITIONS #x08a484
-  -- (the first game frame, which asks the lock for everyone; skipped),
-  -- then the game code we want. Returns nil when debug.getinfo is missing.
+  -- Find the game code that asked the lock, from Lua's traceback text:
+  -- { text = "file:line", stats = {...}, log = true for the first few }.
+  -- 0.8 walked the stack with debug.getinfo(level), which this game's Lua
+  -- does not seem to support (no site was ever found; Kronos only calls
+  -- getinfo with a function). The traceback did work in 0.6 and 0.7.
+  -- Frames, from here upwards: ours and [C] (skipped), then CONDITIONS
+  -- #x08a484 (the first game frame, which asks the lock for everyone;
+  -- skipped), then the game code we want.
   local function asking_site_info()
     local debug_library = rawget(_G, "debug")
-    local get_info = debug_library and debug_library.getinfo
-    local get_local = debug_library and debug_library.getlocal
-    if type(get_info) ~= "function" then return nil end
-    local site = nil
-    pcall(function()
-      local passed_lock_asker = false
-      for level = 1, MAX_STACK_LEVELS do
-        -- get_info and get_local are called directly (not through pcall)
-        -- so "level" means the same frame for both.
-        local info = get_info(level, "Sl")
-        if info == nil then return end
-        local source = tostring(info.short_src or info.source or "?")
-        local ours = source:find("loadout_menu_diag_post", 1, true) ~= nil
-        if info.what ~= "C" and not ours then
-          if not passed_lock_asker then
-            passed_lock_asker = true
-          else
-            site = { text = source .. ":" .. tostring(info.currentline) }
-            local stats = diag.site_stats[site.text]
-            if stats == nil then
-              stats = { asked = 0, kept = 0, lifted = 0 }
-              diag.site_stats[site.text] = stats
-            end
-            stats.asked = stats.asked + 1
-            site.stats = stats
-            -- Local values of the asking function, for the first few calls.
-            if stats.asked <= MAX_SITE_LOGS then
-              if type(get_local) ~= "function" then
-                site.locals = "(no debug.getlocal)"
-              else
-                local parts = {}
-                for index = 1, MAX_LOCALS_SHOWN do
-                  local name, value = get_local(level, index)
-                  if name == nil then break end
-                  parts[#parts + 1] = tostring(name) .. "=" .. object_detail_text(value)
-                end
-                site.locals = #parts > 0 and table.concat(parts, "; ") or "(none)"
-              end
-            end
-            return
+    local traceback = debug_library and debug_library.traceback
+    if type(traceback) ~= "function" then return nil end
+    local ok, text = pcall(traceback, "", 1)
+    if not ok or type(text) ~= "string" then
+      if not diag.site_error_logged then
+        diag.site_error_logged = true
+        log_line("SITE ERROR traceback failed: " .. tostring(text))
+      end
+      return nil
+    end
+    local passed_lock_asker = false
+    for line in text:gmatch("[^\r\n]+") do
+      line = line:gsub("^%s+", "")
+      local ours = line:find("loadout_menu_diag_post", 1, true) ~= nil
+      local file, line_number = line:match("^([^:%s]+):(%d+):")
+      if not ours and file ~= nil then
+        if not passed_lock_asker then
+          passed_lock_asker = true
+        else
+          local site = { text = file .. ":" .. line_number }
+          local stats = diag.site_stats[site.text]
+          if stats == nil then
+            stats = { asked = 0, kept = 0, lifted = 0 }
+            diag.site_stats[site.text] = stats
           end
+          stats.asked = stats.asked + 1
+          site.stats = stats
+          site.log = stats.asked <= MAX_SITE_LOGS
+          if site.log then site.from = caller_text() end
+          return site
         end
       end
-    end)
-    return site
+    end
+    if not diag.site_error_logged then
+      diag.site_error_logged = true
+      log_line("SITE ERROR no game frame found in: " .. text:gsub("[\r\n]+", " < "):sub(1, 600))
+    end
+    return nil
   end
 
   local function site_is_kept(site_text)
@@ -927,9 +925,9 @@ do
               keep = site ~= nil and site_is_kept(site_text)
               if site ~= nil then
                 if keep then site.stats.kept = site.stats.kept + 1 else site.stats.lifted = site.stats.lifted + 1 end
-                if site.locals ~= nil then
+                if site.log then
                   pcall(log_line, "LOCK ASKED " .. site_text .. " #" .. site.stats.asked .. " -> "
-                    .. (keep and "KEPT" or "lifted") .. " | locals: " .. site.locals)
+                    .. (keep and "KEPT" or "lifted") .. " | from: " .. tostring(site.from))
                 end
               end
             end
@@ -972,6 +970,8 @@ do
         if PROBE_CALLS then install_probes() end   -- on top of the flips
       end
       -- Each time the loadout menus open, log each different call again.
+      -- Back on the Ready Up screen: summarise the Edit Loadout visit.
+      if diag.flips_on and is_name(game_name, "ZMLoadoutConfirmation") then log_site_summary() end
       if not diag.flips_on then
         diag.probe_seen = {}
         diag.site_stats = {}
