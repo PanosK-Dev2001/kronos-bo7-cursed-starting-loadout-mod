@@ -57,6 +57,14 @@
 --     SLOT CALL     label(arguments) -> result | table: ... | from: ...
 --        Goal: find a way to tell weapon slots from equipment slots, so the
 --        lock can be lifted for pistol and melee only.
+--        Result: #4 and #5 are button handlers (that is what killed the
+--        gamepad in 0.4). The lock is only asked by CONDITIONS #x08a484,
+--        with the controller alone.
+--   0.7  The probe moves one step up, to the functions that ASK the lock:
+--        #x08a484, #x08914e (found by searching every global table) and the
+--        Gunsmith check. Data values are now read (value:GetValue), widget
+--        data too (widget:GetDataSource), and the traceback shows only
+--        game code (more of it).
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -82,7 +90,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.6"
+  local VERSION = "0.7"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -164,14 +172,25 @@ do
   local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
 
-  -- SLOT PROBE (0.6). Which of the FLIPS functions get a logging wrapper.
-  -- Probes are put on top of the flips, so for #2 they see the flipped
-  -- answer (false); #4 and #5 are not flipped in 0.6, so theirs is the real one.
+  -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
+  -- module = the global table holding the function, or nil to search every
+  -- global table for it (the log says where it was found).
+  -- 0.6 probed #2, #4, #5; #4 and #5 turned out to be button handlers.
+  -- 0.7 probes the functions that ASK the lock, looking for one that knows
+  -- which slot it is asking about.
   local PROBE_CALLS = true
-  local PROBED_FLIPS = { 2, 4, 5 }
-  local MAX_PROBE_LINES = 400            -- SLOT CALL lines per game start
+  local PROBES = {
+    { name = "P1", module = "CONDITIONS", hash = "xhash: #x08a484c7776ba5ac5",
+      note = "the only function that asks the lock (#2)" },
+    { name = "P2", module = nil, hash = "xhash: #x08914e42cf6d0c6ef",
+      note = "asks the lock and the Gunsmith check; maybe once per slot" },
+    { name = "P3", module = "GUNSMITH", hash = "xhash: #x015fbbb545075837e",
+      note = "Gunsmith check (item, controller); asks the lock" },
+  }
+  local MAX_PROBE_LINES = 600            -- SLOT CALL lines per game start
+  local MAX_PROBE_LINES_PER_FUNCTION = 200
   local MAX_TABLE_ENTRIES_SHOWN = 16     -- entries listed from a table argument
-  local TRACEBACK_FRAMES = 6             -- caller lines kept from the traceback
+  local TRACEBACK_FRAMES = 8             -- game caller lines kept from the traceback
   -- Field names tried on table and userdata arguments (also as hashes),
   -- in case the game hides them from a plain listing.
   local PROBE_FIELD_NAMES = {
@@ -635,8 +654,30 @@ do
   end
 
   ---------------------------------------------------------------------------
-  -- SLOT PROBE (0.6): log what the lock and the per-slot checks are given
+  -- SLOT PROBE (0.6, 0.7): log what the probed functions are given, and
+  -- which game code called them
   ---------------------------------------------------------------------------
+
+  -- Game values that hold data (a "data source", such as a slot's name) are
+  -- read with value:GetValue(controller). Returns nil when it is not one.
+  local function data_source_value(value)
+    local kind = type(value)
+    if kind ~= "userdata" and kind ~= "table" then return nil end
+    local reader = safe_get(value, "GetValue")
+    if type(reader) ~= "function" then return nil end
+    local ok, result = pcall(reader, value, 0)
+    if ok then return result end
+    return nil
+  end
+
+  -- short_text, plus the data source's value when it has one:
+  -- "userdata(=\"lethal\")".
+  local function value_text(value)
+    local text = short_text(value)
+    local inner = data_source_value(value)
+    if inner ~= nil then text = text .. "(=" .. short_text(inner) .. ")" end
+    return text
+  end
 
   -- "key=value, key=value" for the first entries of a table (one level).
   local function table_contents_text(value)
@@ -645,7 +686,7 @@ do
       for key, entry in pairs(value) do
         total = total + 1
         if total <= MAX_TABLE_ENTRIES_SHOWN then
-          parts[#parts + 1] = short_text(key) .. "=" .. short_text(entry)
+          parts[#parts + 1] = short_text(key) .. "=" .. value_text(entry)
         end
       end
     end)
@@ -659,23 +700,29 @@ do
     local parts = {}
     for _, field in ipairs(PROBE_FIELD_NAMES) do
       local found = safe_get(value, field)
-      if found ~= nil then parts[#parts + 1] = field .. "=" .. short_text(found) end
+      if found ~= nil then parts[#parts + 1] = field .. "=" .. value_text(found) end
     end
     return table.concat(parts, ", ")
   end
 
   -- Describe every table or userdata argument; plain values are already
-  -- in the argument list.
+  -- in the argument list. A widget's own data (widget:GetDataSource()) is
+  -- listed too, since that is where a slot keeps what it shows.
   local function arguments_detail_text(arguments)
     local parts = {}
     for i = 1, math.min(arguments.count, MAX_ARGUMENTS_SHOWN) do
       local value = arguments[i]
       local kind = type(value)
       if kind == "table" or kind == "userdata" then
-        local text = "arg" .. i .. " " .. kind
+        local text = "arg" .. i .. " " .. value_text(value)
         if kind == "table" then text = text .. " " .. table_contents_text(value) end
         local named = named_fields_text(value)
         if named ~= "" then text = text .. " named: " .. named end
+        local data_source = safe_call(value, "GetDataSource")
+        if data_source ~= nil then
+          local data_named = named_fields_text(data_source)
+          text = text .. " data: " .. (data_named ~= "" and data_named or short_text(data_source))
+        end
         parts[#parts + 1] = text
       end
     end
@@ -683,17 +730,20 @@ do
   end
 
   -- The game code that called us: a few lines of Lua's traceback, joined.
-  -- Level 3 skips debug.traceback's caller (caller_text) and our wrapper.
+  -- Our own frames (this file, and the pcall around our logging) are
+  -- left out, so only game code is shown.
   local function caller_text()
     local debug_library = rawget(_G, "debug")
     local traceback = debug_library and debug_library.traceback
     if type(traceback) ~= "function" then return "(no traceback)" end
-    local ok, text = pcall(traceback, "", 3)
+    local ok, text = pcall(traceback, "", 1)
     if not ok or type(text) ~= "string" then return "(traceback failed)" end
     local frames = {}
     for line in text:gmatch("[^\r\n]+") do
       line = line:gsub("^%s+", ""):gsub("%s+$", "")
-      if line ~= "" and line ~= "stack traceback:" and #frames < TRACEBACK_FRAMES then
+      local ours = line:find("loadout_menu_diag_post", 1, true) ~= nil
+        or line == "[C]: in function 'pcall'"
+      if line ~= "" and line ~= "stack traceback:" and not ours and #frames < TRACEBACK_FRAMES then
         frames[#frames + 1] = line
       end
     end
@@ -701,21 +751,51 @@ do
     return table.concat(frames, " < ")
   end
 
+  -- Find the table holding a function: the named global module, or (when
+  -- module_name is nil) every global table, then _G itself.
+  -- Returns owner table, key, and a readable place name.
+  local function find_function(module_name, wanted_text)
+    if module_name ~= nil then
+      local module = rawget(_G, module_name)
+      local key = type(module) == "table" and find_key_by_text(module, wanted_text) or nil
+      if key ~= nil then return module, key, module_name end
+      return nil
+    end
+    local found_owner, found_key, found_place = nil, nil, nil
+    pcall(function()
+      for global_name, value in pairs(_G) do
+        if type(value) == "table" and value ~= _G then
+          local key = find_key_by_text(value, wanted_text)
+          if key ~= nil then
+            found_owner, found_key, found_place = value, key, tostring(global_name)
+            return
+          end
+        end
+      end
+    end)
+    if found_owner ~= nil then return found_owner, found_key, found_place end
+    local key = find_key_by_text(_G, wanted_text)
+    if key ~= nil then return _G, key, "_G" end
+    return nil
+  end
+
   local function install_probes()
     diag.probe_lines = 0
     diag.probe_seen = {}
-    for _, position in ipairs(PROBED_FLIPS) do
-      local flip = FLIPS[position]
-      local label = "#" .. position .. " " .. flip.module .. "." .. flip.hash
-      local module = rawget(_G, flip.module)
-      local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
-      local current = key ~= nil and module[key] or nil
+    for _, probe in ipairs(PROBES) do
+      local owner, key, place = find_function(probe.module, probe.hash)
+      local current = key ~= nil and owner[key] or nil
+      local label = probe.name .. " " .. tostring(place or probe.module or "?") .. "." .. probe.hash
       if type(current) ~= "function" then
-        log_line("PROBE NOT FOUND " .. label)
+        log_line("PROBE NOT FOUND " .. probe.name .. " " .. probe.hash .. " (" .. probe.note .. ")")
       else
-        local record = { owner = module, key = key, original = current }
+        local lines_for_this = 0
+        local record = { owner = owner, key = key, original = current }
         record.wrapper = function(...)
-          if not diag.flips_on or diag.probe_lines >= MAX_PROBE_LINES then return current(...) end
+          if not diag.flips_on or diag.probe_lines >= MAX_PROBE_LINES
+            or lines_for_this >= MAX_PROBE_LINES_PER_FUNCTION then
+            return current(...)
+          end
           local results = pack(current(...))
           local arguments = pack(...)
           pcall(function()
@@ -727,14 +807,15 @@ do
             if not diag.probe_seen[text] then
               diag.probe_seen[text] = true
               diag.probe_lines = diag.probe_lines + 1
+              lines_for_this = lines_for_this + 1
               log_line("SLOT CALL " .. diag.probe_lines .. " " .. text)
             end
           end)
           return unpack(results, 1, results.count)
         end
-        if pcall(function() module[key] = record.wrapper end) then
+        if pcall(function() owner[key] = record.wrapper end) then
           diag.wrapped[#diag.wrapped + 1] = record
-          log_line("PROBE INSTALLED " .. label)
+          log_line("PROBE INSTALLED " .. label .. " (" .. probe.note .. ")")
         else
           log_line("PROBE COULD NOT INSTALL " .. label)
         end
