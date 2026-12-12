@@ -65,6 +65,15 @@
 --        Gunsmith check. Data values are now read (value:GetValue), widget
 --        data too (widget:GetDataSource), and the traceback shows only
 --        game code (more of it).
+--        Result: #x08914e builds the whole overview (not one slot); the
+--        lock is asked from different game code lines for different slots.
+--   0.8  SELECTIVE LOCK. The probes are off. Each time the lock is asked,
+--        we find the game code line that asked; for the lines in
+--        KEEP_LOCK_SITES the lock stays on, everywhere else it is lifted.
+--        Logged as:
+--     LOCK ASKED    file:line #n -> KEPT/lifted | locals: the asking
+--                   function's own values (first few per line)
+--     LOCK SITE     per line, when the menus close: asked / kept / lifted
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -90,7 +99,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.7"
+  local VERSION = "0.8"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -172,13 +181,29 @@ do
   local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
 
+  -- SELECTIVE LOCK (0.8). The lock (#2) is never told which slot it is
+  -- for, but different game code asks it for different slots. Each time
+  -- the lock is asked, we look up the game code line that asked (Lua's
+  -- debug.getinfo) and, for the lines below, leave the lock ON (the
+  -- normal Cursed answer). Everything else still gets the unlock.
+  -- Lines are "game file:line"; the file names are hashes. From 0.7:
+  --   10310  a focus handler seen only on the tactical/lethal slots
+  --   10335  asked while Edit Loadout is built (maybe the padlocks)
+  local KEEP_LOCK_SITES = {
+    "#x4541b1f72c4f3396a:10310",
+    "#x4541b1f72c4f3396a:10335",
+  }
+  local MAX_STACK_LEVELS = 40            -- how far up the call stack we look
+  local MAX_SITE_LOGS = 3                -- LOCK ASKED lines per asking line, per menu visit
+  local MAX_LOCALS_SHOWN = 12            -- local values listed per LOCK ASKED line
+
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
   -- module = the global table holding the function, or nil to search every
   -- global table for it (the log says where it was found).
   -- 0.6 probed #2, #4, #5; #4 and #5 turned out to be button handlers.
   -- 0.7 probes the functions that ASK the lock, looking for one that knows
   -- which slot it is asking about.
-  local PROBE_CALLS = true
+  local PROBE_CALLS = false              -- 0.6-0.7 probes; off in 0.8
   local PROBES = {
     { name = "P1", module = "CONDITIONS", hash = "xhash: #x08a484c7776ba5ac5",
       note = "the only function that asks the lock (#2)" },
@@ -238,6 +263,7 @@ do
     flips_on = false,         -- FLIP TEST: true while the loadout menus are open
     probe_lines = 0,          -- SLOT PROBE: SLOT CALL lines written so far
     probe_seen = {},          -- SLOT PROBE: call texts already logged
+    site_stats = {},          -- SELECTIVE LOCK: "file:line" -> { asked, kept, lifted }
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -616,42 +642,7 @@ do
     return found
   end
 
-  local function install_flips()
-    for _, position in ipairs(ACTIVE_FLIPS) do
-      local flip = FLIPS[position]
-      local label = "#" .. position .. " " .. flip.module .. "." .. flip.hash
-      local module = rawget(_G, flip.module)
-      local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
-      local current = key ~= nil and module[key] or nil
-      if type(current) ~= "function" then
-        log_line("FLIP NOT FOUND " .. label)
-      else
-        local flips_logged = 0
-        local record = { owner = module, key = key, original = current }
-        record.wrapper = function(...)
-          if not diag.flips_on then return current(...) end
-          local results = pack(current(...))
-          -- Only true/false answers are changed; anything else passes through.
-          if type(results[1]) == "boolean" and results[1] ~= flip.answer then
-            if flips_logged < MAX_LOGGED_FLIPS_PER_FUNCTION then
-              flips_logged = flips_logged + 1
-              local arguments = pack(...)
-              pcall(log_line, "FLIP " .. label .. "(" .. list_text(arguments, arguments.count) .. ") "
-                .. tostring(results[1]) .. " -> " .. tostring(flip.answer))
-            end
-            results[1] = flip.answer
-          end
-          return unpack(results, 1, results.count)
-        end
-        if pcall(function() module[key] = record.wrapper end) then
-          diag.wrapped[#diag.wrapped + 1] = record
-          log_line("FLIP INSTALLED " .. label .. " forces " .. tostring(flip.answer) .. " (" .. flip.note .. ")")
-        else
-          log_line("FLIP COULD NOT INSTALL " .. label)
-        end
-      end
-    end
-  end
+  -- install_flips() is further down, after the SELECTIVE LOCK helpers it uses.
 
   ---------------------------------------------------------------------------
   -- SLOT PROBE (0.6, 0.7): log what the probed functions are given, and
@@ -705,25 +696,33 @@ do
     return table.concat(parts, ", ")
   end
 
+  -- Describe one value in detail: for a table its entries, for tables and
+  -- userdata the PROBE_FIELD_NAMES it answers, and for a widget its own
+  -- data (widget:GetDataSource()), where a slot keeps what it shows.
+  local function object_detail_text(value)
+    local kind = type(value)
+    local text = value_text(value)
+    if kind ~= "table" and kind ~= "userdata" then return text end
+    if kind == "table" then text = text .. " " .. table_contents_text(value) end
+    local named = named_fields_text(value)
+    if named ~= "" then text = text .. " named: " .. named end
+    local data_source = safe_call(value, "GetDataSource")
+    if data_source ~= nil then
+      local data_named = named_fields_text(data_source)
+      text = text .. " data: " .. (data_named ~= "" and data_named or short_text(data_source))
+    end
+    return text
+  end
+
   -- Describe every table or userdata argument; plain values are already
-  -- in the argument list. A widget's own data (widget:GetDataSource()) is
-  -- listed too, since that is where a slot keeps what it shows.
+  -- in the argument list.
   local function arguments_detail_text(arguments)
     local parts = {}
     for i = 1, math.min(arguments.count, MAX_ARGUMENTS_SHOWN) do
       local value = arguments[i]
       local kind = type(value)
       if kind == "table" or kind == "userdata" then
-        local text = "arg" .. i .. " " .. value_text(value)
-        if kind == "table" then text = text .. " " .. table_contents_text(value) end
-        local named = named_fields_text(value)
-        if named ~= "" then text = text .. " named: " .. named end
-        local data_source = safe_call(value, "GetDataSource")
-        if data_source ~= nil then
-          local data_named = named_fields_text(data_source)
-          text = text .. " data: " .. (data_named ~= "" and data_named or short_text(data_source))
-        end
-        parts[#parts + 1] = text
+        parts[#parts + 1] = "arg" .. i .. " " .. object_detail_text(value)
       end
     end
     return table.concat(parts, " | ")
@@ -823,6 +822,140 @@ do
     end
   end
 
+  ---------------------------------------------------------------------------
+  -- SELECTIVE LOCK (0.8): which game code line is asking the lock?
+  ---------------------------------------------------------------------------
+
+  -- Walk up the call stack to the game code that asked the lock, and
+  -- describe it: { text = "file:line", count = n, locals = "..." }.
+  -- The stack, from here upwards: this walker, pcall, asking_site_info,
+  -- the flip wrapper (all ours or [C], skipped), then CONDITIONS #x08a484
+  -- (the first game frame, which asks the lock for everyone; skipped),
+  -- then the game code we want. Returns nil when debug.getinfo is missing.
+  local function asking_site_info()
+    local debug_library = rawget(_G, "debug")
+    local get_info = debug_library and debug_library.getinfo
+    local get_local = debug_library and debug_library.getlocal
+    if type(get_info) ~= "function" then return nil end
+    local site = nil
+    pcall(function()
+      local passed_lock_asker = false
+      for level = 1, MAX_STACK_LEVELS do
+        -- get_info and get_local are called directly (not through pcall)
+        -- so "level" means the same frame for both.
+        local info = get_info(level, "Sl")
+        if info == nil then return end
+        local source = tostring(info.short_src or info.source or "?")
+        local ours = source:find("loadout_menu_diag_post", 1, true) ~= nil
+        if info.what ~= "C" and not ours then
+          if not passed_lock_asker then
+            passed_lock_asker = true
+          else
+            site = { text = source .. ":" .. tostring(info.currentline) }
+            local stats = diag.site_stats[site.text]
+            if stats == nil then
+              stats = { asked = 0, kept = 0, lifted = 0 }
+              diag.site_stats[site.text] = stats
+            end
+            stats.asked = stats.asked + 1
+            site.stats = stats
+            -- Local values of the asking function, for the first few calls.
+            if stats.asked <= MAX_SITE_LOGS then
+              if type(get_local) ~= "function" then
+                site.locals = "(no debug.getlocal)"
+              else
+                local parts = {}
+                for index = 1, MAX_LOCALS_SHOWN do
+                  local name, value = get_local(level, index)
+                  if name == nil then break end
+                  parts[#parts + 1] = tostring(name) .. "=" .. object_detail_text(value)
+                end
+                site.locals = #parts > 0 and table.concat(parts, "; ") or "(none)"
+              end
+            end
+            return
+          end
+        end
+      end
+    end)
+    return site
+  end
+
+  local function site_is_kept(site_text)
+    for _, kept in ipairs(KEEP_LOCK_SITES) do
+      if site_text == kept or site_text:sub(-#kept) == kept then return true end
+    end
+    return false
+  end
+
+  -- One line per asking site at the end of a menu visit.
+  local function log_site_summary()
+    local lines = {}
+    for text, stats in pairs(diag.site_stats) do
+      lines[#lines + 1] = text .. " asked=" .. stats.asked .. " kept=" .. stats.kept .. " lifted=" .. stats.lifted
+    end
+    table.sort(lines)
+    for _, line in ipairs(lines) do log_line("LOCK SITE " .. line) end
+    diag.site_stats = {}
+  end
+
+  -- FLIP TEST (0.4) with the SELECTIVE LOCK (0.8): force the Standard
+  -- answer, except where a flip lists sites that keep the lock.
+  local function install_flips()
+    for _, position in ipairs(ACTIVE_FLIPS) do
+      local flip = FLIPS[position]
+      local label = "#" .. position .. " " .. flip.module .. "." .. flip.hash
+      local module = rawget(_G, flip.module)
+      local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
+      local current = key ~= nil and module[key] or nil
+      -- Only the lock (#2) is selective.
+      local selective = position == 2 and #KEEP_LOCK_SITES > 0
+      if type(current) ~= "function" then
+        log_line("FLIP NOT FOUND " .. label)
+      else
+        local flips_logged = 0
+        local record = { owner = module, key = key, original = current }
+        record.wrapper = function(...)
+          if not diag.flips_on then return current(...) end
+          local results = pack(current(...))
+          -- Only true/false answers are changed; anything else passes through.
+          if type(results[1]) == "boolean" and results[1] ~= flip.answer then
+            local keep = false
+            if selective then
+              local site = asking_site_info()
+              local site_text = site and site.text or "(unknown)"
+              keep = site ~= nil and site_is_kept(site_text)
+              if site ~= nil then
+                if keep then site.stats.kept = site.stats.kept + 1 else site.stats.lifted = site.stats.lifted + 1 end
+                if site.locals ~= nil then
+                  pcall(log_line, "LOCK ASKED " .. site_text .. " #" .. site.stats.asked .. " -> "
+                    .. (keep and "KEPT" or "lifted") .. " | locals: " .. site.locals)
+                end
+              end
+            end
+            if not keep then
+              if flips_logged < MAX_LOGGED_FLIPS_PER_FUNCTION then
+                flips_logged = flips_logged + 1
+                local arguments = pack(...)
+                pcall(log_line, "FLIP " .. label .. "(" .. list_text(arguments, arguments.count) .. ") "
+                  .. tostring(results[1]) .. " -> " .. tostring(flip.answer))
+              end
+              results[1] = flip.answer
+            end
+          end
+          return unpack(results, 1, results.count)
+        end
+        if pcall(function() module[key] = record.wrapper end) then
+          diag.wrapped[#diag.wrapped + 1] = record
+          log_line("FLIP INSTALLED " .. label .. " forces " .. tostring(flip.answer) .. " (" .. flip.note .. ")"
+            .. (selective and (", except at " .. table.concat(KEEP_LOCK_SITES, ", ")) or ""))
+        else
+          log_line("FLIP COULD NOT INSTALL " .. label)
+        end
+      end
+    end
+  end
+
   local function name_in_list(game_name, names)
     for _, name in ipairs(names) do
       if is_name(game_name, name) then return true end
@@ -839,12 +972,16 @@ do
         if PROBE_CALLS then install_probes() end   -- on top of the flips
       end
       -- Each time the loadout menus open, log each different call again.
-      if not diag.flips_on then diag.probe_seen = {} end
-      if not diag.flips_on then log_line("FLIPS ON (" .. readable_menu_name(game_name) .. ")") end
+      if not diag.flips_on then
+        diag.probe_seen = {}
+        diag.site_stats = {}
+        log_line("FLIPS ON (" .. readable_menu_name(game_name) .. ")")
+      end
       diag.flips_on = true
     elseif diag.flips_on and name_in_list(game_name, FLIP_OFF_MENU_NAMES) then
       diag.flips_on = false
       log_line("FLIPS OFF (" .. readable_menu_name(game_name) .. ")")
+      log_site_summary()
     end
   end
 

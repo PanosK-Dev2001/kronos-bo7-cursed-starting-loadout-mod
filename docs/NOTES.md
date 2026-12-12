@@ -173,7 +173,21 @@ Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
   `#x4541b1f72c4f3396a` around lines 9005-11637, among them
   `#x08914e42cf6d0c6ef` (lines 10383-10456; asks both the lock and the
   Gunsmith check, maybe once per slot).
-- Slot widgets carry a `slotName` field (a userdata; its value not read yet).
+  0.7 showed `#x08914e42cf6d0c6ef` lives in `LOADOUT` and is called as
+  `(menu, controller, loadout)` once per Edit Loadout build (loadout data
+  `name = "Custom Loadout 1"`): it sets up the whole overview, not one slot.
+- The lock is asked from these places in game file `#x4541b1f72c4f3396a`
+  (by line): 9005 (data subscriptions), 10335 (in a local function at 10319,
+  run from #x08914e line 10383 while the menu builds), 10249/10273 (focus
+  handler of the pistol and melee slots, which also asks the Gunsmith
+  check), 10310 (another focus handler, seen only when tactical/lethal were
+  focused), 11637 (`PreExecute` of a button command).
+- `GUNSMITH[#x015fbbb545075837e](slot_widget, controller)` is asked only for
+  the pistol and melee slots. The widget's data source holds the weapon:
+  `widget:GetDataSource().ref:GetValue(0)` = `"sat_pi_alcor"` /
+  `"sat_me_ballisticknife"`. Values in data sources are read with
+  `:GetValue(controller)`.
+- Slot widgets carry a `slotName` field (a userdata; `GetValue` gives nothing).
 - Pickers: pistol and melee open menu `#x044300646996dd154`, tactical and
   lethal open a different one, `#x0df664ac2918b29f7`.
 - `GUNSMITH[#x015fbbb545075837e](item, controller)` also differs (false in
