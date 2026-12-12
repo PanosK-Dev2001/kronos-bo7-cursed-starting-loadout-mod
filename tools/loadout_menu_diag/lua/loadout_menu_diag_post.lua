@@ -45,6 +45,18 @@
 --   0.5  Narrowing down: flip #2 only, and the call tracer switched off
 --        (TRACE_CALLS), since its 3,900 wrappers are a suspect for the
 --        gamepad problem.
+--        Result: flip #2 alone is the lock. Pistol and melee unlock, the
+--        gamepad works. But tactical and lethal unlock too, which we don't want.
+--   0.6  SLOT PROBE. Flip #2 stays on. Three game functions get a logging
+--        wrapper: the lock (#2) and the two per-slot checks (#4, #5). While
+--        the loadout menus are open, each different call is logged with:
+--          - what is inside the table it was given (to learn how the game
+--            names a slot: pistol, melee, tactical, lethal...),
+--          - which game file and line called it (Lua "traceback").
+--        Logged as:
+--     SLOT CALL     label(arguments) -> result | table: ... | from: ...
+--        Goal: find a way to tell weapon slots from equipment slots, so the
+--        lock can be lifted for pistol and melee only.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -70,7 +82,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.5"
+  local VERSION = "0.6"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -140,15 +152,33 @@ do
       note = "whole mode, asked with the controller only: true in Cursed" },
     { module = "GUNSMITH", hash = "xhash: #x015fbbb545075837e", answer = true,
       note = "asked per weapon card: false in Cursed (can edit / open Gunsmith?)" },
+    -- #4 and #5 turned out (0.6) to be BUTTON HANDLERS, (widget, button press)
+    -- -> "handled?". Forcing them false is what killed the gamepad in 0.4.
     { module = "CONDITIONS", hash = "xhash: #x0eed23599bb8b5035", answer = false,
-      note = "asked per slot: true for some slots in Cursed only" },
+      note = "button handler (widget, button press); never flip it" },
     { module = "CONDITIONS", hash = "xhash: #x0a39864d748316ee1", answer = false,
-      note = "asked per slot: true for some slots in Cursed only" },
+      note = "button handler (widget, button press); never flip it" },
   }
   -- Which of the FLIPS this build uses (by position in the list above).
   -- 0.4: all five (it unlocked; only #2, #4, #5 fired). 0.5: #2 alone.
   local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
+
+  -- SLOT PROBE (0.6). Which of the FLIPS functions get a logging wrapper.
+  -- Probes are put on top of the flips, so for #2 they see the flipped
+  -- answer (false); #4 and #5 are not flipped in 0.6, so theirs is the real one.
+  local PROBE_CALLS = true
+  local PROBED_FLIPS = { 2, 4, 5 }
+  local MAX_PROBE_LINES = 400            -- SLOT CALL lines per game start
+  local MAX_TABLE_ENTRIES_SHOWN = 16     -- entries listed from a table argument
+  local TRACEBACK_FRAMES = 6             -- caller lines kept from the traceback
+  -- Field names tried on table and userdata arguments (also as hashes),
+  -- in case the game hides them from a plain listing.
+  local PROBE_FIELD_NAMES = {
+    "id", "name", "slot", "slotName", "slotIndex", "loadoutSlot", "type",
+    "itemType", "category", "weapon", "weaponName", "ref", "lootID",
+    "equipment", "isWeapon", "isEquipment", "index",
+  }
 
   -- Menus that switch the flips on, and menus that switch them off again.
   local FLIP_ON_MENU_NAMES = { "ZMLoadoutConfirmation", "ZMLoadoutOverview" }
@@ -187,6 +217,8 @@ do
     surveyed = false,
     flips_installed = false,  -- FLIP TEST: wrappers put in place (once)
     flips_on = false,         -- FLIP TEST: true while the loadout menus are open
+    probe_lines = 0,          -- SLOT PROBE: SLOT CALL lines written so far
+    probe_seen = {},          -- SLOT PROBE: call texts already logged
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -602,6 +634,114 @@ do
     end
   end
 
+  ---------------------------------------------------------------------------
+  -- SLOT PROBE (0.6): log what the lock and the per-slot checks are given
+  ---------------------------------------------------------------------------
+
+  -- "key=value, key=value" for the first entries of a table (one level).
+  local function table_contents_text(value)
+    local parts, total = {}, 0
+    pcall(function()
+      for key, entry in pairs(value) do
+        total = total + 1
+        if total <= MAX_TABLE_ENTRIES_SHOWN then
+          parts[#parts + 1] = short_text(key) .. "=" .. short_text(entry)
+        end
+      end
+    end)
+    if total > MAX_TABLE_ENTRIES_SHOWN then parts[#parts + 1] = "... (" .. total .. " entries)" end
+    if total == 0 then return "{}" end
+    return "{" .. table.concat(parts, ", ") .. "}"
+  end
+
+  -- Fields from PROBE_FIELD_NAMES that the value answers (tables and userdata).
+  local function named_fields_text(value)
+    local parts = {}
+    for _, field in ipairs(PROBE_FIELD_NAMES) do
+      local found = safe_get(value, field)
+      if found ~= nil then parts[#parts + 1] = field .. "=" .. short_text(found) end
+    end
+    return table.concat(parts, ", ")
+  end
+
+  -- Describe every table or userdata argument; plain values are already
+  -- in the argument list.
+  local function arguments_detail_text(arguments)
+    local parts = {}
+    for i = 1, math.min(arguments.count, MAX_ARGUMENTS_SHOWN) do
+      local value = arguments[i]
+      local kind = type(value)
+      if kind == "table" or kind == "userdata" then
+        local text = "arg" .. i .. " " .. kind
+        if kind == "table" then text = text .. " " .. table_contents_text(value) end
+        local named = named_fields_text(value)
+        if named ~= "" then text = text .. " named: " .. named end
+        parts[#parts + 1] = text
+      end
+    end
+    return table.concat(parts, " | ")
+  end
+
+  -- The game code that called us: a few lines of Lua's traceback, joined.
+  -- Level 3 skips debug.traceback's caller (caller_text) and our wrapper.
+  local function caller_text()
+    local debug_library = rawget(_G, "debug")
+    local traceback = debug_library and debug_library.traceback
+    if type(traceback) ~= "function" then return "(no traceback)" end
+    local ok, text = pcall(traceback, "", 3)
+    if not ok or type(text) ~= "string" then return "(traceback failed)" end
+    local frames = {}
+    for line in text:gmatch("[^\r\n]+") do
+      line = line:gsub("^%s+", ""):gsub("%s+$", "")
+      if line ~= "" and line ~= "stack traceback:" and #frames < TRACEBACK_FRAMES then
+        frames[#frames + 1] = line
+      end
+    end
+    if #frames == 0 then return "(empty traceback)" end
+    return table.concat(frames, " < ")
+  end
+
+  local function install_probes()
+    diag.probe_lines = 0
+    diag.probe_seen = {}
+    for _, position in ipairs(PROBED_FLIPS) do
+      local flip = FLIPS[position]
+      local label = "#" .. position .. " " .. flip.module .. "." .. flip.hash
+      local module = rawget(_G, flip.module)
+      local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
+      local current = key ~= nil and module[key] or nil
+      if type(current) ~= "function" then
+        log_line("PROBE NOT FOUND " .. label)
+      else
+        local record = { owner = module, key = key, original = current }
+        record.wrapper = function(...)
+          if not diag.flips_on or diag.probe_lines >= MAX_PROBE_LINES then return current(...) end
+          local results = pack(current(...))
+          local arguments = pack(...)
+          pcall(function()
+            local text = label .. "(" .. list_text(arguments, arguments.count) .. ") -> "
+              .. list_text(results, results.count)
+            local detail = arguments_detail_text(arguments)
+            if detail ~= "" then text = text .. " | " .. detail end
+            text = text .. " | from: " .. caller_text()
+            if not diag.probe_seen[text] then
+              diag.probe_seen[text] = true
+              diag.probe_lines = diag.probe_lines + 1
+              log_line("SLOT CALL " .. diag.probe_lines .. " " .. text)
+            end
+          end)
+          return unpack(results, 1, results.count)
+        end
+        if pcall(function() module[key] = record.wrapper end) then
+          diag.wrapped[#diag.wrapped + 1] = record
+          log_line("PROBE INSTALLED " .. label)
+        else
+          log_line("PROBE COULD NOT INSTALL " .. label)
+        end
+      end
+    end
+  end
+
   local function name_in_list(game_name, names)
     for _, name in ipairs(names) do
       if is_name(game_name, name) then return true end
@@ -615,7 +755,10 @@ do
       if not diag.flips_installed then
         diag.flips_installed = true
         install_flips()
+        if PROBE_CALLS then install_probes() end   -- on top of the flips
       end
+      -- Each time the loadout menus open, log each different call again.
+      if not diag.flips_on then diag.probe_seen = {} end
       if not diag.flips_on then log_line("FLIPS ON (" .. readable_menu_name(game_name) .. ")") end
       diag.flips_on = true
     elseif diag.flips_on and name_in_list(game_name, FLIP_OFF_MENU_NAMES) then

@@ -157,15 +157,27 @@ Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
   gamepad keeps working with only this change.
 - With that check unlocked, the weapon picker offers **every** weapon class,
   not just pistols.
-- **Gamepad input died in the loadout menus in test 0.4**, which wrapped
-  ~3,900 game functions (call tracer) *and* forced the per-slot checks below.
-  0.5 removed both and the gamepad worked; which of the two caused it is not
-  proven. Keep changes to the few functions that matter.
-- Other checks that differ between Cursed and Standard, not needed for the
-  unlock: `CONDITIONS[#x08a484c7776ba5ac5](controller)` (true in Cursed, never
-  asked after the menus were built), `GUNSMITH[#x015fbbb545075837e](item, controller)`
-  (false in Cursed), and the per-slot `CONDITIONS[#x0eed23599bb8b5035]` /
-  `[#x0a39864d748316ee1](?, slot)` (true for some slots in Cursed).
+- The same check also unlocks **tactical and lethal** (seen in 0.5). Equipment
+  picked there is still replaced in the match, but the slots should look locked.
+- **`CONDITIONS[#x0eed23599bb8b5035]` and `[#x0a39864d748316ee1]` are button
+  handlers, not slot checks** (0.6 slot probe). They get `(widget, input)`,
+  where input is a button-press table: `key="DPAD_DOWN"`, `"BUTTON_B"`,
+  `"BUTTON_LSHLDR"`, `button`, `qualifier="dpad"/"gamepad"`, `controller`, and
+  they return true when the press was handled. Test 0.4 forced them to false,
+  so the menus ignored every press: that is why the gamepad died. Never flip them.
+- **Who asks the lock:** only `CONDITIONS[#x08a484c7776ba5ac5](controller)`
+  (game file `#x43a35fac483296bdf` line 10530), always with the controller
+  alone, so the lock itself knows nothing about slots. #x08a484 is asked by:
+  `GUNSMITH[#x015fbbb545075837e]` (can the item be edited), menu `build` and
+  `PreExecute` functions, and several functions in game file
+  `#x4541b1f72c4f3396a` around lines 9005-11637, among them
+  `#x08914e42cf6d0c6ef` (lines 10383-10456; asks both the lock and the
+  Gunsmith check, maybe once per slot).
+- Slot widgets carry a `slotName` field (a userdata; its value not read yet).
+- Pickers: pistol and melee open menu `#x044300646996dd154`, tactical and
+  lethal open a different one, `#x0df664ac2918b29f7`.
+- `GUNSMITH[#x015fbbb545075837e](item, controller)` also differs (false in
+  Cursed); it gets its answer from the lock, through #x08a484.
 
 ## Test results (v0.1)
 
