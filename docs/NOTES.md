@@ -209,9 +209,14 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   - **The mod's own version (v0.2) works in-game** (2026-12-13, marksman rifle
     equipped: tabs `weapon_dmr`, `weapon_pistol`; switched by itself). The
     marksman tab could still be opened, though it held only the equipped rifle.
-    So the mod now hides it after the switch (`SetVisible(false)`), moves
-    PISTOLS into its place and sends any selection back; being tested. Every
-    tab hears which one was selected: event `#x0b286975db5a765b3` with `index`.
+    Every tab hears which one was selected: event `#x0b286975db5a765b3` with
+    `index`.
+  - **The tabs are reused** (2026-12-13): once the player picks a weapon, the
+    same row shows BUILDS and STORE. Sending the player back to PISTOLS
+    whenever the first tab was selected therefore made an endless loop (44
+    times in the log), and hiding the first tab (`SetVisible(false)`) did not
+    last 250 ms. Both were removed. Diagnostic 0.22 looks for a way to list
+    the pistols with PISTOLS as the only tab, or to really remove the other.
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
   our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts

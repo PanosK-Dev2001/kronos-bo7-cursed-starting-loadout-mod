@@ -189,14 +189,16 @@ loadout holds, so this is UI-only (Lua).
 | Looking for the text "PISTOLS" on screen never matched | Game texts carry invisible marker characters; strip them with `gsub("%c", "")` |
 | 0.8 silently did nothing | A `pcall` hid the failure. Log the error once instead of swallowing it |
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
+| Endless loop in the weapon picker: BUILDS and STORE threw the player back to the pistols | The game reuses the same tabs for other things. Act once, then leave them alone |
 
 ### Next
 The menu part of the mod is written (2026-12-13,
-`lua/cursed_starting_loadout_menu_post.lua`, about 440 lines with comments, its debug log in a file of its own) from the
+`lua/cursed_starting_loadout_menu_post.lua`, about 385 lines with comments, its debug log in a file of its own) from the
 proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
 check and a run against a small fake game. In-game (2026-12-13) the
-picker switches to the pistols by itself; still to test: removing the leftover
-tab after the switch, and spawning in a match with both parts in one mod. Changes
+picker switches to the pistols by itself; still open: the
+leftover tab of the equipped weapon (diagnostic 0.22 looks for a way to remove
+it), and spawning in a match with both parts in one mod. Changes
 compared with diagnostic 0.21:
 - sends only the `gain_focus` event that worked, 0.6 s after the picker opens;
 - finds the pistols tab by the order in which the game asks about the tabs, so
