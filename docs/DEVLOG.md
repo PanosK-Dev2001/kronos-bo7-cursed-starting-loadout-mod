@@ -193,7 +193,7 @@ loadout holds, so this is UI-only (Lua).
 
 ### Next
 The menu part of the mod is written (2026-12-13,
-`lua/cursed_starting_loadout_menu_post.lua`, about 360 lines with comments, its debug log in a file of its own) from the
+`lua/cursed_starting_loadout_menu_post.lua`, about 380 lines with comments, its debug log in a file of its own) from the
 proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
 check and a run against a small fake game. Diagnostic 0.22 then
 showed that PISTOLS can be the only tab: one `gain_focus` on it, 0.6 s after
