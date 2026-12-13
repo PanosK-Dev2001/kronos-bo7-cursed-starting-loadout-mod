@@ -192,5 +192,6 @@ Done: pistol and melee open, tactical and lethal locked. Left: show only pistols
 in the primary slot's picker, then turn the diagnostic into a small UI part of
 the mod itself.
 
-Parked: the padlock icon on the two equipment cards. Two tries (0.10, 0.11) did
-not bring it back; what is ruled out is in `NOTES.md`.
+Last try running: the padlock icon on the two equipment cards. 0.10 and 0.11 did
+not bring it back (what is ruled out is in `NOTES.md`). 0.13 replays the locked
+animations and, as a fallback, draws a padlock of our own.
