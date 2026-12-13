@@ -340,10 +340,18 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   vest stays away. After adding a price entry for level 1, the wall offers it and
   the purchase works (seen by the user; the log stopped before it). A plate can't
   be used without a vest. One map can have several armor walls (3 here).
-- **Look:** `"universal"` is blue, and `"green"` is drawn **orange**. 0.2 asks the
-  object which looks it has and shows them all.
-- **Title:** the game's titles are "LEVEL II ARMOR VEST"; the only level 1 title
-  known so far is the pickup's "ARMOR VEST: LV1.". 0.2 tries both families.
+- **Purchases (0.2, log):** level 1 for 2500 gives 125 points, level 2 for 4000
+  gives 300, level 3 for 10000 gives 669.
+- **Look (0.2):** the wall has exactly six looks. `"universal"` is blue and changes
+  by itself after a purchase; `"base"`, `"green"`, `"blue"`, `"purple"` and
+  `"orange"` are all drawn **orange**. There is no green vest outline.
+- **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
+  (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
+  The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.
+  We want the first. 0.3 tries our own text: plain, or through a placeholder text
+  (`shared_hintstrings/magicbox_grab_weapon` is just "^B&&1").
+- The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
+  `ens_ingame_zm.json`). Look there before guessing a text name.
 
 ## Test results (v0.1)
 

@@ -223,3 +223,4 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | Diagnostic 0.1 logged "undefined" for `x = self some_function()` inside a loop, though the same call worked elsewhere | Cause not found (the compiled code looks right). Keep such values in `level.` / `self.` fields, as Vega does |
 | The 0.1 log stopped after 60 s, at 283 lines, before the purchases | Not proven: likely too much saving, it rewrote every line each second. 0.2 saves new lines only, and logs far fewer |
 | "Deployed but switched off" was wrong | A mod the launcher has not listed in `mods.json` yet is loaded: new mods are on by default |
+| Guessed a "Level I" title by name; the game showed the raw code name | Look the text up first (`localize/ens/` in the public data). It doesn't exist |

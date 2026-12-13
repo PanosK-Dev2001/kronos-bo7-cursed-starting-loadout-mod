@@ -7,7 +7,8 @@
 // Questions this answers:
 //  Q1. Does the game have a price for a level 1 vest? If we add one, does the
 //      game's own purchase code sell level 1, then 2, then 3?
-//  Q2. What does the wall look like while you own no vest, and can it show green?
+//  Q2. What does the wall look like while you own no vest, and can its title say
+//      "Level I Armor Vest"?
 //  Q3. Does "no vest" stay that way, or does the game hand armor out again
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
@@ -43,11 +44,9 @@ function init()
     level.awd_level_1_price = 2500;
     level.awd_test_essence = 20000;         // enough for all three vests (2500 + 4000 + 10000)
     level.awd_test_plates = 2;              // to try using a plate without a vest
-    level.awd_seconds_per_wall_look = 5;
+    level.awd_seconds_between_wall_checks = 5;
     level.awd_seconds_per_title = 3;
-    level.awd_older_wall_distance = 70;
-    level.awd_possible_looks = [ "universal", "base", "green", "blue", "purple", "orange", "white", "gold", "red", "uncommon", "rare", "epic", "legendary", "ultra" ];
-    level.awd_near_wall_distance = 400;
+    level.awd_level_1_title = "Level I Armor Vest";
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
     level.awd_report_store = "armor_diag";  // folder under cod25/kronos/
@@ -66,7 +65,7 @@ function init()
     level callback::add( #"player_spawned", &awd_on_player_spawned );
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
-    level thread awd_try_wall_looks();
+    level thread awd_use_our_hint_on_all_walls();
 }
 
 function private awd_is_cursed_mode()
@@ -145,103 +144,28 @@ function private awd_on_armor_purchased( params )
 }
 
 // ---------------------------------------------------------------------
-// Q2: the look of the wall
+// Q2: the look and the title of the wall
 // ---------------------------------------------------------------------
 
-// The wall object has a part called "wallbuy" whose state is its look. 0.1
-// showed: "universal" is blue, and "green" is drawn ORANGE. So while somebody
-// owns no vest, show every look the object has, one after the other.
+// Looks, settled by 0.2: the wall has "universal" (blue, and it changes by
+// itself after a purchase) plus "base", "green", "blue", "purple" and "orange",
+// which are ALL drawn orange. There is no green, so the look is left alone.
 //
-// Values from method calls are kept in level.awd_... fields: in 0.1, local
-// variables set from a method call inside a loop came out undefined.
-function private awd_try_wall_looks()
+// Titles: the game has "Level II Armor Vest" and "Level III Armor Vest" but no
+// "Level I". 0.3 tries two ways to show our own text, marked A and B.
+function private awd_use_our_hint_on_all_walls()
 {
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
-    level.awd_look_number = 0;
-    level.awd_walls_found_before = -1;
     for ( ;; )
     {
-        level.awd_armor_walls = awd_find_armor_walls();
-        if ( level.awd_armor_walls.size != level.awd_walls_found_before )
-        {
-            level.awd_walls_found_before = level.awd_armor_walls.size;
-            awd_log( "WALLS armor walls found=" + level.awd_armor_walls.size );
-        }
-        if ( level.awd_armor_walls.size > 0 && !isdefined( level.awd_looks_to_try ) )
-        {
-            level.awd_looks_to_try = awd_looks_of( level.awd_armor_walls[ 0 ], "armor wall" );
-            awd_spawn_older_walls_next_to( level.awd_armor_walls );
-        }
-
-        level.awd_wanted_look = "universal";
-        level.awd_look_message = "[ARMOR TEST] normal look: universal";
-        if ( isdefined( level.awd_looks_to_try ) && level.awd_looks_to_try.size > 0 && awd_somebody_has_no_vest() )
-        {
-            level.awd_wanted_look = level.awd_looks_to_try[ level.awd_look_number ];
-            level.awd_look_message = "[ARMOR TEST] look " + ( level.awd_look_number + 1 ) + " of " + level.awd_looks_to_try.size + ": " + level.awd_wanted_look;
-            level.awd_look_number = ( level.awd_look_number + 1 ) % level.awd_looks_to_try.size;
-        }
-
-        foreach ( armor_wall in level.awd_armor_walls )
+        // Again every few seconds: walls can appear later in the match.
+        foreach ( armor_wall in awd_find_armor_walls() )
         {
             awd_use_our_hint( armor_wall );
-            if ( isdefined( armor_wall.awd_look ) && armor_wall.awd_look == level.awd_wanted_look )
-            {
-                continue;
-            }
-            armor_wall.awd_look = level.awd_wanted_look;
-            armor_wall setscriptablepartstate( "wallbuy", level.awd_wanted_look );
-            awd_tell_players_near( armor_wall, level.awd_look_message );
         }
-        wait level.awd_seconds_per_wall_look;
+        wait level.awd_seconds_between_wall_checks;
     }
-}
-
-// Which of the looks we can think of does this object really have?
-function private awd_looks_of( wall_object, label )
-{
-    existing_looks = [];
-    existing_text = "";
-    missing_text = "";
-    foreach ( look in level.awd_possible_looks )
-    {
-        if ( wall_object getscriptableparthasstate( "wallbuy", look ) )
-        {
-            existing_looks[ existing_looks.size ] = look;
-            existing_text = existing_text + look + ",";
-        }
-        else
-        {
-            missing_text = missing_text + look + ",";
-        }
-    }
-    awd_log( "LOOKS of " + label + ": has=" + existing_text + " missing=" + missing_text );
-    return existing_looks;
-}
-
-// The one-level-per-wall objects the game used before (only their looks: you
-// can't buy from these copies). Maybe their "green" is really green.
-function private awd_spawn_older_walls_next_to( armor_walls )
-{
-    foreach ( armor_wall in armor_walls )
-    {
-        awd_spawn_one_older_wall( armor_wall, "wallbuy_zm_t10_armor_rare", 1 );
-        awd_spawn_one_older_wall( armor_wall, "wallbuy_zm_t10_armor_epic", -1 );
-    }
-}
-
-// side: 1 = to the right of the wall buy, -1 = to the left.
-function private awd_spawn_one_older_wall( armor_wall, object_name, side )
-{
-    level.awd_new_object = spawnscriptable( object_name, armor_wall.origin + anglestoright( armor_wall.angles ) * ( side * level.awd_older_wall_distance ), armor_wall.angles );
-    if ( !isdefined( level.awd_new_object ) || !( level.awd_new_object getscriptablehaspart( "wallbuy" ) ) )
-    {
-        awd_log( "OLDER WALL " + object_name + " could not be shown" );
-        return;
-    }
-    level.awd_new_object_looks = awd_looks_of( level.awd_new_object, object_name );
-    level.awd_new_object setscriptablepartstate( "wallbuy", "green" );
 }
 
 // level.interacts: the game's list of everything you can interact with.
@@ -261,31 +185,8 @@ function private awd_find_armor_walls()
     return armor_walls;
 }
 
-function private awd_somebody_has_no_vest()
-{
-    foreach ( player in level.players )
-    {
-        if ( isdefined( player ) && isdefined( player.platecarrierlevel ) && player.platecarrierlevel == 0 )
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-function private awd_tell_players_near( armor_wall, message )
-{
-    foreach ( player in level.players )
-    {
-        if ( isdefined( player ) && distance2d( player.origin, armor_wall.origin ) < level.awd_near_wall_distance )
-        {
-            player iprintlnbold( message );
-        }
-    }
-}
-
 // The game's own text for a level 1 vest has the level 2 title. Wrap the
-// wall's text function to try out matching titles.
+// wall's text function to show a matching one.
 function private awd_use_our_hint( armor_wall )
 {
     if ( istrue( armor_wall.awd_hint_is_ours ) )
@@ -312,31 +213,22 @@ function private awd_armor_wall_hint( armor_wall, player )
     {
         return hint;
     }
-    // Switch between the two families of titles every few seconds:
-    // "LEVEL II ARMOR VEST" (the game's) and "ARMOR VEST: LV1." (the pickup's).
-    show_pickup_title = int( gettime() / ( level.awd_seconds_per_title * 1000 ) ) % 2 == 1;
-    switch ( player.platecarrierlevel )
+    if ( player.platecarrierlevel != 0 )
     {
-        case 0:
-            // ..._level_i is a guess; if it does not exist the game shows its raw name.
-            hint.title = &"shared_hintstrings/wallbuy_armor_hint_level_i";
-            if ( show_pickup_title )
-            {
-                hint.title = &"shared_hintstrings/armor_vest_lv1_pickup";
-            }
-            break;
-        case 1:
-            if ( show_pickup_title )
-            {
-                hint.title = &"shared_hintstrings/armor_vest_lv2_pickup";
-            }
-            break;
-        case 2:
-            if ( show_pickup_title )
-            {
-                hint.title = &"shared_hintstrings/armor_vest_lv3_pickup";
-            }
-            break;
+        return hint;    // the game's own titles for level 2 and 3
+    }
+    if ( int( gettime() / ( level.awd_seconds_per_title * 1000 ) ) % 2 == 0 )
+    {
+        // A: plain text where the game normally puts a text name. "^B" is the
+        // style code its other two titles start with.
+        hint.title = "^B" + "A: " + level.awd_level_1_title;
+    }
+    else
+    {
+        // B: a game text that is only a placeholder ("^B&&1", the Mystery Box
+        // shows weapon names with it), filled in with our text.
+        hint.title = &"shared_hintstrings/magicbox_grab_weapon";
+        hint.params = [ "B: " + level.awd_level_1_title ];
     }
     return hint;
 }
