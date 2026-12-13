@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.18).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.19).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -175,13 +175,15 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     2 = melee.
   - The **list** starts in the class of the equipped weapon, not in the first
     tab. With an assault rifle equipped it showed only that rifle.
-    The class comes from `WEAPON[#x05bc2faa8af806c59](equipped weapon)`, the
-    first thing the picker asks (file `#x43f3fb4ceafba6c39` line 238; line 240
-    then calls `GetWeaponTable`). 0.18 answers `weapon_pistol` there; being
-    tested.
-  - `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
-    weapon. The picker asks it after the list exists, so answering with a
-    pistol there (0.17) did not change the list.
+    The obvious questions are **not** what picks that class (tried, the
+    answers were given and the list stayed the same):
+    `WEAPON[#x05bc2faa8af806c59](weapon)` = class of a weapon (0.18; it only
+    changed the label next to the weapon to "PISTOL"), and
+    `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
+    weapon (0.17).
+  - Rows of tabs are made with `LUI.TabManager:SetTabs(list)`; each tab in the
+    list has a `focusFunction`. `row:FocusTab(controller, index, focusType)`
+    selects one. 0.19 selects the PISTOLS tab that way; being tested.
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

@@ -139,6 +139,14 @@
 --        Result: no change. The list's class is looked up earlier, with
 --        WEAPON.#x05bc2faa8af806c59( equipped weapon ) -> class.
 --   0.18 Same, and answer that class lookup with "weapon_pistol".
+--        Result: no change. The answer was given, the list ignored it.
+--   0.19 SELECT THE PISTOLS TAB: those two answers are gone again. When the
+--        equipped primary is not a pistol, select the PISTOLS tab like a
+--        click would.
+--     PICKER TAB ROW / TAB   the rows of tabs the picker makes, and each tab
+--     PICKER TAB FOCUS       the game (or we) selected that tab
+--     PICKER TAB TRY         what we did
+--     PICKER TAB RESULT      which try listed the pistols, if any
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -164,7 +172,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.18"
+  local VERSION = "0.19"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -282,15 +290,16 @@ do
   local ALLOWED_WEAPON_KINDS = { pi = true, me = true }
   -- Which slot the picker is for (menu data "weaponSlot").
   local PRIMARY_SLOT = 0                                   -- melee is 2
-  -- START ON PISTOLS (0.17, 0.18). The picker's list starts in the class of
-  -- the equipped weapon. If that is not a pistol, the list would show only
-  -- that weapon. So inside the primary picker we answer "which class is this
-  -- weapon?" with pistols, and "what is equipped?" with the 1911. The saved loadout is not changed. The 1911 is also what Cursed
-  -- gives when the primary is not a pistol.
+  -- SELECT THE PISTOLS TAB (0.19). With a non-pistol equipped the picker
+  -- opens with the PISTOLS tab lit but lists only the equipped weapon.
+  -- Clicking a class tab makes the game fill the list, so we select the
+  -- PISTOLS tab ourselves, the way a click would. The saved loadout is not
+  -- changed. (0.17 and 0.18 answered "what is equipped?" and "which class is
+  -- it?" with a pistol instead; the list ignored both.)
   local EQUIPPED_WEAPON_HASH = "xhash: #x05332ce251602c7a1" -- LOADOUT: ( controller, slot ) -> weapon name
-  local STARTING_PISTOL = "sat_pi_alcor"                   -- the 1911
-  local WEAPON_CLASS_HASH = "xhash: #x05bc2faa8af806c59"   -- WEAPON: ( weapon name ) -> class name
-  local STARTING_CLASS = "weapon_pistol"
+  local PISTOLS_TAB_TEXT = "PISTOLS"                       -- English game text; fine for a diagnostic
+  local LISTED_PISTOL_TEXT = "1911"                        -- visible once the pistols are listed
+  local TAB_TRY_MS = 800                                   -- pause before each try, and before checking it
   local PICKER_TEXT_TIMES_MS = { 1500, 5000 } -- when to log the texts on screen
   local MAX_PICKER_LINES = 2000                            -- PICKER lines per game start
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
@@ -369,6 +378,8 @@ do
     picker_open = false,      -- PISTOLS ONLY: true while the weapon picker is open in Cursed
     picker_wrapped = false,   -- PISTOLS ONLY: the picker functions are wrapped (once)
     picker_slot = nil,        -- PISTOLS ONLY: slot the picker is for (0 = primary, 2 = melee)
+    picker_equipped = nil,    -- PISTOLS ONLY: weapon name equipped in that slot
+    picker_tab_rows = {},     -- PISTOLS ONLY: rows of tabs made for this opening
     picker_lines = 0,         -- PICKER lines written so far
     picker_seen = {},         -- PICKER ASKED texts already logged for this opening
   }
@@ -1325,27 +1336,127 @@ do
     if not is_weapon_allowed(weapon_name) then results[1] = true end
   end
 
-  local function start_on_pistols(results, _, slot)
+  -- Remember what is really equipped in the picker's slot (log only).
+  local function note_equipped_weapon(results, _, slot)
     local weapon_name = results[1]
     if type(weapon_name) ~= "string" then return end
-    local text = "EQUIPPED slot " .. tostring(slot) .. " " .. weapon_name
-    if diag.picker_slot == PRIMARY_SLOT and slot == PRIMARY_SLOT and not is_weapon_allowed(weapon_name) then
-      results[1] = STARTING_PISTOL
-      text = text .. " -> answered " .. STARTING_PISTOL
-    end
-    log_picker_once(text, true)
+    if slot == diag.picker_slot then diag.picker_equipped = weapon_name end
+    log_picker_once("EQUIPPED slot " .. tostring(slot) .. " " .. weapon_name)
   end
 
-  -- The first thing the picker does is look up the class of the equipped
-  -- weapon; it then builds the list from that class. In the primary slot we
-  -- answer "pistols" for any weapon that is not allowed here.
-  local function list_pistol_class(results, weapon_name)
-    local class_name = results[1]
-    if type(class_name) ~= "string" or class_name == "" or is_class_allowed(class_name) then return end
-    if diag.picker_slot ~= PRIMARY_SLOT then return end
-    results[1] = STARTING_CLASS
-    log_picker_once("CLASS LOOKUP " .. short_text(weapon_name) .. " = " .. class_name
-      .. " -> answered " .. STARTING_CLASS, true)
+  -- Every row of tabs in the picker is made with TabManager:SetTabs( list ).
+  -- Remember each row and log its tabs, and log when the game runs a tab's
+  -- focusFunction (what happens when that tab is selected).
+  local function note_tabs(tab_row, tab_list)
+    if type(tab_list) ~= "table" then return end
+    local row = { widget = tab_row, tabs = tab_list, last_focus = {} }
+    diag.picker_tab_rows[#diag.picker_tab_rows + 1] = row
+    local row_number = #diag.picker_tab_rows
+    log_picker("TAB ROW " .. row_number .. " has " .. #tab_list .. " tabs from " .. caller_text():sub(1, 300))
+    for tab_number, tab in ipairs(tab_list) do
+      log_picker("TAB " .. row_number .. "." .. tab_number .. " " .. object_detail_text(tab))
+      local original_focus = safe_get(tab, "focusFunction")
+      if type(original_focus) == "function" then
+        tab.focusFunction = function(...)
+          local arguments = pack(...)
+          row.last_focus[tab_number] = arguments
+          log_picker("TAB FOCUS " .. row_number .. "." .. tab_number .. " (" .. list_text(arguments, arguments.count) .. ")")
+          return original_focus(...)
+        end
+      end
+    end
+  end
+
+  local function wrap_set_tabs()
+    local tab_manager = safe_get(rawget(_G, "LUI"), "TabManager")
+    local original = safe_get(tab_manager, "SetTabs")
+    if type(original) ~= "function" then log_line("PICKER SetTabs not found"); return end
+    local record = { owner = tab_manager, key = "SetTabs", original = original }
+    record.wrapper = function(tab_row, tab_list, ...)
+      if diag.picker_open then
+        local ok, problem = pcall(note_tabs, tab_row, tab_list)
+        if not ok then log_picker("ERROR tabs: " .. tostring(problem)) end
+      end
+      return original(tab_row, tab_list, ...)
+    end
+    if pcall(function() tab_manager.SetTabs = record.wrapper end) then
+      diag.wrapped[#diag.wrapped + 1] = record
+      log_line("PICKER SetTabs wrapped")
+    end
+    local names = {}
+    pcall(function() for key in pairs(tab_manager) do names[#names + 1] = tostring(key) end end)
+    log_name_list("PICKER TabManager has: ", names)
+    log_line("PICKER FocusType: " .. object_detail_text(rawget(_G, "FocusType")))
+  end
+
+  -- Is this text visible somewhere under a widget?
+  local function has_visible_text(start, wanted_text)
+    local visited = 0
+    local function search(widget, depth)
+      visited = visited + 1
+      if visited > 4000 or depth > 24 then return false end
+      if safe_call(widget, "IsVisible") == false or safe_call(widget, "GetAlpha") == 0 then return false end
+      if safe_call(widget, "getText") == wanted_text then return true end
+      local child = safe_call(widget, "getFirstChild")
+      while child ~= nil do
+        if search(child, depth + 1) then return true end
+        child = safe_call(child, "getNextSibling")
+      end
+      return false
+    end
+    return search(start, 0)
+  end
+
+  -- Two ways to select a tab. Tabs count from 1 in the list, and from 0 in
+  -- the game's calls, unless the game's own call told us the number.
+  local TAB_TRIES = {
+    { name = "FocusTab", run = function(row, tab_number, controller, focus_type)
+      local index = row.last_focus[tab_number] and row.last_focus[tab_number][3] or tab_number - 1
+      return pcall(function() return row.widget:FocusTab(controller, index, focus_type) end)
+    end },
+    { name = "focusFunction", run = function(row, tab_number, controller, focus_type)
+      local index = row.last_focus[tab_number] and row.last_focus[tab_number][3] or tab_number - 1
+      return pcall(function() return row.tabs[tab_number].focusFunction(row.widget, controller, index, focus_type) end)
+    end },
+  }
+
+  -- Try them in order, stop as soon as the pistols are listed.
+  local function select_pistols_tab(menu)
+    local equipped = diag.picker_equipped
+    if diag.picker_slot ~= PRIMARY_SLOT or equipped == nil or is_weapon_allowed(equipped) then return end
+    local timer = new_menu_timer(menu)
+    if timer == nil then log_picker("TAB error: could not create a timer"); return end
+    local my_menu_number = diag.menus_seen
+    local rows = diag.picker_tab_rows
+    local tries = 0
+
+    local function next_try()
+      if not diag.enabled or diag.menus_seen ~= my_menu_number then return end
+      if has_visible_text(menu, LISTED_PISTOL_TEXT) then
+        log_picker("TAB RESULT pistols are listed after try " .. tries .. " ("
+          .. (tries == 0 and "nothing done" or TAB_TRIES[tries].name) .. ")")
+        return
+      end
+      tries = tries + 1
+      local try = TAB_TRIES[tries]
+      if try == nil then log_picker("TAB RESULT no try listed the pistols"); return end
+
+      local pistols_row, pistols_row_number = nil, nil
+      for number, row in ipairs(rows) do
+        if has_visible_text(row.widget, PISTOLS_TAB_TEXT) then pistols_row, pistols_row_number = row, number end
+      end
+      if pistols_row == nil then log_picker("TAB RESULT no row shows " .. PISTOLS_TAB_TEXT); return end
+
+      -- The only tab left is PISTOLS. If there are more, the log shows them.
+      local tab_number = 1
+      local focus_type = safe_get(rawget(_G, "FocusType"), "Gamepad")
+      log_picker("TAB TRY " .. try.name .. " on " .. pistols_row_number .. "." .. tab_number
+        .. ", current tab=" .. tostring(safe_call(pistols_row.widget, "GetCurrentTabIndex")))
+      local ok, answer = try.run(pistols_row, tab_number, 0, focus_type)
+      log_picker("TAB TRY " .. try.name .. (ok and " ran, answer " or " FAILED: ") .. tostring(answer))
+      run_later(timer, TAB_TRY_MS, next_try)
+    end
+    run_later(timer, TAB_TRY_MS, next_try)
   end
 
   -- Before any menu is built: is it the weapon picker, opened in Cursed?
@@ -1358,10 +1469,12 @@ do
       diag.picker_wrapped = true
       wrap_picker_function("Restrictions", CLASS_CHECK_HASH, "class check", restrict_class)
       wrap_picker_function("Restrictions", WEAPON_CHECK_HASH, "weapon check", restrict_weapon)
-      wrap_picker_function("LOADOUT", EQUIPPED_WEAPON_HASH, "equipped weapon", start_on_pistols)
-      wrap_picker_function("WEAPON", WEAPON_CLASS_HASH, "class lookup", list_pistol_class)
+      wrap_picker_function("LOADOUT", EQUIPPED_WEAPON_HASH, "equipped weapon", note_equipped_weapon)
+      wrap_set_tabs()
     end
     diag.picker_seen = {}
+    diag.picker_tab_rows = {}
+    diag.picker_equipped = nil
     log_picker("OPEN data: " .. object_detail_text(menu_data))
   end
 
@@ -1428,7 +1541,10 @@ do
     if menu ~= nil and diag.lock_seen_on and name_in_list(game_name, FLIP_ON_MENU_NAMES) then
       show_padlock_icons(menu, name)
     end
-    if menu ~= nil and diag.picker_open then start_picker_texts(menu) end
+    if menu ~= nil and diag.picker_open then
+      select_pistols_tab(menu)
+      start_picker_texts(menu)
+    end
     if LOG_WIDGET_TREES and menu ~= nil then
       run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
     end

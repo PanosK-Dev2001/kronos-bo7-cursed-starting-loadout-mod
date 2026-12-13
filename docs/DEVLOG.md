@@ -191,7 +191,7 @@ loadout holds, so this is UI-only (Lua).
 ### Next
 Done: pistol and melee open; tactical and lethal locked, with the game's own
 padlock on both screens. Only pistols in the primary slot's picker works (0.16), by answering
-the game's own "is this restricted?" checks. Being tested (0.18): open on the
+the game's own "is this restricted?" checks. Being tested (0.19): open on the
 pistols when the equipped weapon is not a pistol. After that:
 write a small, clean UI part for the mod (about 250 lines) from the proven parts
 only, and first check that one Kronos mod can hold both GSC and Lua.
