@@ -81,11 +81,17 @@
 --        worked in 0.6 and 0.7. Errors are logged (SITE ERROR).
 --        Result: the lookup works, and 10310 / 10335 kept the lock, but
 --        nothing changed on screen: those lines do not draw the padlocks.
---   0.9  The lock now stays on by calling FILE (KEEP_LOCK_CALLER_FILES):
+--   0.9  The lock now stays on by calling FILE (KEEP_LOCK_PLACES):
 --        each kind of slot card has its own game code file. Logged as:
 --     LOCK CHAIN    KEPT/lifted file:line < file:line < ...  (each
 --                   different call chain once per game start)
 --     LOCK SITE     as in 0.8
+--        Result: WORKS. Tactical and lethal are greyed out and can't be
+--        opened, pistol and melee are open. Only the padlock icon on the
+--        two equipment cards is missing.
+--   0.10 PADLOCK TEST: same rule as 0.9, plus one extra try per Edit
+--        Loadout visit (PADLOCK_TRIES), to find who draws the icon.
+--     PADLOCK TRY   number and name, each time Edit Loadout opens
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -111,7 +117,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.9"
+  local VERSION = "0.10"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -193,16 +199,32 @@ do
   local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
 
-  -- SELECTIVE LOCK (0.8, 0.9). The lock (#2) is never told which slot it is
-  -- for, but each kind of slot card has its own game code file. Each time
+  -- SELECTIVE LOCK (0.8 to 0.10). The lock (#2) is never told which slot it
+  -- is for, but each kind of slot card has its own game code file. Each time
   -- the lock is asked we read the call chain (who called whom) from Lua's
-  -- debug.traceback. If one of the files below is anywhere in the chain,
+  -- debug.traceback. If one of the places below is anywhere in the chain,
   -- the lock stays ON (the normal Cursed answer); otherwise it is lifted.
-  -- File names are hashes. From 0.8b:
-  --   #x43864af90e0c92084  probably the equipment card (tactical/lethal)
-  --   #x466a622ece6906938  the weapon card (pistol/melee), for comparison
-  local KEEP_LOCK_CALLER_FILES = { "#x43864af90e0c92084" }
-  local MAX_CHAIN_LINES = 300            -- LOCK CHAIN lines per game start
+  -- A place is a game "file" or "file:line"; file names are hashes.
+  -- PROVEN (0.9): the equipment card file greys out and closes tactical and
+  -- lethal, while pistol and melee stay open.
+  local KEEP_LOCK_PLACES = { "#x43864af90e0c92084" }
+
+  -- PADLOCK TEST (0.10). 0.9 does not bring back the small padlock icon on
+  -- the tactical and lethal cards. Each time Edit Loadout opens we move to
+  -- the next try below (after the last one, back to the first). Its places
+  -- are added to KEEP_LOCK_PLACES; keep_all = the lock stays on for
+  -- everyone, which is normal Cursed, to compare with.
+  local PADLOCK_TRIES = {
+    { name = "line 862, asked while the screen is built", places = { "#x47d17d1d7fbe29f28:862" } },
+    { name = "lines 10310 and 10335 (overview set-up, equipment focus)",
+      places = { "#x4541b1f72c4f3396a:10310", "#x4541b1f72c4f3396a:10335" } },
+    { name = "line 9005 (data updates)", places = { "#x4541b1f72c4f3396a:9005" } },
+    { name = "all of the above, plus 10359",
+      places = { "#x47d17d1d7fbe29f28:862", "#x4541b1f72c4f3396a:10310", "#x4541b1f72c4f3396a:10335",
+        "#x4541b1f72c4f3396a:9005", "#x4541b1f72c4f3396a:10359" } },
+    { name = "normal Cursed, everything locked", places = {}, keep_all = true },
+  }
+  local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
   -- module = the global table holding the function, or nil to search every
@@ -273,6 +295,7 @@ do
     site_stats = {},          -- SELECTIVE LOCK: "file:line" -> { asked, kept, lifted }
     chain_seen = {},          -- SELECTIVE LOCK: call chains already logged
     chain_lines = 0,          -- SELECTIVE LOCK: LOCK CHAIN lines written so far
+    loadout_visits = 0,       -- PADLOCK TEST: how often Edit Loadout was opened
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -883,16 +906,36 @@ do
     return { site = places[1], chain = table.concat(places, " < ") }
   end
 
-  -- true when one of the KEEP_LOCK_CALLER_FILES is in the call chain.
+  -- The padlock try for the current Edit Loadout visit (the first one until
+  -- Edit Loadout has been opened), and its number in PADLOCK_TRIES.
+  local function current_padlock_try()
+    local number = (math.max(diag.loadout_visits, 1) - 1) % #PADLOCK_TRIES + 1
+    return PADLOCK_TRIES[number], number
+  end
+
+  -- true when the chain goes through a place: a "file" or a "file:line".
+  -- (The space after the line number keeps 862 from matching 8625.)
+  local function chain_has_place(chain, place)
+    local padded_chain = chain .. " "
+    return padded_chain:find(place .. ":", 1, true) ~= nil
+      or padded_chain:find(place .. " ", 1, true) ~= nil
+  end
+
+  -- true when the lock must stay on for this call chain.
   local function chain_keeps_lock(chain)
-    for _, file in ipairs(KEEP_LOCK_CALLER_FILES) do
-      if chain:find(file .. ":", 1, true) then return true end
+    for _, place in ipairs(KEEP_LOCK_PLACES) do
+      if chain_has_place(chain, place) then return true end
+    end
+    local padlock_try = current_padlock_try()
+    if padlock_try.keep_all then return true end
+    for _, place in ipairs(padlock_try.places) do
+      if chain_has_place(chain, place) then return true end
     end
     return false
   end
 
   -- Decide one lock question: true = leave the lock on. Counts the answer
-  -- per asking line and logs each different call chain once.
+  -- per asking line and logs each different call chain once per padlock try.
   local function should_keep_lock()
     local asker = lock_asker()
     if asker == nil then return false end
@@ -906,10 +949,12 @@ do
     stats.asked = stats.asked + 1
     if keep then stats.kept = stats.kept + 1 else stats.lifted = stats.lifted + 1 end
 
-    if not diag.chain_seen[asker.chain] and diag.chain_lines < MAX_CHAIN_LINES then
-      diag.chain_seen[asker.chain] = true
+    local _, try_number = current_padlock_try()
+    local seen_key = try_number .. " " .. asker.chain
+    if not diag.chain_seen[seen_key] and diag.chain_lines < MAX_CHAIN_LINES then
+      diag.chain_seen[seen_key] = true
       diag.chain_lines = diag.chain_lines + 1
-      log_line("LOCK CHAIN " .. diag.chain_lines .. " " .. (keep and "KEPT" or "lifted") .. " " .. asker.chain)
+      log_line("LOCK CHAIN " .. diag.chain_lines .. " try" .. try_number .. " " .. (keep and "KEPT" or "lifted") .. " " .. asker.chain)
     end
     return keep
   end
@@ -935,7 +980,7 @@ do
       local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
       local current = key ~= nil and module[key] or nil
       -- Only the lock (#2) is selective.
-      local selective = position == 2 and #KEEP_LOCK_CALLER_FILES > 0
+      local selective = position == 2 and #KEEP_LOCK_PLACES > 0
       if type(current) ~= "function" then
         log_line("FLIP NOT FOUND " .. label)
       else
@@ -966,7 +1011,7 @@ do
         if pcall(function() module[key] = record.wrapper end) then
           diag.wrapped[#diag.wrapped + 1] = record
           log_line("FLIP INSTALLED " .. label .. " forces " .. tostring(flip.answer) .. " (" .. flip.note .. ")"
-            .. (selective and (", except when called from " .. table.concat(KEEP_LOCK_CALLER_FILES, ", ")) or ""))
+            .. (selective and (", except when called from " .. table.concat(KEEP_LOCK_PLACES, ", ")) or ""))
         else
           log_line("FLIP COULD NOT INSTALL " .. label)
         end
@@ -998,6 +1043,11 @@ do
         log_line("FLIPS ON (" .. readable_menu_name(game_name) .. ")")
       end
       diag.flips_on = true
+      if is_name(game_name, "ZMLoadoutOverview") then
+        diag.loadout_visits = diag.loadout_visits + 1
+        local padlock_try, try_number = current_padlock_try()
+        log_line("PADLOCK TRY " .. try_number .. ": " .. padlock_try.name .. " (visit " .. diag.loadout_visits .. ")")
+      end
     elseif diag.flips_on and name_in_list(game_name, FLIP_OFF_MENU_NAMES) then
       diag.flips_on = false
       log_line("FLIPS OFF (" .. readable_menu_name(game_name) .. ")")
