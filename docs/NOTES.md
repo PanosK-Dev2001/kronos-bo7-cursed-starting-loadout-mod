@@ -206,10 +206,16 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     works in every language.
   - Texts read with `widget:getText()` carry invisible marker characters (codes
     30 and 31). Remove them (`text:gsub("%c", "")`) before comparing.
+  - **The mod's own version (v0.2) works in-game** (2026-12-13, marksman rifle
+    equipped: tabs `weapon_dmr`, `weapon_pistol`; switched by itself). The
+    marksman tab could still be opened, though it held only the equipped rifle.
+    So the mod now hides it after the switch (`SetVisible(false)`), moves
+    PISTOLS into its place and sends any selection back; being tested. Every
+    tab hears which one was selected: event `#x0b286975db5a765b3` with `index`.
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
   our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts
-  from ..."). Our own mod is built this way since v0.2 (in-game test pending).
+  from ..."). Our own mod is built this way since v0.2 (the menu part works in-game; a match with both parts is still to be tested).
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

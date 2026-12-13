@@ -5,8 +5,8 @@
 --   1. The pistol (primary) and melee slots can be edited.
 --   2. Tactical and lethal stay locked, and show the game's own padlock.
 --   3. The primary slot's weapon picker offers pistols only. If something
---      else is equipped, its class stays as a second tab and the picker
---      switches to the pistols by itself.
+--      else is equipped, the picker opens on that weapon for a moment, then
+--      switches to the pistols and removes the other tab.
 -- The scripts folder then gives the player those weapons in the match.
 -- The debug log is in cursed_starting_loadout_menu_debug_log_post.lua.
 --
@@ -43,6 +43,7 @@ do
   }
   local PADLOCK_ICON = "xhash: #x01ffecc209dece68f"        -- part of each card, normally switched off
   local CLASS_TAB = "#x0cb1a77bc71036960_"                 -- a picker tab's id, followed by 1, 2, 3...
+  local TAB_SELECTED_EVENT = "#x0b286975db5a765b3"         -- event all tabs get: tab "index" is now selected
 
   local PRIMARY_SLOT = 0                                   -- the picker's "weaponSlot"; melee is 2
   local PISTOL_CLASS = "weapon_pistol"
@@ -57,6 +58,7 @@ do
   local RETRY_MS = 250                   -- pause between two tries to find a widget
   local MAX_TRIES = 20
   local SWITCH_TAB_AFTER_MS = 600        -- let the picker finish opening first
+  local RETURN_TO_PISTOLS_MS = 10        -- almost at once, but after the game has finished its own step
   local HOOK_RETRY_MS = 1000
   local MAX_HOOK_TRIES = 120
 
@@ -158,17 +160,20 @@ do
     return timer
   end
 
+  -- The action is skipped when another screen was built in the meantime:
+  -- its widgets may be gone.
   local function run_later(timer, delay_ms, action)
-    timer:Wait(delay_ms).onComplete = function() run_safely("timer", action) end
+    local this_screen = state.screens_built
+    timer:Wait(delay_ms).onComplete = function()
+      if state.active and state.screens_built == this_screen then run_safely("timer", action) end
+    end
   end
 
   -- Call "try" until it returns true, the screen is gone, or we give up.
   local function keep_trying_on_screen(screen, first_delay_ms, what, try)
-    local this_screen = state.screens_built
     local timer = new_timer(screen)
     local tries = 0
     local function next_try()
-      if not state.active or state.screens_built ~= this_screen then return end
       tries = tries + 1
       if try() then return end
       if tries >= MAX_TRIES then log_line("gave up: " .. what); return end
@@ -285,26 +290,79 @@ do
     log_line("weapon picker: slot " .. tostring(slot) .. ", extra tab " .. tostring(state.equipped_class))
   end
 
-  -- With a non-pistol equipped the picker opens on that weapon's tab. Giving
-  -- the pistols tab focus, like a controller would, makes the game switch.
+  local function tab_number_of(wanted_class)
+    for number, class_name in ipairs(state.tab_classes) do
+      if class_name == wanted_class then return number end
+    end
+    return nil
+  end
+
+  -- Select a tab the way a controller does: by giving it focus.
+  local function select_tab(tab, controller)
+    tab:processEvent({ name = "gain_focus", controller = controller, focusType = FocusType.Gamepad })
+  end
+
+  -- Take the extra tab off the screen. The tabs stand left to right, so if
+  -- the pistols tab comes after it, move that one into its place.
+  local function hide_extra_tab(extra_tab, pistols_tab, pistols_come_after)
+    extra_tab:SetVisible(false)
+    call_method(extra_tab, "SetHandleMouse", false)
+    if not pistols_come_after then return end
+    local free_place = call_method(extra_tab, "GetAnchorsAndPosition")
+    local place = call_method(pistols_tab, "GetAnchorsAndPosition")
+    if type(free_place) ~= "table" or type(place) ~= "table" then return end
+    pistols_tab:SetAnchorsAndPosition(place.leftAnchor, place.rightAnchor, place.topAnchor, place.bottomAnchor,
+      free_place.left, free_place.left + place.right - place.left, place.top, place.bottom)
+  end
+
+  -- The game still counts the hidden tab, so a shoulder button may select
+  -- it. Then go straight back to the pistols.
+  local function guard_extra_tab(picker, extra_tab, extra_number, return_to_pistols)
+    local original = extra_tab.processEvent
+    local timer = new_timer(picker)
+    extra_tab.processEvent = function(tab, event, ...)
+      local event_name = get_field(event, "name")
+      local wants_focus = event_name == "gain_focus"
+      local was_selected = tostring(event_name):find(TAB_SELECTED_EVENT, 1, true) ~= nil
+        and get_field(event, "index") == extra_number
+      if state.active and (wants_focus or was_selected) then
+        log_line("the hidden tab was selected (" .. tostring(event_name) .. "), back to the pistols")
+        run_safely("guard_extra_tab", run_later, timer, RETURN_TO_PISTOLS_MS, return_to_pistols)
+        if wants_focus then return true end                -- true: handled, nothing left to do
+      end
+      return original(tab, event, ...)
+    end
+  end
+
+  -- With a non-pistol equipped the picker opens on that weapon's tab. Switch
+  -- to the pistols tab, then remove the other one: the game only needed it
+  -- to have something to switch from.
   local function switch_to_pistols(picker, picker_data)
     if state.equipped_class == nil then return end
-    local pistols_tab_number = nil
-    for number, class_name in ipairs(state.tab_classes) do
-      if class_name == PISTOL_CLASS then pistols_tab_number = number end
-    end
     log_line("tabs: " .. table.concat(state.tab_classes, ", "))
-    if pistols_tab_number == nil then return end           -- the player can still click the tab
+    local pistols_number = tab_number_of(PISTOL_CLASS)
+    local extra_number = tab_number_of(state.equipped_class)
+    if pistols_number == nil then return end               -- the player can still click the tab
+    local controller = get_field(picker_data, "controllerIndex") or 0
 
     keep_trying_on_screen(picker, SWITCH_TAB_AFTER_MS, "pistols tab not found", function()
-      local tab = find_widget(picker, CLASS_TAB .. pistols_tab_number)
-      if tab == nil then return false end
-      tab:processEvent({
-        name = "gain_focus",
-        controller = get_field(picker_data, "controllerIndex") or 0,
-        focusType = FocusType.Gamepad,
-      })
-      log_line("switched to the pistols, tab " .. pistols_tab_number)
+      local pistols_tab = find_widget(picker, CLASS_TAB .. pistols_number)
+      if pistols_tab == nil then return false end
+      select_tab(pistols_tab, controller)
+      log_line("switched to the pistols, tab " .. pistols_number)
+
+      local extra_tab = extra_number ~= nil and find_widget(picker, CLASS_TAB .. extra_number) or nil
+      if extra_tab == nil then log_line("extra tab not found, it stays"); return true end
+      local pistols_come_after = pistols_number > extra_number
+      hide_extra_tab(extra_tab, pistols_tab, pistols_come_after)
+      guard_extra_tab(picker, extra_tab, extra_number, function() select_tab(pistols_tab, controller) end)
+
+      -- The game may still be drawing the switch: look again a moment later.
+      run_later(new_timer(picker), RETRY_MS, function()
+        log_line("extra tab hidden, still hidden after " .. RETRY_MS .. " ms: "
+          .. tostring(call_method(extra_tab, "IsVisible") == false))
+        hide_extra_tab(extra_tab, pistols_tab, pistols_come_after)
+      end)
       return true
     end)
   end

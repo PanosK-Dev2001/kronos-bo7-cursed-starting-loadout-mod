@@ -122,7 +122,10 @@ the player edit the normal Zombies loadout, which the scripts read later.
 | `show_padlocks( screen )` | Switches on the padlock icon of both cards |
 | `answer_class_check`, `answer_weapon_check` | While the picker is open: restrict everything but pistols and melee. Notes the order of the tabs |
 | `prepare_picker( picker_data )` | Before the picker is built: is something else than a pistol equipped? Its class keeps a tab |
-| `switch_to_pistols( picker, picker_data )` | Gives the pistols tab focus, so the picker switches to it |
+| `switch_to_pistols( picker, picker_data )` | With a non-pistol equipped: selects the pistols tab, then removes the other one |
+| `tab_number_of( class )`, `select_tab( tab )` | Which tab is it, and give it focus like a controller does |
+| `hide_extra_tab(...)` | Hides the other tab and moves the pistols tab into its place |
+| `guard_extra_tab(...)` | The game still counts the hidden tab: when something selects it, go back to the pistols |
 | `before_screen_is_built`, `after_screen_is_built`, `hook_build_menu` | The hook on `MenuBuilder.buildMenu` |
 | `state.stop()` | Undoes everything when the file is loaded again |
 
