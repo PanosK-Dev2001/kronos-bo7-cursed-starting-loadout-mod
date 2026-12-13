@@ -114,6 +114,12 @@
 --     ANIMATION      an animation; CARD = on the tactical or lethal card
 --     IMAGE          an image that was loaded
 --     REPLAY / DRAWN PADLOCK   what views 3 and 4 did
+--        Result: the real padlock is a part of every card that is switched
+--        off (IsVisible false, same alpha, which is why 0.11 missed it).
+--        The drawn padlock worked too, but is not needed now.
+--   0.14 PADLOCK ICON: the 0.9 rule, plus switching the game's own padlock
+--        on for tactical and lethal. All test views are gone.
+--     PADLOCK       the icon was switched on (and whether it stayed on)
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -139,7 +145,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.13"
+  local VERSION = "0.14"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -231,45 +237,18 @@ do
   -- lethal, while pistol and melee stay open.
   local KEEP_LOCK_PLACES = { "#x43864af90e0c92084" }
 
-  -- PADLOCK TEST (0.13). The rule above leaves out the small padlock icon
-  -- on the tactical and lethal cards. Edit Loadout has four views:
-  --   1  our rule             record the whole screen
-  --   2  normal Cursed        everything locked; record it again, compare
-  --   3  our rule + replay    play the animations normal Cursed played on
-  --                           the two cards once more, in the same order
-  --   4  our rule + drawn     draw a small padlock of our own
-  -- The view moves on only when Edit Loadout is opened from Ready Up and
-  -- the last view finished, so opening a slot and coming back changes nothing.
-  local PADLOCK_TEST = true
-  local VIEW_OURS, VIEW_CURSED, VIEW_REPLAY, VIEW_DRAWN = 1, 2, 3, 4
-  local VIEW_NAMES = { "our rule (recording)", "normal Cursed (recording)",
-    "our rule + replayed animations", "our rule + drawn padlock" }
+  -- PADLOCK ICON (0.14). With the rule above the tactical and lethal cards
+  -- are locked, but their padlock icon stays switched off. 0.13 compared the
+  -- whole screen with normal Cursed: on these two cards the only difference
+  -- is this one part, so we switch it on ourselves.
   local EQUIPMENT_CARDS = {
     { name = "tactical", id = "xhash: #x055b8e2d341f05380" },
     { name = "lethal", id = "xhash: #x0ad48027e9fe8a6e9" },
   }
-  local RECORD_DELAY_MS = 1500           -- let the opening animations finish first
-  local DRAW_DELAY_MS = 200              -- draw our padlock once the cards are in place
-  local MAX_SCREEN_WIDGETS = 2500
-  local MAX_SCREEN_DEPTH = 14
-  local MAX_DIFF_LINES = 150
-  local MAX_ANIMATION_LINES = 1000       -- ANIMATION lines per game start
-  local MAX_IMAGE_LINES = 600            -- IMAGE lines per game start
-
-  -- The drawn padlock, in screen units (the screen is 1080 units high).
-  -- Each box is { left, right, top, bottom, colour } inside the icon.
-  local PADLOCK_WIDTH, PADLOCK_HEIGHT = 14, 16
-  local PADLOCK_FROM_RIGHT, PADLOCK_FROM_TOP = 9, 8
-  local PADLOCK_LIGHT, PADLOCK_DARK = 0xC8C8C8, 0x17181C
-  local PADLOCK_BOXES = {
-    { -1, 15, -1, 17, PADLOCK_DARK },    -- backing, hides the dot pattern
-    { 2, 12, 0, 2, PADLOCK_LIGHT },      -- shackle: top
-    { 2, 4, 0, 7, PADLOCK_LIGHT },       -- shackle: left side
-    { 10, 12, 0, 7, PADLOCK_LIGHT },     -- shackle: right side
-    { 0, 14, 7, 16, PADLOCK_LIGHT },     -- body
-    { 6, 8, 10, 13, PADLOCK_DARK },      -- keyhole
-  }
-  local WHITE_IMAGE_NAME = "soe_white"   -- plain white image that ships with Kronos
+  local PADLOCK_ICON_ID = "xhash: #x01ffecc209dece68f"
+  local PADLOCK_CHECK_MS = 250           -- how often we check that it is still on
+  local MAX_PADLOCK_LINES = 60           -- PADLOCK lines per game start
+  local MAX_SEARCH_DEPTH = 14            -- how deep to look for a widget
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
@@ -341,18 +320,8 @@ do
     site_stats = {},          -- SELECTIVE LOCK: "file:line" -> { asked, kept, lifted }
     chain_seen = {},          -- SELECTIVE LOCK: call chains already logged
     chain_lines = 0,          -- SELECTIVE LOCK: LOCK CHAIN lines written so far
-    in_edit_loadout = false,  -- PADLOCK TEST: true from opening Edit Loadout until it closes
-    last_loadout_menu = "",   -- PADLOCK TEST: "ZMLoadoutConfirmation" or "ZMLoadoutOverview"
-    view = 1,                 -- PADLOCK TEST: current view (see VIEW_NAMES)
-    lock_seen_on = false,     -- PADLOCK TEST: the game said "locked" since Ready Up / Edit Loadout was built
-    view_done = {},           -- PADLOCK TEST: views that finished their work
-    screens = {},             -- PADLOCK TEST: view -> recording of the screen
-    card_animations = {},     -- PADLOCK TEST: view -> animations played on the two cards
-    recording = false,        -- PADLOCK TEST: true until the recording was made
-    image_lines = 0,          -- IMAGE lines written so far
-    image_seen = {},          -- IMAGE texts already logged
-    animation_lines = 0,      -- ANIMATION lines written so far
-    animation_seen = {},      -- ANIMATION texts already logged
+    lock_seen_on = false,     -- PADLOCK ICON: the game said "locked" since the last loadout screen was built
+    padlock_lines = 0,        -- PADLOCK lines written so far
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -973,7 +942,6 @@ do
 
   -- true when the lock must stay on for this call chain.
   local function chain_keeps_lock(chain)
-    if diag.in_edit_loadout and diag.view == VIEW_CURSED then return true end
     for _, place in ipairs(KEEP_LOCK_PLACES) do
       if chain_has_place(chain, place) then return true end
     end
@@ -981,7 +949,7 @@ do
   end
 
   -- Decide one lock question: true = leave the lock on. Counts the answer
-  -- per asking line and logs each different call chain once per view.
+  -- per asking line and logs each different call chain once.
   local function should_keep_lock()
     local asker = lock_asker()
     if asker == nil then return false end
@@ -995,12 +963,11 @@ do
     stats.asked = stats.asked + 1
     if keep then stats.kept = stats.kept + 1 else stats.lifted = stats.lifted + 1 end
 
-    local view = diag.in_edit_loadout and diag.view or 0   -- 0 = Ready Up screen
-    local seen_key = view .. " " .. asker.chain
+    local seen_key = (keep and "KEPT " or "lifted ") .. asker.chain
     if not diag.chain_seen[seen_key] and diag.chain_lines < MAX_CHAIN_LINES then
       diag.chain_seen[seen_key] = true
       diag.chain_lines = diag.chain_lines + 1
-      log_line("LOCK CHAIN " .. diag.chain_lines .. " view" .. view .. " " .. (keep and "KEPT" or "lifted") .. " " .. asker.chain)
+      log_line("LOCK CHAIN " .. diag.chain_lines .. " " .. seen_key)
     end
     return keep
   end
@@ -1079,7 +1046,6 @@ do
       if not diag.flips_installed then
         diag.flips_installed = true
         install_flips()
-        if PADLOCK_TEST and diag.install_padlock_logs then diag.install_padlock_logs() end
         if PROBE_CALLS then install_probes() end   -- on top of the flips
       end
       -- Each time the loadout menus open, log each different call again.
@@ -1092,26 +1058,8 @@ do
       end
       diag.flips_on = true
       diag.lock_seen_on = false
-      if is_name(game_name, "ZMLoadoutOverview") then
-        if PADLOCK_TEST then
-          if diag.last_loadout_menu == "ZMLoadoutConfirmation" and diag.view_done[diag.view]
-            and diag.view < VIEW_DRAWN then
-            diag.view = diag.view + 1
-          end
-          diag.card_animations[diag.view] = {}   -- filled while this screen is built
-          diag.recording = true
-        end
-        diag.in_edit_loadout = true
-        diag.last_loadout_menu = "ZMLoadoutOverview"
-        log_line("VIEW " .. diag.view .. ": " .. VIEW_NAMES[diag.view])
-      else
-        diag.in_edit_loadout = false
-        diag.last_loadout_menu = "ZMLoadoutConfirmation"
-      end
     elseif diag.flips_on and name_in_list(game_name, FLIP_OFF_MENU_NAMES) then
       diag.flips_on = false
-      diag.in_edit_loadout = false
-      diag.last_loadout_menu = ""
       log_line("FLIPS OFF (" .. readable_menu_name(game_name) .. ")")
       log_site_summary()
     end
@@ -1185,7 +1133,7 @@ do
   end
 
   ---------------------------------------------------------------------------
-  -- PADLOCK TEST (0.13)
+  -- PADLOCK ICON (0.14)
   ---------------------------------------------------------------------------
 
   -- Find a widget by its id text, searching down from a menu or a card.
@@ -1193,7 +1141,7 @@ do
     local visited = 0
     local function search(widget, depth)
       visited = visited + 1
-      if visited > 3000 or depth > MAX_SCREEN_DEPTH then return nil end
+      if visited > 3000 or depth > MAX_SEARCH_DEPTH then return nil end
       if tostring(safe_get(widget, "id")) == id_text then return widget end
       local child = safe_call(widget, "getFirstChild")
       while child ~= nil do
@@ -1206,219 +1154,51 @@ do
     return search(start, 0)
   end
 
-  -- "tactical" or "lethal" when the widget is that card or inside it.
-  local function card_name_of(widget)
-    local current = widget
-    for _ = 1, 6 do
-      if current == nil then return nil end
-      local id_text = tostring(safe_get(current, "id"))
-      for _, card_info in ipairs(EQUIPMENT_CARDS) do
-        if id_text == card_info.id then return card_info.name end
-      end
-      current = safe_call(current, "getParent")
-    end
-    return nil
+  local function log_padlock(text)
+    if diag.padlock_lines >= MAX_PADLOCK_LINES then return end
+    diag.padlock_lines = diag.padlock_lines + 1
+    log_line("PADLOCK " .. text)
   end
 
-  -- What the whole screen looks like: { [path] = "alpha=1 visible=true ..." }.
-  -- A path is the position and id at each level, so the same part has the
-  -- same path each time. Alpha: 0 = hidden, 1 = fully visible.
-  local function record_screen(menu)
-    local look, count, hidden, solid, unreadable = {}, 0, 0, 0, 0
-    local function visit(widget, path, depth)
-      if count >= MAX_SCREEN_WIDGETS or depth > MAX_SCREEN_DEPTH then return end
-      count = count + 1
-      local alpha = safe_call(widget, "GetAlpha")
-      local alpha_text = "?"
-      if type(alpha) == "number" then
-        alpha_text = string.format("%.2f", alpha)
-        if alpha < 0.01 then hidden = hidden + 1 elseif alpha > 0.99 then solid = solid + 1 end
-      else
-        unreadable = unreadable + 1
-      end
-      look[path] = "alpha=" .. alpha_text
-        .. " visible=" .. tostring(safe_call(widget, "IsVisible"))
-        .. " text=" .. short_text(safe_call(widget, "getText"))
-      local child = safe_call(widget, "getFirstChild")
-      local position = 0
-      while child ~= nil do
-        position = position + 1
-        local id_text = tostring(safe_get(child, "id")):gsub("^xhash: ", "")
-        visit(child, path .. "/" .. position .. ":" .. id_text, depth + 1)
-        child = safe_call(child, "getNextSibling")
-      end
-    end
-    visit(menu, "screen", 0)
-    log_line("SCREEN view " .. diag.view .. ": parts=" .. count .. " hidden=" .. hidden
-      .. " solid=" .. solid .. " unreadable=" .. unreadable)
-    return look
-  end
-
-  -- Log every part that is different in normal Cursed.
-  local function compare_screens(ours, cursed)
-    local lines = 0
-    local function log_difference(text)
-      lines = lines + 1
-      if lines <= MAX_DIFF_LINES then log_line("SCREEN DIFF " .. text) end
-    end
-    for path, cursed_look in pairs(cursed) do
-      if ours[path] == nil then
-        log_difference("only in normal Cursed: " .. path .. " " .. cursed_look)
-      elseif ours[path] ~= cursed_look then
-        log_difference("ours " .. ours[path] .. " | cursed " .. cursed_look .. " | " .. path)
-      end
-    end
-    for path, our_look in pairs(ours) do
-      if cursed[path] == nil then log_difference("only in our view: " .. path .. " " .. our_look) end
-    end
-    log_line("SCREEN DIFF total=" .. lines)
-  end
-
-  -- View 3: play the animations that normal Cursed played on the two cards.
-  local function replay_animations(menu)
-    local played = 0
-    for _, entry in ipairs(diag.card_animations[VIEW_CURSED] or {}) do
-      for _, card_info in ipairs(EQUIPMENT_CARDS) do
-        if card_info.name == entry.card then
-          local card = find_widget(menu, card_info.id)
-          local widget = card ~= nil and find_widget(card, entry.widget_id) or nil
-          if widget ~= nil and diag.play_animation ~= nil then
-            if pcall(diag.play_animation, widget, entry.sequence) then played = played + 1 end
-          end
-        end
-      end
-    end
-    log_line("REPLAY played " .. played .. " of " .. #(diag.card_animations[VIEW_CURSED] or {}))
-  end
-
-  -- View 4: draw a small padlock in the top-right corner of both cards.
-  local function draw_padlocks(menu)
-    local white_image = RegisterMaterial(CLUA.PushXHashAsset(WHITE_IMAGE_NAME))
-    for _, card_info in ipairs(EQUIPMENT_CARDS) do
-      local card = find_widget(menu, card_info.id)
-      if card == nil then
-        log_line("DRAWN PADLOCK " .. card_info.name .. ": card not found")
-      else
-        local padlock = LUI.UIElement.new()
-        -- 1, 0 = measured from the card's right edge; 0, 1 = from its top.
-        padlock:SetAnchorsAndPosition(1, 0, 0, 1,
-          -PADLOCK_FROM_RIGHT - PADLOCK_WIDTH, -PADLOCK_FROM_RIGHT,
-          PADLOCK_FROM_TOP, PADLOCK_FROM_TOP + PADLOCK_HEIGHT)
-        for _, box in ipairs(PADLOCK_BOXES) do
-          local image = LUI.UIImage.new()
-          image:setImage(white_image, 0)
-          image:SetAnchorsAndPosition(0, 1, 0, 1, box[1], box[2], box[3], box[4])
-          image:SetRGB(box[5], 0)
-          padlock:addElement(image)
-        end
-        card:addElement(padlock)
-        log_line("DRAWN PADLOCK " .. card_info.name .. ": added")
-      end
-    end
-  end
-
-  -- Called when Edit Loadout was built in Cursed: do the current view's work.
-  -- The timer is a widget of our own inside the menu, so it disappears
-  -- together with the menu.
-  local function start_padlock_work(menu)
-    local view = diag.view
-    local function run_step(name, step)
-      local ok, problem = pcall(step)
-      if ok then diag.view_done[view] = true
-      else log_line("PADLOCK ERROR " .. name .. ": " .. tostring(problem)) end
-    end
-
+  -- Switch the padlock icon on for both equipment cards, and keep it on
+  -- while Edit Loadout is open (the game may switch it off again when the
+  -- highlight moves). The timer is a widget of our own inside the menu, so
+  -- it disappears together with the menu.
+  local function show_padlock_icons(menu)
     local timer = nil
     pcall(function()
       timer = LUI.UIElement.new()
       menu:addElement(timer)
     end)
-    if timer == nil then log_line("PADLOCK ERROR could not create a timer"); return end
+    if timer == nil then log_padlock("error: could not create a timer"); return end
 
     -- menus_seen goes up with every menu that opens, so once it changes
     -- this menu is closed or covered and must not be touched any more.
     local my_menu_number = diag.menus_seen
-    local delay_ms = view == VIEW_DRAWN and DRAW_DELAY_MS or RECORD_DELAY_MS
-    run_later(timer, delay_ms, function()
+    local padlock_icons = {}             -- card name -> icon widget, once found
+    local checks = 0
+
+    local function check_padlocks()
       if not diag.enabled or diag.menus_seen ~= my_menu_number then return end
-      if view == VIEW_DRAWN then
-        run_step("drawing", function() draw_padlocks(menu) end)
-        return
+      checks = checks + 1
+      for _, card_info in ipairs(EQUIPMENT_CARDS) do
+        local name = card_info.name
+        if padlock_icons[name] == nil and checks <= 20 then
+          local card = find_widget(menu, card_info.id)
+          padlock_icons[name] = card ~= nil and find_widget(card, PADLOCK_ICON_ID) or nil
+          if padlock_icons[name] == nil and checks == 20 then log_padlock(name .. ": icon not found") end
+        end
+        local icon = padlock_icons[name]
+        if icon ~= nil and safe_call(icon, "IsVisible") ~= true then
+          safe_call(icon, "SetVisible", true)
+          log_padlock(name .. ": switched on at check " .. checks
+            .. ", visible now=" .. tostring(safe_call(icon, "IsVisible")))
+        end
       end
-      if view == VIEW_REPLAY then
-        run_step("replaying", function() replay_animations(menu) end)
-        return
-      end
-      diag.recording = false             -- later animations come from moving the highlight
-      run_step("recording", function()
-        diag.screens[view] = record_screen(menu)
-        if view == VIEW_CURSED then compare_screens(diag.screens[VIEW_OURS], diag.screens[VIEW_CURSED]) end
-      end)
-    end)
-  end
-
-  -- Put a logging wrapper around one function; it always passes through.
-  local function wrap_for_log(owner, key, name, log_call)
-    local original = owner[key]
-    if type(original) ~= "function" then log_line("PADLOCK LOG: " .. name .. " not found"); return nil end
-    local record = { owner = owner, key = key, original = original }
-    record.wrapper = function(...)
-      if diag.enabled and diag.in_edit_loadout then pcall(log_call, ...) end
-      return original(...)
+      run_later(timer, PADLOCK_CHECK_MS, check_padlocks)
     end
-    if not pcall(function() owner[key] = record.wrapper end) then
-      log_line("PADLOCK LOG: " .. name .. " could not be wrapped")
-      return nil
-    end
-    diag.wrapped[#diag.wrapped + 1] = record
-    log_line("PADLOCK LOG: " .. name .. " wrapped")
-    return original
+    check_padlocks()
   end
-
-  -- ACTIONS.AnimateSequence( widget, sequence ): how menus switch looks.
-  -- On the two cards every call is logged, in order, with its caller.
-  local function log_animation(widget, sequence)
-    local card = card_name_of(widget)
-    local widget_id = tostring(safe_get(widget, "id"))
-    local text = "view " .. diag.view .. " widget=" .. widget_id .. " sequence=" .. short_text(sequence)
-    if card ~= nil then
-      if diag.recording then
-        local played = diag.card_animations[diag.view]
-        played[#played + 1] = { card = card, widget_id = widget_id, sequence = sequence }
-      end
-      text = text .. " CARD " .. card .. " from " .. caller_text():sub(1, 400)
-    elseif diag.animation_seen[text] then
-      return
-    end
-    diag.animation_seen[text] = true
-    if diag.animation_lines >= MAX_ANIMATION_LINES then return end
-    diag.animation_lines = diag.animation_lines + 1
-    log_line("ANIMATION " .. text)
-  end
-
-  -- RegisterMaterial( image name ): loads an image. Shows which images only
-  -- normal Cursed asks for.
-  local function log_image(image_name)
-    local text = "view " .. diag.view .. " " .. short_text(image_name)
-    if diag.image_seen[text] or diag.image_lines >= MAX_IMAGE_LINES then return end
-    diag.image_seen[text] = true
-    diag.image_lines = diag.image_lines + 1
-    log_line("IMAGE " .. text .. " from " .. caller_text():sub(1, 160))
-  end
-
-  local function install_padlock_logs()
-    local actions = rawget(_G, "ACTIONS")
-    if type(actions) == "table" then
-      local key = find_key_by_text(actions, "AnimateSequence")
-        or find_key_by_text(actions, tostring(to_hash("AnimateSequence")))
-      if key ~= nil then
-        diag.play_animation = wrap_for_log(actions, key, "AnimateSequence", log_animation)
-      end
-    end
-    wrap_for_log(_G, "RegisterMaterial", "RegisterMaterial", log_image)
-  end
-
-  diag.install_padlock_logs = install_padlock_logs   -- used by update_flips_for_menu, further up
 
   ---------------------------------------------------------------------------
   -- The menu hook: wrap MenuBuilder.buildMenu, which builds every menu.
@@ -1444,7 +1224,9 @@ do
     local number = diag.menus_seen
     log_line("MENU OPEN #" .. number .. " " .. name .. " stack=" .. menu_stack_text())
     -- Only in Cursed: elsewhere the game never says "locked".
-    if PADLOCK_TEST and menu ~= nil and diag.lock_seen_on and is_name(game_name, "ZMLoadoutOverview") then start_padlock_work(menu) end
+    if menu ~= nil and diag.lock_seen_on and is_name(game_name, "ZMLoadoutOverview") then
+      show_padlock_icons(menu)
+    end
     if LOG_WIDGET_TREES and menu ~= nil then
       run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
     end

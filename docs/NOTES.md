@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.13).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.14).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -179,20 +179,21 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 - **The padlock icon:** in 0.10 the only screenshot with padlocks was normal
   Cursed, where all four cards have one. Card widget ids inside Edit Loadout:
   tactical `#x055b8e2d341f05380`, lethal `#x0ad48027e9fe8a6e9`.
-- **Padlock icon: nice to have, last try in 0.13.** 0.11 compared all 49 parts of the
-  tactical and lethal cards in our view and in normal Cursed: same parts,
-  same `GetAlpha()`, and the cards themselves play the same animations. So it
-  is not a hidden part being shown. Not checked: an image swapped with
-  `setImage` (the padlock sits where the small dot pattern is otherwise), or
-  a widget outside the card. Keeping the lock on for lines 862, 9005, 10310,
-  10335 and 10359 was not seen to bring it back either (0.10).
+- **THE PADLOCK ICON** (found with 0.13, 2026-12-13): every card has a padlock
+  part, id `#x01ffecc209dece68f`, directly under the card. It is switched off
+  with `SetVisible(false)`; its alpha is always 1, so comparing `GetAlpha()`
+  alone (0.11) missed it. On tactical and lethal it is the only part of the
+  card that differs between our rule and normal Cursed. Show it with
+  `icon:SetVisible(true)` (0.14, being tested).
 - **The "locked look" animations** (0.11 log): `#x0c89dd680dd6134bc` and
   `#x08b6113fded6a4d91`. Played on a locked card, its details widget
   (`#x070095edf07506af0` weapons, `#x084685972b18fb049` equipment) and
   `#x065366faf6a291813`. Pistol and melee play them only in normal Cursed;
   tactical and lethal play them with our rule too.
 - `soe_white` is a plain white image that ships with Kronos itself
-  (`Assets/Images/soe_white.png`), usable for drawing simple shapes.
+  (`Assets/Images/soe_white.png`), usable for drawing simple shapes. 0.13 drew a small padlock on the cards with
+  it (`LUI.UIImage`, `SetAnchorsAndPosition(1, 0, 0, 1, ...)` = measured from the
+  top-right corner): that works, kept only as a fallback.
 - Widget functions seen working in Kronos/Vega: `GetAlpha()`,
   `SetAlpha(alpha, milliseconds)`, `getFirstChild()`, `getNextSibling()`,
   `getParent()`, `addElement(widget)`; animations are played with

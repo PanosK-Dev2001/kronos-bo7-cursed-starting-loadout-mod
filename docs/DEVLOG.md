@@ -184,6 +184,7 @@ loadout holds, so this is UI-only (Lua).
 | Logging the first N calls depended on click order | Log each different call/result once per window |
 | Summaries never printed | `Wait()` on a shared widget cancels earlier timers: use our own widget |
 | Gamepad dead in the loadout menus (0.4) | Two of the forced checks were the button handlers, so every press was ignored (found in 0.6). Never flip a check without knowing what it is given |
+| 0.11 found "no difference" between two cards that looked different | It compared only `GetAlpha()`. Compare `IsVisible()` and the text as well |
 | 0.8 silently did nothing | A `pcall` hid the failure. Log the error once instead of swallowing it |
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
@@ -192,6 +193,6 @@ Done: pistol and melee open, tactical and lethal locked. Left: show only pistols
 in the primary slot's picker, then turn the diagnostic into a small UI part of
 the mod itself.
 
-Last try running: the padlock icon on the two equipment cards. 0.10 and 0.11 did
-not bring it back (what is ruled out is in `NOTES.md`). 0.13 replays the locked
-animations and, as a fallback, draws a padlock of our own.
+Being tested: the padlock icon on the two equipment cards. 0.13 compared the
+whole screen with normal Cursed and found the real icon, a part that is switched
+off; 0.14 switches it on.
