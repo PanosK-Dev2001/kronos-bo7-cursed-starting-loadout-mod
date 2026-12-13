@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.16).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.17).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -168,6 +168,16 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     `weapon_wonder`, `weapon_battle`, `weapon_melee`.
   - `WEAPON[#x06e2002df32e6fc3c](number, slot)` was asked with slot 1 in one
     picker opening and slot 3 in another; probably primary and melee (not proven).
+  - **PROVEN (0.16, 2026-12-13): answering `true` hides the class.** With every
+    class except `weapon_pistol`, `weapon_melee` and `weapon_melee2` restricted,
+    the primary picker has one tab, PISTOLS. The melee picker is unaffected.
+  - The picker's menu data says which slot it is for: `weaponSlot` 0 = primary,
+    2 = melee.
+  - The **list** starts in the class of the equipped weapon, not in the first
+    tab. With an assault rifle equipped it showed only that rifle.
+    `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
+    weapon, asked just before the list is filled (0.17 answers with the 1911
+    there; being tested).
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

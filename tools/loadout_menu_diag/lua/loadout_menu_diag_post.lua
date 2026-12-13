@@ -130,6 +130,12 @@
 --     PICKER ASKED   a class or weapon the picker asked about, our answer,
 --                    and the game code that asked
 --     PICKER TEXT    a text visible in the picker (tabs, weapon names)
+--        Result: only PISTOLS is left as a class; melee is unaffected. But
+--        with a non-pistol equipped the list shows only that weapon.
+--   0.17 START ON PISTOLS: inside the primary picker, answer "what is
+--        equipped?" with the 1911 when the equipped weapon is not a pistol.
+--     PICKER EQUIPPED      the question, the real weapon, and our answer
+--     PICKER CLASS LOOKUP  the picker still looked up a non-pistol's class
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -155,7 +161,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.16"
+  local VERSION = "0.17"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -271,8 +277,18 @@ do
   local ALLOWED_WEAPON_CLASSES = { weapon_pistol = true, weapon_melee = true, weapon_melee2 = true }
   -- The second part of a weapon name is its kind: sat_PI_alcor, t10_ME_p15_knife.
   local ALLOWED_WEAPON_KINDS = { pi = true, me = true }
-  local PICKER_TEXT_TIMES_MS = { 1500, 5000, 10000 }       -- when to log the texts on screen
-  local MAX_PICKER_LINES = 800                             -- PICKER lines per game start
+  -- Which slot the picker is for (menu data "weaponSlot").
+  local PRIMARY_SLOT = 0                                   -- melee is 2
+  -- START ON PISTOLS (0.17). The picker's list starts in the class of the
+  -- equipped weapon. If that is not a pistol, the list would show only that
+  -- weapon. So inside the primary picker we answer "what is equipped?" with
+  -- a pistol. The saved loadout is not changed. The 1911 is also what Cursed
+  -- gives when the primary is not a pistol.
+  local EQUIPPED_WEAPON_HASH = "xhash: #x05332ce251602c7a1" -- LOADOUT: ( controller, slot ) -> weapon name
+  local STARTING_PISTOL = "sat_pi_alcor"                   -- the 1911
+  local WEAPON_CLASS_HASH = "xhash: #x05bc2faa8af806c59"   -- WEAPON: ( weapon name ) -> class name
+  local PICKER_TEXT_TIMES_MS = { 1500, 5000 } -- when to log the texts on screen
+  local MAX_PICKER_LINES = 2000                            -- PICKER lines per game start
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
@@ -347,7 +363,8 @@ do
     lock_seen_on = false,     -- PADLOCK ICON: the game said "locked" since the last loadout screen was built
     padlock_lines = 0,        -- PADLOCK lines written so far
     picker_open = false,      -- PISTOLS ONLY: true while the weapon picker is open in Cursed
-    picker_wrapped = false,   -- PISTOLS ONLY: the two checks are wrapped (once)
+    picker_wrapped = false,   -- PISTOLS ONLY: the picker functions are wrapped (once)
+    picker_slot = nil,        -- PISTOLS ONLY: slot the picker is for (0 = primary, 2 = melee)
     picker_lines = 0,         -- PICKER lines written so far
     picker_seen = {},         -- PICKER ASKED texts already logged for this opening
   }
@@ -1257,34 +1274,69 @@ do
     return kind == nil or ALLOWED_WEAPON_KINDS[kind] == true
   end
 
-  -- Wrap one Restrictions question. The game's own "restricted" always
-  -- stands; we only turn a "not restricted" into "restricted".
-  local function wrap_restriction(hash, label, is_allowed)
-    local restrictions = rawget(_G, "Restrictions")
-    local key = type(restrictions) == "table" and find_key_by_text(restrictions, hash) or nil
-    local original = key ~= nil and restrictions[key] or nil
-    if type(original) ~= "function" then log_line("PICKER " .. label .. " check not found"); return end
+  -- Wrap one game function that the picker calls. While the picker is open,
+  -- "change" gets the list of results first (and may edit it), then the
+  -- arguments of the call. Everything else passes through untouched.
+  local function wrap_picker_function(module_name, hash, label, change)
+    local module = rawget(_G, module_name)
+    local key = type(module) == "table" and find_key_by_text(module, hash) or nil
+    local original = key ~= nil and module[key] or nil
+    if type(original) ~= "function" then log_line("PICKER " .. label .. " not found"); return end
 
-    local record = { owner = restrictions, key = key, original = original }
-    record.wrapper = function(item_name, ...)
-      local results = pack(original(item_name, ...))
-      if diag.picker_open and type(item_name) == "string" and item_name ~= "" and results[1] == false then
-        local allowed = is_allowed(item_name)
-        if not allowed then results[1] = true end
-        local text = label .. " " .. item_name .. (allowed and " allowed" or " RESTRICTED")
-        if not diag.picker_seen[text] then
-          diag.picker_seen[text] = true
-          pcall(function() log_picker("ASKED " .. text .. " from " .. caller_text():sub(1, 300)) end)
-        end
+    local record = { owner = module, key = key, original = original }
+    record.wrapper = function(...)
+      local results = pack(original(...))
+      if diag.picker_open then
+        local ok, problem = pcall(change, results, ...)
+        if not ok then log_picker("ERROR " .. label .. ": " .. tostring(problem)) end
       end
       return unpack(results, 1, results.count)
     end
-    if pcall(function() restrictions[key] = record.wrapper end) then
+    if pcall(function() module[key] = record.wrapper end) then
       diag.wrapped[#diag.wrapped + 1] = record
-      log_line("PICKER " .. label .. " check wrapped")
+      log_line("PICKER " .. label .. " wrapped")
     else
-      log_line("PICKER " .. label .. " check could not be wrapped")
+      log_line("PICKER " .. label .. " could not be wrapped")
     end
+  end
+
+  -- Log a text once per picker opening.
+  local function log_picker_once(text, with_caller)
+    if diag.picker_seen[text] then return end
+    diag.picker_seen[text] = true
+    log_picker(text .. (with_caller and (" from " .. caller_text():sub(1, 400)) or ""))
+  end
+
+  -- The game's own "restricted" always stands; we only turn a "not
+  -- restricted" into "restricted".
+  local function restrict_class(results, class_name)
+    if results[1] ~= false or type(class_name) ~= "string" or class_name == "" then return end
+    local allowed = is_class_allowed(class_name)
+    if not allowed then results[1] = true end
+    log_picker_once("ASKED class " .. class_name .. (allowed and " allowed" or " RESTRICTED"))
+  end
+
+  local function restrict_weapon(results, weapon_name)
+    if results[1] ~= false or type(weapon_name) ~= "string" then return end
+    if not is_weapon_allowed(weapon_name) then results[1] = true end
+  end
+
+  local function start_on_pistols(results, _, slot)
+    local weapon_name = results[1]
+    if type(weapon_name) ~= "string" then return end
+    local text = "EQUIPPED slot " .. tostring(slot) .. " " .. weapon_name
+    if diag.picker_slot == PRIMARY_SLOT and slot == PRIMARY_SLOT and not is_weapon_allowed(weapon_name) then
+      results[1] = STARTING_PISTOL
+      text = text .. " -> answered " .. STARTING_PISTOL
+    end
+    log_picker_once(text, true)
+  end
+
+  -- Log only: who still looks up the class of a weapon that is not allowed?
+  local function log_class_lookup(results, weapon_name)
+    local class_name = results[1]
+    if type(class_name) ~= "string" or class_name == "" or is_class_allowed(class_name) then return end
+    log_picker_once("CLASS LOOKUP " .. short_text(weapon_name) .. " = " .. class_name, true)
   end
 
   -- Before any menu is built: is it the weapon picker, opened in Cursed?
@@ -1292,10 +1344,13 @@ do
   local function update_picker(game_name, menu_data)
     diag.picker_open = diag.flips_on and diag.lock_seen_on and is_weapon_picker(game_name)
     if not diag.picker_open then return end
+    diag.picker_slot = safe_get(menu_data, "weaponSlot")
     if not diag.picker_wrapped then
       diag.picker_wrapped = true
-      wrap_restriction(CLASS_CHECK_HASH, "class", is_class_allowed)
-      wrap_restriction(WEAPON_CHECK_HASH, "weapon", is_weapon_allowed)
+      wrap_picker_function("Restrictions", CLASS_CHECK_HASH, "class check", restrict_class)
+      wrap_picker_function("Restrictions", WEAPON_CHECK_HASH, "weapon check", restrict_weapon)
+      wrap_picker_function("LOADOUT", EQUIPPED_WEAPON_HASH, "equipped weapon", start_on_pistols)
+      wrap_picker_function("WEAPON", WEAPON_CLASS_HASH, "class lookup", log_class_lookup)
     end
     diag.picker_seen = {}
     log_picker("OPEN data: " .. object_detail_text(menu_data))
