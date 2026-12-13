@@ -345,6 +345,13 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 - **Look (0.2):** the wall has exactly six looks. `"universal"` is blue and changes
   by itself after a purchase; `"base"`, `"green"`, `"blue"`, `"purple"` and
   `"orange"` are all drawn **orange**. There is no green vest outline.
+- **Wanted look (user, 2026-12-13):** green for level 1; if that is impossible,
+  blue for level 1, purple for level 2, orange for level 3.
+- **Ideas being tried (0.4), not proven:** green = the vest model on the wall with
+  the outline the Mystery Box uses (`outline::outlineenableforall( model,
+  "outline_depth_green", "level_script" )`; `outlineenableforplayer` exists too).
+  Blue, purple, orange = the wall may take its `"universal"` colour from the
+  per-player HUD number `ui_armor_current_level` (0 to 4).
 - **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
   (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
   The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.

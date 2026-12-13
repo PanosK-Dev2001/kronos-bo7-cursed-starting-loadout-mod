@@ -12,6 +12,7 @@
 //  Q3. Does "no vest" stay that way, or does the game hand armor out again
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
+//  Q5. Can the wall be green for level 1? If not: blue, then purple, then orange?
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
 // 2 blue, 3 purple.
@@ -24,6 +25,7 @@
 #using scripts\common\utility;
 #using scripts\mp\armor;
 #using scripts\mp\common\utility\game_utility;
+#using scripts\mp\common\utility\outline;
 #using scripts\mp\currency;
 #using scripts\mp\interaction;
 #using scripts\mp\wallbuy;
@@ -46,6 +48,8 @@ function init()
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
     level.awd_seconds_per_title = 3;
+    level.awd_seconds_per_color_idea = 6;
+    level.awd_near_wall_distance = 400;
     level.awd_level_1_title = "Level I Armor Vest";
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
@@ -66,6 +70,7 @@ function init()
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
     level thread awd_use_our_hint_on_all_walls();
+    level thread awd_show_color_ideas();
 }
 
 function private awd_is_cursed_mode()
@@ -149,7 +154,7 @@ function private awd_on_armor_purchased( params )
 
 // Looks, settled by 0.2: the wall has "universal" (blue, and it changes by
 // itself after a purchase) plus "base", "green", "blue", "purple" and "orange",
-// which are ALL drawn orange. There is no green, so the look is left alone.
+// which are ALL drawn orange. There is no green (see Q5).
 //
 // Titles: the game has "Level II Armor Vest" and "Level III Armor Vest" but no
 // "Level I". 0.3 tries two ways to show our own text, marked A and B.
@@ -231,6 +236,130 @@ function private awd_armor_wall_hint( armor_wall, player )
         hint.params = [ "B: " + level.awd_level_1_title ];
     }
     return hint;
+}
+
+// ---------------------------------------------------------------------
+// Q5: a green wall, or blue -> purple -> orange
+// ---------------------------------------------------------------------
+
+// Until the first purchase, show these one after the other at every armor wall:
+//   1     the normal wall
+//   2     a vest model with the green outline the Mystery Box uses for green
+//         weapons. The game hangs the same model there after a purchase.
+//   3..6  the wall while the HUD's vest number is 1, 2, 3 and 4. We think the
+//         wall picks its colour from that number ("ui_armor_current_level"),
+//         which each player has for themselves.
+// Values from method calls are kept in level.awd_... fields: in 0.1, local
+// variables set from a method call inside a loop came out undefined.
+function private awd_show_color_ideas()
+{
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    wait 3;    // after the vest is taken away
+    level.awd_vest_models = [];
+    step = 1;
+    while ( awd_everybody_has_no_vest() )
+    {
+        hud_vest_number = 0;
+        message = "1 of 6: normal wall";
+        if ( step == 2 )
+        {
+            message = "2 of 6: GREEN vest";
+            awd_show_green_vests();
+        }
+        else if ( step > 2 )
+        {
+            hud_vest_number = step - 2;
+            message = step + " of 6: wall for vest number " + hud_vest_number;
+        }
+        awd_set_hud_vest_number( hud_vest_number );
+        awd_tell_players_near_a_wall( "[ARMOR TEST] " + message );
+
+        // Short waits, so that a purchase ends the show at once.
+        for ( half_seconds = 0; half_seconds < level.awd_seconds_per_color_idea * 2 && awd_everybody_has_no_vest(); half_seconds++ )
+        {
+            wait 0.5;
+        }
+        awd_remove_green_vests();
+        step = step % 6 + 1;
+    }
+    awd_set_hud_vest_number( 0 );    // only touches players without a vest
+    awd_log( "COLOR IDEAS ended by a purchase" );
+}
+
+function private awd_show_green_vests()
+{
+    foreach ( armor_wall in awd_find_armor_walls() )
+    {
+        if ( !isdefined( armor_wall.wallbuy_spawn_model ) )
+        {
+            awd_log( "GREEN VEST the wall has no vest model" );
+            continue;
+        }
+        // Same turn as the game uses when it hangs the vest there.
+        level.awd_new_vest = utility::spawn_model( armor_wall.wallbuy_spawn_model, armor_wall.origin, armor_wall.angles + ( 0, 0, 90 ) );
+        if ( !isdefined( level.awd_new_vest ) )
+        {
+            awd_log( "GREEN VEST could not be created" );
+            continue;
+        }
+        level.awd_new_vest notsolid();
+        level.awd_new_vest.awd_outline_id = outline::outlineenableforall( level.awd_new_vest, "outline_depth_green", "level_script" );
+        level.awd_vest_models[ level.awd_vest_models.size ] = level.awd_new_vest;
+    }
+    awd_log( "GREEN VEST shown, count=" + level.awd_vest_models.size );
+}
+
+function private awd_remove_green_vests()
+{
+    foreach ( vest_model in level.awd_vest_models )
+    {
+        if ( isdefined( vest_model ) )
+        {
+            outline::outlinedisable( vest_model.awd_outline_id, vest_model );
+            vest_model delete();
+        }
+    }
+    level.awd_vest_models = [];
+}
+
+function private awd_everybody_has_no_vest()
+{
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) > 0 )
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+function private awd_set_hud_vest_number( vest_number )
+{
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) == 0 )
+        {
+            player setclientomnvar( "ui_armor_current_level", vest_number );
+        }
+    }
+}
+
+function private awd_tell_players_near_a_wall( message )
+{
+    level.awd_walls_to_check = awd_find_armor_walls();
+    foreach ( player in level.players )
+    {
+        foreach ( armor_wall in level.awd_walls_to_check )
+        {
+            if ( isdefined( player ) && distance2d( player.origin, armor_wall.origin ) < level.awd_near_wall_distance )
+            {
+                player iprintlnbold( message );
+                break;
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------
