@@ -2,14 +2,15 @@
 
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
-Behaviour is unchanged since v0.1.
+The scripts behave as in v0.1; v0.2 adds the menu part.
 
 ## Files
 
-| File (`mod/cursed_starting_loadout/scripts/`) | Holds |
+| File (`mod/cursed_starting_loadout/`) | Holds |
 |---|---|
-| `cursed_starting_loadout.gsc` | The mod: settings, constants, remembering the picks, the swap |
-| `cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
+| `scripts/cursed_starting_loadout.gsc` | The mod: settings, constants, remembering the picks, the swap |
+| `scripts/cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
+| `lua/cursed_starting_loadout_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 
 The main file loads the second with
 `#using custom_scripts\cursed_starting_loadout_debug_log;` and calls it as
@@ -101,6 +102,40 @@ only used inside this file.
 | `pad_to_three_digits( number )` | 90 | private. `7` → `"007"` (keys sort in order) |
 | `to_text( value )` | 108 | Any value → text (`undefined`, `[array n]`) |
 | `list_to_text( list )` | 122 | Array → `"a,b,c,"`, skipping `"none"` |
+
+## Functions: `cursed_starting_loadout_menu_post.lua`
+
+Runs in the menus, before the match. Independent of the scripts: it only lets
+the player edit the normal Zombies loadout, which the scripts read later.
+
+| Function | Does |
+|---|---|
+| `log_line`, `get_field`, `call_method`, `run_safely` | Helpers: log, and read or call things without ever throwing into the game |
+| `is_one_of( screen_name, names )` | Screen names arrive as text or as a hash; compares both |
+| `was_called_from( game_file )` | Is this game file among the callers? |
+| `find_widget( start, wanted_id )` | Searches down from a screen or card |
+| `new_timer`, `run_later`, `keep_trying_on_screen` | Timers of our own; stop when the screen is gone |
+| `find_game_function`, `call_game_function`, `wrap_game_function` | Find a game function by its hash, call it, or wrap it (once) |
+| `answer_lock_check( is_locked )` | The lock: lifted, except when the tactical / lethal card's file asks. Also how we know it is Cursed |
+| `show_padlocks( screen )` | Switches on the padlock icon of both cards |
+| `answer_class_check`, `answer_weapon_check` | While the picker is open: restrict everything but pistols and melee. Notes the order of the tabs |
+| `prepare_picker( picker_data )` | Before the picker is built: is something else than a pistol equipped? Its class keeps a tab |
+| `switch_to_pistols( picker, picker_data )` | Gives the pistols tab focus, so the picker switches to it |
+| `before_screen_is_built`, `after_screen_is_built`, `hook_build_menu` | The hook on `MenuBuilder.buildMenu` |
+| `state.stop()` | Undoes everything when the file is loaded again |
+
+Rules to keep:
+
+1. **Wrap, call the original first, pass everything on.** All results, not
+   only the first.
+2. **Only act in Cursed.** The game itself says so: its lock check answers
+   "locked" while the loadout screen is built. Other modes never get there.
+3. **`was_called_from` sees a fixed number of callers.** Adding or removing a
+   call between it and the wrapper (also `return f()`) shifts that number, so
+   retest the tactical / lethal lock after such a change.
+4. **Never read screen texts to decide something.** They differ per language.
+
+Log: `cod25/poi_reg.log`, lines with `[csl]` (`DEBUG_LOG` at the top of the file).
 
 ## Variables
 

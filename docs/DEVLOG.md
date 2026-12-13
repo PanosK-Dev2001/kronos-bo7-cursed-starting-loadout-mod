@@ -191,14 +191,17 @@ loadout holds, so this is UI-only (Lua).
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
 ### Next
-Done: pistol and melee open; tactical and lethal locked, with the game's own
-padlock on both screens. Only pistols in the primary slot's picker works (0.16), by answering
-the game's own "is this restricted?" checks. With a non-pistol equipped, its
-class stays as a second tab and clicking PISTOLS works (0.20). The
-picker then switches to PISTOLS by itself after a second or two (0.21). Next:
-write a small, clean UI part for the mod (about 250 lines) from the proven parts
-only, inside the same mod (one Kronos mod can hold both GSC and Lua, see
-`NOTES.md`), retest, and retire the diagnostic.
+The menu part of the mod is written (2026-12-13,
+`lua/cursed_starting_loadout_menu_post.lua`, 383 lines with comments) from the
+proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
+check and a run against a small fake game. **Not tested in-game yet.** Changes
+compared with diagnostic 0.21:
+- sends only the `gain_focus` event that worked, 0.6 s after the picker opens;
+- finds the pistols tab by the order in which the game asks about the tabs, so
+  it needs no English text and also works when PISTOLS is not the second tab.
+
+After the in-game test: push when the user says so. The diagnostic stays in
+`tools/` for later questions; never enable it together with the mod.
 
 How the padlock was found: 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched

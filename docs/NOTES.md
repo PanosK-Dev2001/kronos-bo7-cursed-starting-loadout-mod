@@ -113,6 +113,10 @@ UI Lua. In-game names are only listed where confirmed.
   `acts.exe gscc <file>.gsc -o <out> -g bo7 -p bo7 --name "custom_scripts/<file>.gsc"`.
   Syntax errors come back with file, line and column and a non-zero exit code.
   It does not check links between files; only the game does that.
+- **Offline check for Lua files:** the game's menus run LuaJIT. OBS Studio
+  ships the same engine (`C:\Program Files\obs-studio\bin\64bit\lua51.dll`);
+  calling `luaL_loadfile` on it from PowerShell reports syntax errors with the
+  line. With a few fake game tables the file can even be run.
 - `cod25/kronos/crash/crash.txt` logs a "handled fault outside any module" in
   almost every session, since before this mod existed; the match carries on.
   With Kronos's Carry Forward option on (`settings.json` `game.carryForward`)
@@ -202,7 +206,7 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
   our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts
-  from ..."). Not tried with our own mod yet.
+  from ..."). Our own mod is built this way since v0.2 (in-game test pending).
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:
