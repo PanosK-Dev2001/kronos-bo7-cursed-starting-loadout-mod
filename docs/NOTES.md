@@ -135,7 +135,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.21).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.22).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -219,7 +219,7 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   - **PROVEN (0.22, 2026-12-13, light machine gun equipped): no second tab is
     needed.** With PISTOLS as the only tab, one `gain_focus` on it (id
     `#x0cb1a77bc71036960_1`, 0.7 s after the picker opens) lists all pistols.
-    The mod now does this. Also seen: a tab's `SetAlpha(0, 0)` lasts, but the
+    The mod now does this, confirmed in-game (2026-12-13). Also seen: a tab's `SetAlpha(0, 0)` lasts, but the
     same tab then stays invisible as BUILDS.
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of

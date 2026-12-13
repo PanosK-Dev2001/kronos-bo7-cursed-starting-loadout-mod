@@ -198,10 +198,10 @@ proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
 check and a run against a small fake game. Diagnostic 0.22 then
 showed that PISTOLS can be the only tab: one `gain_focus` on it, 0.6 s after
 the picker opens, lists the pistols. The mod does that now, so there is no
-leftover tab to hide. Still to test in-game: this version, and spawning in a
-match with both parts in one mod.
+leftover tab to hide. Confirmed in-game the same day. Still to test: spawning
+in a match with both parts in one mod (no match log from v0.2 yet).
 
-After the in-game test: push when the user says so. The diagnostic stays in
+The diagnostic stays in
 `tools/` for later questions; never enable it together with the mod.
 
 How the padlock was found: 0.13 compared the
