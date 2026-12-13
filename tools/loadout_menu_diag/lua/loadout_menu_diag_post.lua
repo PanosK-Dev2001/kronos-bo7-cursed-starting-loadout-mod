@@ -152,6 +152,12 @@
 --        itself, keep the equipped weapon's class as a second tab (with one
 --        tab there is nothing to switch from), then switch to PISTOLS.
 --     PICKER EQUIPPED        the equipped weapon and the class kept as a tab
+--        Result: the second tab works: clicking PISTOLS lists the pistols.
+--        The automatic switch found no row of tabs (not a TabManager).
+--   0.21 Find the PISTOLS tab by its text and press it with the events a
+--        click sends, one kind at a time.
+--     PICKER TAB PATH        the parts of the tab and what it sits in
+--     PICKER TAB EVENT       an event the tab received (ours, or a real click)
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -177,7 +183,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.20"
+  local VERSION = "0.21"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -305,7 +311,7 @@ do
   local WEAPON_CLASS_HASH = "xhash: #x05bc2faa8af806c59"   -- WEAPON: ( weapon name ) -> class name
   local PISTOLS_TAB_TEXT = "PISTOLS"                       -- English game text; fine for a diagnostic
   local LISTED_PISTOL_TEXT = "1911"                        -- visible once the pistols are listed
-  local TAB_TRY_MS = 500                                   -- pause before each try, and before checking it
+  local TAB_TRY_MS = 300                                   -- pause before each try, and before checking it
   local PICKER_TEXT_TIMES_MS = { 1500, 5000 } -- when to log the texts on screen
   local MAX_PICKER_LINES = 2000                            -- PICKER lines per game start
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
@@ -1394,56 +1400,86 @@ do
     return search(start, 0)
   end
 
-  -- Every row of tabs on the screen: the widgets that can focus a tab.
-  local function find_tab_rows(menu)
-    local rows = {}
+  -- The PISTOLS tab on the screen: a list of its parts, from the outermost
+  -- one that shows only "PISTOLS" down to the text itself. Empty when the
+  -- tab is not on the screen (yet).
+  local function find_pistols_tab(menu)
+    local path = {}                      -- parts from the menu down to the text
     local visited = 0
     local function search(widget, depth)
       visited = visited + 1
-      if visited > 4000 or depth > 24 then return end
-      if type(safe_get(widget, "FocusTab")) == "function" then rows[#rows + 1] = widget end
+      if visited > 4000 or depth > 24 then return false end
+      if safe_call(widget, "IsVisible") == false or safe_call(widget, "GetAlpha") == 0 then return false end
+      path[#path + 1] = widget
+      if shown_text(widget) == PISTOLS_TAB_TEXT then return true end
       local child = safe_call(widget, "getFirstChild")
       while child ~= nil do
-        search(child, depth + 1)
+        if search(child, depth + 1) then return true end
         child = safe_call(child, "getNextSibling")
       end
+      path[#path] = nil
+      return false
     end
-    search(menu, 0)
-    return rows
+    if not search(menu, 0) then return {} end
+
+    local function shows_other_text(widget)
+      local text = shown_text(widget)
+      if text ~= nil and text:find("%S") and text ~= PISTOLS_TAB_TEXT then return true end
+      local child = safe_call(widget, "getFirstChild")
+      while child ~= nil do
+        if shows_other_text(child) then return true end
+        child = safe_call(child, "getNextSibling")
+      end
+      return false
+    end
+    local first = #path
+    while first > 1 and not shows_other_text(path[first - 1]) do first = first - 1 end
+    local parts = {}
+    for i = first, #path do parts[#parts + 1] = path[i] end
+    -- For the log: what the tab sits in.
+    for i = math.max(1, first - 4), #path do
+      log_picker("TAB PATH " .. i .. (i >= first and " (tab) " or " (above) ") .. object_detail_text(path[i]))
+    end
+    return parts
   end
 
-  local function tab_count(row)
-    return tonumber(safe_call(row, "GetTabsCount")) or tonumber(safe_call(row, "GetNumTabs")) or 0
+  -- Log, once each, the events a part of the tab receives, so a real click
+  -- by the player shows us what a click is made of. Every event is passed on.
+  local function watch_events(part, part_number)
+    local original = safe_get(part, "processEvent")
+    if type(original) ~= "function" then log_picker("TAB part " .. part_number .. " takes no events"); return end
+    local seen = {}
+    pcall(function()
+      part.processEvent = function(widget, event, ...)
+        local name = tostring(safe_get(event, "name"))
+        if diag.enabled and not seen[name] then
+          seen[name] = true
+          log_picker("TAB EVENT part " .. part_number .. " " .. object_detail_text(event))
+        end
+        return original(widget, event, ...)
+      end
+    end)
   end
 
-  local function log_tab_row(row_number, row)
-    log_picker("TAB ROW " .. row_number .. " id=" .. tostring(safe_get(row, "id"))
-      .. " count=" .. tostring(safe_call(row, "GetTabsCount")) .. "/" .. tostring(safe_call(row, "GetNumTabs"))
-      .. " current=" .. tostring(safe_call(row, "GetCurrentTabIndex"))
-      .. " shows " .. PISTOLS_TAB_TEXT .. "=" .. tostring(has_visible_text(row, PISTOLS_TAB_TEXT)))
-    for index = 0, math.min(tab_count(row), 15) do
-      local tab = safe_call(row, "GetTabAtIndex", index)
-      if tab ~= nil then
-        log_picker("TAB " .. row_number .. "." .. index .. " is " .. PISTOLS_TAB_TEXT .. "="
-          .. tostring(has_visible_text(tab, PISTOLS_TAB_TEXT)) .. " " .. object_detail_text(tab))
+  -- Everything we try, in order: each kind of press on each part of the tab,
+  -- and last the controller's right shoulder button (next tab).
+  local function list_tab_tries(menu, parts)
+    local focus_type = safe_get(rawget(_G, "FocusType"), "Gamepad")
+    local presses = {
+      { { name = "button_action", controller = 0 } },
+      { { name = "gain_focus", controller = 0, focusType = focus_type } },
+      { { name = "leftmousedown", controller = 0 }, { name = "leftmouseup", controller = 0 } },
+    }
+    local tries = {}
+    for _, events in ipairs(presses) do
+      for part_number, part in ipairs(parts) do
+        tries[#tries + 1] = { label = events[1].name .. " on part " .. part_number, widget = part, events = events }
       end
     end
-  end
-
-  -- Which tabs to try: only the one that reads PISTOLS, or if none can be
-  -- recognised, every one that is not selected now.
-  local function tabs_to_try(row)
-    local indexes = {}
-    local current = safe_call(row, "GetCurrentTabIndex")
-    for index = 0, tab_count(row) do
-      local tab = safe_call(row, "GetTabAtIndex", index)
-      if tab ~= nil and has_visible_text(tab, PISTOLS_TAB_TEXT) then
-        return { index }
-      elseif index ~= current then
-        indexes[#indexes + 1] = index
-      end
-    end
-    return indexes
+    tries[#tries + 1] = { label = "right shoulder button", widget = menu, events = {
+      { name = "gamepad_button", button = "shoulderr", down = true, controller = 0 },
+    } }
+    return tries
   end
 
   -- Switch to the PISTOLS tab; stop as soon as the pistols are listed.
@@ -1452,31 +1488,39 @@ do
     local timer = new_menu_timer(menu)
     if timer == nil then log_picker("TAB error: could not create a timer"); return end
     local my_menu_number = diag.menus_seen
-    local pistols_row, indexes = nil, nil
-    local tries = 0
+    local tries = nil
+    local tries_done, searches = 0, 0
 
     local function next_try()
       if not diag.enabled or diag.menus_seen ~= my_menu_number then return end
       if has_visible_text(menu, LISTED_PISTOL_TEXT) then
-        log_picker("TAB RESULT pistols are listed after " .. tries .. " tries")
+        log_picker("TAB RESULT pistols are listed after " .. tries_done .. " tries, last: "
+          .. (tries_done == 0 and "nothing" or tries[tries_done].label))
         return
       end
-      if pistols_row == nil then
-        for row_number, row in ipairs(find_tab_rows(menu)) do
-          log_tab_row(row_number, row)
-          if pistols_row == nil and has_visible_text(row, PISTOLS_TAB_TEXT) then pistols_row = row end
+      if tries == nil then
+        local parts = find_pistols_tab(menu)
+        if #parts == 0 then
+          searches = searches + 1
+          if searches >= 15 then log_picker("TAB RESULT no tab reads " .. PISTOLS_TAB_TEXT); return end
+          run_later(timer, TAB_TRY_MS, next_try)
+          return
         end
-        if pistols_row == nil then log_picker("TAB RESULT no row shows " .. PISTOLS_TAB_TEXT); return end
-        indexes = tabs_to_try(pistols_row)
+        for part_number, part in ipairs(parts) do watch_events(part, part_number) end
+        tries = list_tab_tries(menu, parts)
       end
-      tries = tries + 1
-      local index = indexes[tries]
-      if index == nil then log_picker("TAB RESULT no tab listed the pistols"); return end
-
-      local focus_type = safe_get(rawget(_G, "FocusType"), "Gamepad")
-      local ok, answer = pcall(function() return pistols_row:FocusTab(0, index, focus_type) end)
-      log_picker("TAB TRY FocusTab " .. index .. (ok and " ran, answer " or " FAILED: ") .. tostring(answer)
-        .. ", current is now " .. tostring(safe_call(pistols_row, "GetCurrentTabIndex")))
+      tries_done = tries_done + 1
+      local try = tries[tries_done]
+      if try == nil then
+        tries_done = #tries
+        log_picker("TAB RESULT no try listed the pistols (" .. #tries .. " tries); now click PISTOLS yourself")
+        return
+      end
+      for _, event in ipairs(try.events) do
+        local ok, problem = pcall(function() try.widget:processEvent(event) end)
+        if not ok then log_picker("TAB TRY " .. try.label .. " FAILED: " .. tostring(problem)) end
+      end
+      log_picker("TAB TRY " .. tries_done .. " " .. try.label)
       run_later(timer, TAB_TRY_MS, next_try)
     end
     run_later(timer, TAB_TRY_MS, next_try)

@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.20).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.21).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -181,12 +181,16 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     changed the label next to the weapon to "PISTOL"), and
     `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
     weapon (0.17).
-  - The picker's row of tabs is not made with `SetTabs` (0.19 saw no call).
-    With only PISTOLS left there is nothing to switch from: the tab already
-    counts as selected and cannot be clicked. 0.20 keeps the equipped weapon's
-    class as a second tab, finds the row on screen (a widget with `FocusTab`)
-    and switches to PISTOLS with
-    `row:FocusTab(controller, index, FocusType.Gamepad)`; being tested.
+  - With only PISTOLS left there is nothing to switch from: the tab already
+    counts as selected and cannot be clicked.
+  - **PROVEN (0.20, 2026-12-13): keep the equipped weapon's class as a second
+    tab.** The picker then opens on that class (only the equipped weapon is in
+    it), and clicking PISTOLS lists all pistols. Equipping one works, and the
+    next time only the PISTOLS tab is there.
+  - The class tabs are not a `TabManager`: no `SetTabs` call (0.19) and no
+    part on the screen with `FocusTab` (0.20). 0.21 tries to press the PISTOLS
+    tab by sending it the events of a click (`widget:processEvent({ name =
+    "button_action", controller = 0 })` and others); being tested.
   - Texts read with `widget:getText()` carry invisible marker characters (codes
     30 and 31). Remove them (`text:gsub("%c", "")`) before comparing.
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
