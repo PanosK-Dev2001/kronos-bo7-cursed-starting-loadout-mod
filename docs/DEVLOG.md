@@ -185,6 +185,8 @@ loadout holds, so this is UI-only (Lua).
 | Summaries never printed | `Wait()` on a shared widget cancels earlier timers: use our own widget |
 | Gamepad dead in the loadout menus (0.4) | Two of the forced checks were the button handlers, so every press was ignored (found in 0.6). Never flip a check without knowing what it is given |
 | 0.11 found "no difference" between two cards that looked different | It compared only `GetAlpha()`. Compare `IsVisible()` and the text as well |
+| The picker's list ignored two "answer pistol instead" tries (0.17, 0.18) | Stop guessing which question it listens to; do what a click does (0.20, 0.21) |
+| Looking for the text "PISTOLS" on screen never matched | Game texts carry invisible marker characters; strip them with `gsub("%c", "")` |
 | 0.8 silently did nothing | A `pcall` hid the failure. Log the error once instead of swallowing it |
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
@@ -192,10 +194,11 @@ loadout holds, so this is UI-only (Lua).
 Done: pistol and melee open; tactical and lethal locked, with the game's own
 padlock on both screens. Only pistols in the primary slot's picker works (0.16), by answering
 the game's own "is this restricted?" checks. With a non-pistol equipped, its
-class stays as a second tab and clicking PISTOLS works (0.20). Being tested
-(0.21): switch to PISTOLS automatically. After that:
+class stays as a second tab and clicking PISTOLS works (0.20). The
+picker then switches to PISTOLS by itself after a second or two (0.21). Next:
 write a small, clean UI part for the mod (about 250 lines) from the proven parts
-only, and first check that one Kronos mod can hold both GSC and Lua.
+only, inside the same mod (one Kronos mod can hold both GSC and Lua, see
+`NOTES.md`), retest, and retire the diagnostic.
 
 How the padlock was found: 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched

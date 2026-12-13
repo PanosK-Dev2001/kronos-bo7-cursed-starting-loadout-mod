@@ -188,11 +188,21 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     it), and clicking PISTOLS lists all pistols. Equipping one works, and the
     next time only the PISTOLS tab is there.
   - The class tabs are not a `TabManager`: no `SetTabs` call (0.19) and no
-    part on the screen with `FocusTab` (0.20). 0.21 tries to press the PISTOLS
-    tab by sending it the events of a click (`widget:processEvent({ name =
-    "button_action", controller = 0 })` and others); being tested.
+    part on the screen with `FocusTab` (0.20).
+  - **PROVEN (0.21, 2026-12-13): switch to PISTOLS automatically** by giving
+    the tab focus: `tab:processEvent({ name = "gain_focus", controller = 0,
+    focusType = FocusType.Gamepad })`. `button_action` did nothing. The tab is
+    the widget with id `#x0cb1a77bc71036960_<number>` (2 = second tab; also in
+    its data as `index`), three levels below the menu: menu >
+    `#x0d92753ef0779b5cd` > `#x0dc60d4695ff7ed49` > tab. 0.21 finds it by the
+    English text "PISTOLS"; the mod itself should use the id or index, so it
+    works in every language.
   - Texts read with `widget:getText()` carry invisible marker characters (codes
     30 and 31). Remove them (`text:gsub("%c", "")`) before comparing.
+- **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
+  `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
+  our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts
+  from ..."). Not tried with our own mod yet.
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

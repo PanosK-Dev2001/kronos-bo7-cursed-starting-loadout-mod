@@ -158,6 +158,7 @@
 --        click sends, one kind at a time.
 --     PICKER TAB PATH        the parts of the tab and what it sits in
 --     PICKER TAB EVENT       an event the tab received (ours, or a real click)
+--        Result: works. "gain_focus" on the tab switched to the pistols.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
