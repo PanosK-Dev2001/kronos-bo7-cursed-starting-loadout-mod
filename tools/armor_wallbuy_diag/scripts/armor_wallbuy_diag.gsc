@@ -44,6 +44,9 @@ function init()
     level.awd_test_essence = 20000;         // enough for all three vests (2500 + 4000 + 10000)
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_per_wall_look = 5;
+    level.awd_seconds_per_title = 3;
+    level.awd_older_wall_distance = 70;
+    level.awd_possible_looks = [ "universal", "base", "green", "blue", "purple", "orange", "white", "gold", "red", "uncommon", "rare", "epic", "legendary", "ultra" ];
     level.awd_near_wall_distance = 400;
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
@@ -51,6 +54,7 @@ function init()
 
     level.awd_log_lines = [];
     level.awd_log_has_unsaved_lines = 0;
+    level.awd_saved_line_count = 0;
     level.awd_gametype = game_utility::getgametype();
     awd_log( "INIT gametype=" + awd_to_text( level.awd_gametype ) + " cursed_mode=" + awd_is_cursed_mode() );
     level thread awd_save_log_every_second();
@@ -144,48 +148,100 @@ function private awd_on_armor_purchased( params )
 // Q2: the look of the wall
 // ---------------------------------------------------------------------
 
-// The wall object has a part called "wallbuy" whose state is its look. The
-// game uses "universal" for the armor wall and "green" for green weapon walls.
-// While somebody owns no vest, switch between the two so we can compare.
+// The wall object has a part called "wallbuy" whose state is its look. 0.1
+// showed: "universal" is blue, and "green" is drawn ORANGE. So while somebody
+// owns no vest, show every look the object has, one after the other.
+//
+// Values from method calls are kept in level.awd_... fields: in 0.1, local
+// variables set from a method call inside a loop came out undefined.
 function private awd_try_wall_looks()
 {
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
-    show_green = 0;
-    walls_found_before = -1;
+    level.awd_look_number = 0;
+    level.awd_walls_found_before = -1;
     for ( ;; )
     {
-        armor_walls = awd_find_armor_walls();
-        if ( armor_walls.size != walls_found_before )
+        level.awd_armor_walls = awd_find_armor_walls();
+        if ( level.awd_armor_walls.size != level.awd_walls_found_before )
         {
-            walls_found_before = armor_walls.size;
-            awd_log( "WALLS armor walls found=" + armor_walls.size );
+            level.awd_walls_found_before = level.awd_armor_walls.size;
+            awd_log( "WALLS armor walls found=" + level.awd_armor_walls.size );
+        }
+        if ( level.awd_armor_walls.size > 0 && !isdefined( level.awd_looks_to_try ) )
+        {
+            level.awd_looks_to_try = awd_looks_of( level.awd_armor_walls[ 0 ], "armor wall" );
+            awd_spawn_older_walls_next_to( level.awd_armor_walls );
         }
 
-        wanted_look = "universal";
-        if ( awd_somebody_has_no_vest() )
+        level.awd_wanted_look = "universal";
+        level.awd_look_message = "[ARMOR TEST] normal look: universal";
+        if ( isdefined( level.awd_looks_to_try ) && level.awd_looks_to_try.size > 0 && awd_somebody_has_no_vest() )
         {
-            if ( show_green )
-            {
-                wanted_look = "green";
-            }
-            show_green = !show_green;
+            level.awd_wanted_look = level.awd_looks_to_try[ level.awd_look_number ];
+            level.awd_look_message = "[ARMOR TEST] look " + ( level.awd_look_number + 1 ) + " of " + level.awd_looks_to_try.size + ": " + level.awd_wanted_look;
+            level.awd_look_number = ( level.awd_look_number + 1 ) % level.awd_looks_to_try.size;
         }
 
-        foreach ( armor_wall in armor_walls )
+        foreach ( armor_wall in level.awd_armor_walls )
         {
             awd_use_our_hint( armor_wall );
-            look_before = armor_wall getscriptablepartstate( "wallbuy" );
-            if ( look_before === wanted_look )
+            if ( isdefined( armor_wall.awd_look ) && armor_wall.awd_look == level.awd_wanted_look )
             {
                 continue;
             }
-            armor_wall setscriptablepartstate( "wallbuy", wanted_look );
-            awd_log( "WALL LOOK " + awd_to_text( look_before ) + " -> asked " + wanted_look + ", now " + awd_to_text( armor_wall getscriptablepartstate( "wallbuy" ) ) );
-            awd_tell_players_near( armor_wall, "[ARMOR TEST] wall look: " + wanted_look );
+            armor_wall.awd_look = level.awd_wanted_look;
+            armor_wall setscriptablepartstate( "wallbuy", level.awd_wanted_look );
+            awd_tell_players_near( armor_wall, level.awd_look_message );
         }
         wait level.awd_seconds_per_wall_look;
     }
+}
+
+// Which of the looks we can think of does this object really have?
+function private awd_looks_of( wall_object, label )
+{
+    existing_looks = [];
+    existing_text = "";
+    missing_text = "";
+    foreach ( look in level.awd_possible_looks )
+    {
+        if ( wall_object getscriptableparthasstate( "wallbuy", look ) )
+        {
+            existing_looks[ existing_looks.size ] = look;
+            existing_text = existing_text + look + ",";
+        }
+        else
+        {
+            missing_text = missing_text + look + ",";
+        }
+    }
+    awd_log( "LOOKS of " + label + ": has=" + existing_text + " missing=" + missing_text );
+    return existing_looks;
+}
+
+// The one-level-per-wall objects the game used before (only their looks: you
+// can't buy from these copies). Maybe their "green" is really green.
+function private awd_spawn_older_walls_next_to( armor_walls )
+{
+    foreach ( armor_wall in armor_walls )
+    {
+        awd_spawn_one_older_wall( armor_wall, "wallbuy_zm_t10_armor_rare", 1 );
+        awd_spawn_one_older_wall( armor_wall, "wallbuy_zm_t10_armor_epic", -1 );
+    }
+}
+
+// side: 1 = to the right of the wall buy, -1 = to the left.
+function private awd_spawn_one_older_wall( armor_wall, object_name, side )
+{
+    level.awd_new_object = spawnscriptable( object_name, armor_wall.origin + anglestoright( armor_wall.angles ) * ( side * level.awd_older_wall_distance ), armor_wall.angles );
+    if ( !isdefined( level.awd_new_object ) || !( level.awd_new_object getscriptablehaspart( "wallbuy" ) ) )
+    {
+        awd_log( "OLDER WALL " + object_name + " could not be shown" );
+        return;
+    }
+    level.awd_new_object_looks = awd_looks_of( level.awd_new_object, object_name );
+    level.awd_new_object setscriptablepartstate( "wallbuy", "green" );
 }
 
 // level.interacts: the game's list of everything you can interact with.
@@ -229,7 +285,7 @@ function private awd_tell_players_near( armor_wall, message )
 }
 
 // The game's own text for a level 1 vest has the level 2 title. Wrap the
-// wall's text function so that level 1 gets its own title.
+// wall's text function to try out matching titles.
 function private awd_use_our_hint( armor_wall )
 {
     if ( istrue( armor_wall.awd_hint_is_ours ) )
@@ -252,9 +308,35 @@ function private awd_use_our_hint( armor_wall )
 function private awd_armor_wall_hint( armor_wall, player )
 {
     hint = [[ level.awd_previous_hint ]]( armor_wall, player );
-    if ( isdefined( hint ) && isdefined( hint.title ) && isplayer( player ) && ( player.platecarrierlevel ?? 1 ) == 0 )
+    if ( !isdefined( hint ) || !isdefined( hint.title ) || !isplayer( player ) || !isdefined( player.platecarrierlevel ) )
     {
-        hint.title = &"shared_hintstrings/armor_vest_lv1_pickup";
+        return hint;
+    }
+    // Switch between the two families of titles every few seconds:
+    // "LEVEL II ARMOR VEST" (the game's) and "ARMOR VEST: LV1." (the pickup's).
+    show_pickup_title = int( gettime() / ( level.awd_seconds_per_title * 1000 ) ) % 2 == 1;
+    switch ( player.platecarrierlevel )
+    {
+        case 0:
+            // ..._level_i is a guess; if it does not exist the game shows its raw name.
+            hint.title = &"shared_hintstrings/wallbuy_armor_hint_level_i";
+            if ( show_pickup_title )
+            {
+                hint.title = &"shared_hintstrings/armor_vest_lv1_pickup";
+            }
+            break;
+        case 1:
+            if ( show_pickup_title )
+            {
+                hint.title = &"shared_hintstrings/armor_vest_lv2_pickup";
+            }
+            break;
+        case 2:
+            if ( show_pickup_title )
+            {
+                hint.title = &"shared_hintstrings/armor_vest_lv3_pickup";
+            }
+            break;
     }
     return hint;
 }
@@ -328,14 +410,14 @@ function private awd_log_armor_changes()
 {
     self endon( #"disconnect" );
     level endon( #"game_ended" );
-    description_before = "";
+    self.awd_armor_text_before = "";
     for ( ;; )
     {
-        description = self awd_describe_armor();
-        if ( description != description_before )
+        self.awd_armor_text = self awd_describe_armor();
+        if ( self.awd_armor_text != self.awd_armor_text_before )
         {
-            description_before = description;
-            awd_log( "ARMOR " + description );
+            self.awd_armor_text_before = self.awd_armor_text;
+            awd_log( "ARMOR " + self.awd_armor_text );
         }
         wait 0.25;
     }
@@ -382,10 +464,11 @@ function private awd_save_log_every_second()
         }
         level.awd_log_has_unsaved_lines = 0;
         nengine_store_set( level.awd_report_store, "count", level.awd_log_lines.size );
-        for ( line_number = 0; line_number < level.awd_log_lines.size; line_number++ )
+        for ( line_number = level.awd_saved_line_count; line_number < level.awd_log_lines.size; line_number++ )
         {
             nengine_store_set( level.awd_report_store, "l" + awd_pad_to_three_digits( line_number ), level.awd_log_lines[ line_number ] );
         }
+        level.awd_saved_line_count = level.awd_log_lines.size;
         nengine_store_save( level.awd_report_store, "report_" + level.awd_gametype );
     }
 }

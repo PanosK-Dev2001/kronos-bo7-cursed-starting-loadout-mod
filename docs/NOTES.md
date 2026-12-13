@@ -310,8 +310,8 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 
 ## Armor and the armor wall buy (for the v0.3 idea)
 
-**Read in decompiled scripts, not yet tested in-game** (test tool:
-`tools/armor_wallbuy_diag`). The stock scripts are not on this PC, but public
+Read in decompiled scripts and tried in-game with `tools/armor_wallbuy_diag`
+(results of 0.1, 2026-12-13, Cursed on one map, at the end of this section). The stock scripts are not on this PC, but public
 decompiled copies exist on GitHub: `ate47/bo7-source` and
 `ProjectHiNAtyu/CoDs_GSC_Wiki_Library_IW8Plus` (path `07_SAT/`). Read them for
 facts only, never copy code. The files here are `mp/wallbuy.gsc`,
@@ -335,6 +335,15 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   does, so it is not the way to start without a vest.
 - **Cursed Reimagined** already starts without armor and sells level 1 for 2500,
   then 4000, 10000 and golden for 25000. Ours must step aside when it is on.
+- **In-game (0.1):** the player spawns with level 1, 50 of 50 points and 3 plates;
+  later the mode's own points are 125 / 300 / 669. Taken away before round 1, the
+  vest stays away. After adding a price entry for level 1, the wall offers it and
+  the purchase works (seen by the user; the log stopped before it). A plate can't
+  be used without a vest. One map can have several armor walls (3 here).
+- **Look:** `"universal"` is blue, and `"green"` is drawn **orange**. 0.2 asks the
+  object which looks it has and shows them all.
+- **Title:** the game's titles are "LEVEL II ARMOR VEST"; the only level 1 title
+  known so far is the pickup's "ARMOR VEST: LV1.". 0.2 tries both families.
 
 ## Test results (v0.1)
 

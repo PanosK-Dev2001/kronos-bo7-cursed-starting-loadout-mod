@@ -210,3 +210,16 @@ How the padlock was found: 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched
 off; 0.14 switches it on, which works in Edit Loadout. 0.15 does the same on the
 Confirm Loadout (Ready Up) screen.
+
+## 2026-12-13: start without armor, buy level 1 first (branch `diag/armor-wallbuy`)
+
+### The goal
+v0.3 idea: spawn without a vest; the armor wall buy sells green, then blue, then
+purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
+
+### Pitfalls and their fixes
+| Pitfall | Fix |
+|---|---|
+| Diagnostic 0.1 logged "undefined" for `x = self some_function()` inside a loop, though the same call worked elsewhere | Cause not found (the compiled code looks right). Keep such values in `level.` / `self.` fields, as Vega does |
+| The 0.1 log stopped after 60 s, at 283 lines, before the purchases | Not proven: likely too much saving, it rewrote every line each second. 0.2 saves new lines only, and logs far fewer |
+| "Deployed but switched off" was wrong | A mod the launcher has not listed in `mods.json` yet is loaded: new mods are on by default |
