@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.9).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -157,8 +157,26 @@ Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
   gamepad keeps working with only this change.
 - With that check unlocked, the weapon picker offers **every** weapon class,
   not just pistols.
-- The same check also unlocks **tactical and lethal** (seen in 0.5). Equipment
-  picked there is still replaced in the match, but the slots should look locked.
+- **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
+  in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
+  whole mode and is never told which slot it is for, so look at who asks:
+  1. Wrap `CONDITIONS[#x0fa74a555af5ae806]` while the Ready Up / Edit Loadout
+     menus are open.
+  2. On each call read the call chain with `debug.traceback("", 1)`.
+  3. If the chain contains the **equipment card file `#x43864af90e0c92084`**,
+     return the game's own answer (`true`, locked). Otherwise return `false`.
+
+  Result: the tactical and lethal cards are greyed out and can't be opened;
+  pistol and melee stay open. Only one chain needs to keep the lock:
+  `#x4541b1f72c4f3396a:11637` (`PreExecute`: may this card's button run) ←
+  `#x459cd0757d7411bd9:670` ← `:731` (`SetCommand`) ←
+  `#x43864af90e0c92084:1108` (equipment card). The weapon card asks the same
+  line from `#x466a622ece6906938:1705`, which is how the two are told apart.
+  Missing with this alone: the small padlock icon on the two cards.
+- Keeping the lock for lines 10310 and 10335 instead (0.8b) changed nothing
+  on screen and did not stop the equipment picker from opening.
+- Unlocking for everyone (0.5) also opens tactical and lethal. Equipment
+  picked there is still replaced in the match.
 - **`CONDITIONS[#x0eed23599bb8b5035]` and `[#x0a39864d748316ee1]` are button
   handlers, not slot checks** (0.6 slot probe). They get `(widget, input)`,
   where input is a button-press table: `key="DPAD_DOWN"`, `"BUTTON_B"`,
@@ -190,13 +208,6 @@ Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
 - **Finding who called a game function:** `debug.traceback("", 1)` works and
   gives `#file:line` per game frame. `debug.getinfo(level)` found nothing in
   our test; Kronos only calls `getinfo` with a function.
-- 0.8b kept the lock on for lines 10310 and 10335 (it answered "locked" 23
-  times) and nothing changed on screen: those lines do not draw the padlocks
-  and do not stop the tactical/lethal picker from opening.
-- Line 11637 (`PreExecute`, may this card's button run) is asked from two
-  card files: `#x466a622ece6906938` (the weapon card, it also asks the
-  Gunsmith check) and `#x43864af90e0c92084` (probably the equipment card,
-  not proven yet; 0.9 tests it).
 - Slot widgets carry a `slotName` field (a userdata; `GetValue` gives nothing).
 - Pickers: pistol and melee open menu `#x044300646996dd154`, tactical and
   lethal open a different one, `#x0df664ac2918b29f7`.

@@ -165,6 +165,16 @@ loadout holds, so this is UI-only (Lua).
    working.
 6. **0.5, narrow down:** only `CONDITIONS[#x0fa74a555af5ae806]`, tracer off.
    Unlocked, gamepad fine, picks reached the match. That check is the lock.
+7. **0.6 to 0.7, who asks the lock:** flip #2 alone also opened tactical and
+   lethal. Probing showed the two "per-slot" checks are gamepad button
+   handlers, and that the lock only ever gets the controller number. But
+   different game files ask it for different cards.
+8. **0.8 / 0.8b, keep the lock for chosen code lines:** 0.8 never found the
+   asking line (`debug.getinfo`), 0.8b did (`debug.traceback`), but the two
+   lines we picked (10310, 10335) changed nothing on screen.
+9. **0.9, keep the lock for the equipment card's file** (2026-12-13):
+   tactical and lethal greyed out and closed, pistol and melee open. This is
+   the rule to ship; the recipe is in `NOTES.md`.
 
 ### Pitfalls and their fixes
 | Pitfall | Fix |
@@ -173,11 +183,11 @@ loadout holds, so this is UI-only (Lua).
 | Both modes in one launch blurred the comparison | One mode per launch; copy `poi_reg.log` between runs |
 | Logging the first N calls depended on click order | Log each different call/result once per window |
 | Summaries never printed | `Wait()` on a shared widget cancels earlier timers: use our own widget |
-| Gamepad dead in the loadout menus (0.4) | Either the ~3,900 tracer wrappers or the per-slot flips (not proven which); 0.5 without both is fine. Change only what matters |
+| Gamepad dead in the loadout menus (0.4) | Two of the forced checks were the button handlers, so every press was ignored (found in 0.6). Never flip a check without knowing what it is given |
+| 0.8 silently did nothing | A `pcall` hid the failure. Log the error once instead of swallowing it |
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
 ### Next
-Goal 2: the unlock also opens the tactical/lethal slots (to be checked) and
-the picker offers every class. Keep equipment locked and show only pistols
-in the primary slot's picker; then turn the diagnostic's flip into a small
-UI part of the mod itself.
+Done: pistol and melee open, tactical and lethal locked. Left: the padlock icon
+on the two equipment cards (nice to have), show only pistols in the primary
+slot's picker, then turn the diagnostic into a small UI part of the mod itself.
