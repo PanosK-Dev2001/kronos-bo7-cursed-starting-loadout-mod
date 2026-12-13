@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.14).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.15).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -184,7 +184,8 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   with `SetVisible(false)`; its alpha is always 1, so comparing `GetAlpha()`
   alone (0.11) missed it. On tactical and lethal it is the only part of the
   card that differs between our rule and normal Cursed. Show it with
-  `icon:SetVisible(true)` (0.14, being tested).
+  `icon:SetVisible(true)`: PROVEN in Edit Loadout (0.14), once per screen is
+  enough. Confirm Loadout has the same card ids and needs the same step (0.15).
 - **The "locked look" animations** (0.11 log): `#x0c89dd680dd6134bc` and
   `#x08b6113fded6a4d91`. Played on a locked card, its details widget
   (`#x070095edf07506af0` weapons, `#x084685972b18fb049` equipment) and

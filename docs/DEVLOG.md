@@ -195,4 +195,5 @@ the mod itself.
 
 Being tested: the padlock icon on the two equipment cards. 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched
-off; 0.14 switches it on.
+off; 0.14 switches it on, which works in Edit Loadout. 0.15 does the same on the
+Confirm Loadout (Ready Up) screen.

@@ -120,6 +120,8 @@
 --   0.14 PADLOCK ICON: the 0.9 rule, plus switching the game's own padlock
 --        on for tactical and lethal. All test views are gone.
 --     PADLOCK       the icon was switched on (and whether it stayed on)
+--        Result: WORKS in Edit Loadout; stays on after opening slots.
+--   0.15 Same, on the Confirm Loadout (Ready Up) screen as well.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -145,7 +147,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.14"
+  local VERSION = "0.15"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -1161,10 +1163,10 @@ do
   end
 
   -- Switch the padlock icon on for both equipment cards, and keep it on
-  -- while Edit Loadout is open (the game may switch it off again when the
-  -- highlight moves). The timer is a widget of our own inside the menu, so
+  -- while the screen is open (0.14 never saw the game switch it off again,
+  -- but checking is cheap). The timer is a widget of our own inside the menu, so
   -- it disappears together with the menu.
-  local function show_padlock_icons(menu)
+  local function show_padlock_icons(menu, menu_name)
     local timer = nil
     pcall(function()
       timer = LUI.UIElement.new()
@@ -1186,12 +1188,12 @@ do
         if padlock_icons[name] == nil and checks <= 20 then
           local card = find_widget(menu, card_info.id)
           padlock_icons[name] = card ~= nil and find_widget(card, PADLOCK_ICON_ID) or nil
-          if padlock_icons[name] == nil and checks == 20 then log_padlock(name .. ": icon not found") end
+          if padlock_icons[name] == nil and checks == 20 then log_padlock(menu_name .. " " .. name .. ": icon not found") end
         end
         local icon = padlock_icons[name]
         if icon ~= nil and safe_call(icon, "IsVisible") ~= true then
           safe_call(icon, "SetVisible", true)
-          log_padlock(name .. ": switched on at check " .. checks
+          log_padlock(menu_name .. " " .. name .. ": switched on at check " .. checks
             .. ", visible now=" .. tostring(safe_call(icon, "IsVisible")))
         end
       end
@@ -1224,8 +1226,8 @@ do
     local number = diag.menus_seen
     log_line("MENU OPEN #" .. number .. " " .. name .. " stack=" .. menu_stack_text())
     -- Only in Cursed: elsewhere the game never says "locked".
-    if menu ~= nil and diag.lock_seen_on and is_name(game_name, "ZMLoadoutOverview") then
-      show_padlock_icons(menu)
+    if menu ~= nil and diag.lock_seen_on and name_in_list(game_name, FLIP_ON_MENU_NAMES) then
+      show_padlock_icons(menu, name)
     end
     if LOG_WIDGET_TREES and menu ~= nil then
       run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
