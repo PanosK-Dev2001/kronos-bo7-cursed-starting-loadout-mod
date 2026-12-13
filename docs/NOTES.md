@@ -187,6 +187,16 @@ Found with `tools/loadout_menu_diag` (2026-12-11, versions 0.1 to 0.5).
   `widget:GetDataSource().ref:GetValue(0)` = `"sat_pi_alcor"` /
   `"sat_me_ballisticknife"`. Values in data sources are read with
   `:GetValue(controller)`.
+- **Finding who called a game function:** `debug.traceback("", 1)` works and
+  gives `#file:line` per game frame. `debug.getinfo(level)` found nothing in
+  our test; Kronos only calls `getinfo` with a function.
+- 0.8b kept the lock on for lines 10310 and 10335 (it answered "locked" 23
+  times) and nothing changed on screen: those lines do not draw the padlocks
+  and do not stop the tactical/lethal picker from opening.
+- Line 11637 (`PreExecute`, may this card's button run) is asked from two
+  card files: `#x466a622ece6906938` (the weapon card, it also asks the
+  Gunsmith check) and `#x43864af90e0c92084` (probably the equipment card,
+  not proven yet; 0.9 tests it).
 - Slot widgets carry a `slotName` field (a userdata; `GetValue` gives nothing).
 - Pickers: pistol and melee open menu `#x044300646996dd154`, tactical and
   lethal open a different one, `#x0df664ac2918b29f7`.

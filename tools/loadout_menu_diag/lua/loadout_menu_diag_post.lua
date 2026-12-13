@@ -79,6 +79,13 @@
 --        not work here), so everything stayed unlocked.
 --   0.8b The asking line is read from debug.traceback instead, which
 --        worked in 0.6 and 0.7. Errors are logged (SITE ERROR).
+--        Result: the lookup works, and 10310 / 10335 kept the lock, but
+--        nothing changed on screen: those lines do not draw the padlocks.
+--   0.9  The lock now stays on by calling FILE (KEEP_LOCK_CALLER_FILES):
+--        each kind of slot card has its own game code file. Logged as:
+--     LOCK CHAIN    KEPT/lifted file:line < file:line < ...  (each
+--                   different call chain once per game start)
+--     LOCK SITE     as in 0.8
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -104,7 +111,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.8b"
+  local VERSION = "0.9"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -186,19 +193,16 @@ do
   local ACTIVE_FLIPS = { 2 }
   local MAX_LOGGED_FLIPS_PER_FUNCTION = 10
 
-  -- SELECTIVE LOCK (0.8). The lock (#2) is never told which slot it is
-  -- for, but different game code asks it for different slots. Each time
-  -- the lock is asked, we look up the game code line that asked (Lua's
-  -- debug.getinfo) and, for the lines below, leave the lock ON (the
-  -- normal Cursed answer). Everything else still gets the unlock.
-  -- Lines are "game file:line"; the file names are hashes. From 0.7:
-  --   10310  a focus handler seen only on the tactical/lethal slots
-  --   10335  asked while Edit Loadout is built (maybe the padlocks)
-  local KEEP_LOCK_SITES = {
-    "#x4541b1f72c4f3396a:10310",
-    "#x4541b1f72c4f3396a:10335",
-  }
-  local MAX_SITE_LOGS = 3                -- LOCK ASKED lines per asking line, per menu visit
+  -- SELECTIVE LOCK (0.8, 0.9). The lock (#2) is never told which slot it is
+  -- for, but each kind of slot card has its own game code file. Each time
+  -- the lock is asked we read the call chain (who called whom) from Lua's
+  -- debug.traceback. If one of the files below is anywhere in the chain,
+  -- the lock stays ON (the normal Cursed answer); otherwise it is lifted.
+  -- File names are hashes. From 0.8b:
+  --   #x43864af90e0c92084  probably the equipment card (tactical/lethal)
+  --   #x466a622ece6906938  the weapon card (pistol/melee), for comparison
+  local KEEP_LOCK_CALLER_FILES = { "#x43864af90e0c92084" }
+  local MAX_CHAIN_LINES = 300            -- LOCK CHAIN lines per game start
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
   -- module = the global table holding the function, or nil to search every
@@ -267,6 +271,8 @@ do
     probe_lines = 0,          -- SLOT PROBE: SLOT CALL lines written so far
     probe_seen = {},          -- SLOT PROBE: call texts already logged
     site_stats = {},          -- SELECTIVE LOCK: "file:line" -> { asked, kept, lifted }
+    chain_seen = {},          -- SELECTIVE LOCK: call chains already logged
+    chain_lines = 0,          -- SELECTIVE LOCK: LOCK CHAIN lines written so far
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -826,79 +832,101 @@ do
   end
 
   ---------------------------------------------------------------------------
-  -- SELECTIVE LOCK (0.8): which game code line is asking the lock?
+  -- SELECTIVE LOCK (0.8, 0.9): which game code is asking the lock?
   ---------------------------------------------------------------------------
 
-  -- Find the game code that asked the lock, from Lua's traceback text:
-  -- { text = "file:line", stats = {...}, log = true for the first few }.
-  -- 0.8 walked the stack with debug.getinfo(level), which this game's Lua
-  -- does not seem to support (no site was ever found; Kronos only calls
-  -- getinfo with a function). The traceback did work in 0.6 and 0.7.
-  -- Frames, from here upwards: ours and [C] (skipped), then CONDITIONS
-  -- #x08a484 (the first game frame, which asks the lock for everyone;
-  -- skipped), then the game code we want.
-  local function asking_site_info()
-    local debug_library = rawget(_G, "debug")
-    local traceback = debug_library and debug_library.traceback
-    if type(traceback) ~= "function" then return nil end
-    local ok, text = pcall(traceback, "", 1)
-    if not ok or type(text) ~= "string" then
-      if not diag.site_error_logged then
-        diag.site_error_logged = true
-        log_line("SITE ERROR traceback failed: " .. tostring(text))
-      end
-      return nil
-    end
-    local passed_lock_asker = false
-    for line in text:gmatch("[^\r\n]+") do
-      line = line:gsub("^%s+", "")
-      local ours = line:find("loadout_menu_diag_post", 1, true) ~= nil
-      local file, line_number = line:match("^([^:%s]+):(%d+):")
-      if not ours and file ~= nil then
-        if not passed_lock_asker then
-          passed_lock_asker = true
-        else
-          local site = { text = file .. ":" .. line_number }
-          local stats = diag.site_stats[site.text]
-          if stats == nil then
-            stats = { asked = 0, kept = 0, lifted = 0 }
-            diag.site_stats[site.text] = stats
-          end
-          stats.asked = stats.asked + 1
-          site.stats = stats
-          site.log = stats.asked <= MAX_SITE_LOGS
-          if site.log then site.from = caller_text() end
-          return site
-        end
-      end
-    end
-    if not diag.site_error_logged then
-      diag.site_error_logged = true
-      log_line("SITE ERROR no game frame found in: " .. text:gsub("[\r\n]+", " < "):sub(1, 600))
-    end
-    return nil
+  -- Log a traceback problem once, so it can never fail silently again.
+  local function log_chain_error(text)
+    if diag.chain_error_logged then return end
+    diag.chain_error_logged = true
+    log_line("CHAIN ERROR " .. text)
   end
 
-  local function site_is_kept(site_text)
-    for _, kept in ipairs(KEEP_LOCK_SITES) do
-      if site_text == kept or site_text:sub(-#kept) == kept then return true end
+  -- Who asked the lock, from Lua's traceback text. Returns nil on failure,
+  -- or a table:
+  --   site   "file:line" of the game code that asked
+  --   chain  every game "file:line" from there upwards, joined with " < "
+  --          ("..." where Lua itself cut the middle out of a long chain)
+  -- Skipped at the start: our own lines, [C] lines, and the first game
+  -- line, which is CONDITIONS #x08a484 (it asks the lock for everyone).
+  local function lock_asker()
+    local debug_library = rawget(_G, "debug")
+    local traceback = debug_library and debug_library.traceback
+    if type(traceback) ~= "function" then
+      log_chain_error("debug.traceback is missing")
+      return nil
+    end
+    local ok, text = pcall(traceback, "", 1)
+    if not ok or type(text) ~= "string" then
+      log_chain_error("traceback failed: " .. tostring(text))
+      return nil
+    end
+    local places = {}
+    local passed_first_game_line = false
+    for raw_line in text:gmatch("[^\r\n]+") do
+      local line = raw_line:gsub("^%s+", "")
+      local file, line_number = line:match("^(#x%x+):(%d+):")
+      if file ~= nil then
+        if passed_first_game_line then
+          places[#places + 1] = file .. ":" .. line_number
+        else
+          passed_first_game_line = true
+        end
+      elseif line:sub(1, 3) == "..." and #places > 0 then
+        places[#places + 1] = "..."
+      end
+    end
+    if #places == 0 then
+      log_chain_error("no game code found in: " .. text:gsub("[\r\n]+", " < "):sub(1, 600))
+      return nil
+    end
+    return { site = places[1], chain = table.concat(places, " < ") }
+  end
+
+  -- true when one of the KEEP_LOCK_CALLER_FILES is in the call chain.
+  local function chain_keeps_lock(chain)
+    for _, file in ipairs(KEEP_LOCK_CALLER_FILES) do
+      if chain:find(file .. ":", 1, true) then return true end
     end
     return false
+  end
+
+  -- Decide one lock question: true = leave the lock on. Counts the answer
+  -- per asking line and logs each different call chain once.
+  local function should_keep_lock()
+    local asker = lock_asker()
+    if asker == nil then return false end
+    local keep = chain_keeps_lock(asker.chain)
+
+    local stats = diag.site_stats[asker.site]
+    if stats == nil then
+      stats = { asked = 0, kept = 0, lifted = 0 }
+      diag.site_stats[asker.site] = stats
+    end
+    stats.asked = stats.asked + 1
+    if keep then stats.kept = stats.kept + 1 else stats.lifted = stats.lifted + 1 end
+
+    if not diag.chain_seen[asker.chain] and diag.chain_lines < MAX_CHAIN_LINES then
+      diag.chain_seen[asker.chain] = true
+      diag.chain_lines = diag.chain_lines + 1
+      log_line("LOCK CHAIN " .. diag.chain_lines .. " " .. (keep and "KEPT" or "lifted") .. " " .. asker.chain)
+    end
+    return keep
   end
 
   -- One line per asking site at the end of a menu visit.
   local function log_site_summary()
     local lines = {}
-    for text, stats in pairs(diag.site_stats) do
-      lines[#lines + 1] = text .. " asked=" .. stats.asked .. " kept=" .. stats.kept .. " lifted=" .. stats.lifted
+    for site, stats in pairs(diag.site_stats) do
+      lines[#lines + 1] = site .. " asked=" .. stats.asked .. " kept=" .. stats.kept .. " lifted=" .. stats.lifted
     end
     table.sort(lines)
     for _, line in ipairs(lines) do log_line("LOCK SITE " .. line) end
     diag.site_stats = {}
   end
 
-  -- FLIP TEST (0.4) with the SELECTIVE LOCK (0.8): force the Standard
-  -- answer, except where a flip lists sites that keep the lock.
+  -- FLIP TEST (0.4) with the SELECTIVE LOCK (0.9): force the Standard
+  -- answer, except when should_keep_lock() says the lock stays on.
   local function install_flips()
     for _, position in ipairs(ACTIVE_FLIPS) do
       local flip = FLIPS[position]
@@ -907,7 +935,7 @@ do
       local key = type(module) == "table" and find_key_by_text(module, flip.hash) or nil
       local current = key ~= nil and module[key] or nil
       -- Only the lock (#2) is selective.
-      local selective = position == 2 and #KEEP_LOCK_SITES > 0
+      local selective = position == 2 and #KEEP_LOCK_CALLER_FILES > 0
       if type(current) ~= "function" then
         log_line("FLIP NOT FOUND " .. label)
       else
@@ -920,19 +948,11 @@ do
           if type(results[1]) == "boolean" and results[1] ~= flip.answer then
             local keep = false
             if selective then
-              local site = asking_site_info()
-              local site_text = site and site.text or "(unknown)"
-              keep = site ~= nil and site_is_kept(site_text)
-              if site ~= nil then
-                if keep then site.stats.kept = site.stats.kept + 1 else site.stats.lifted = site.stats.lifted + 1 end
-                if site.log then
-                  pcall(log_line, "LOCK ASKED " .. site_text .. " #" .. site.stats.asked .. " -> "
-                    .. (keep and "KEPT" or "lifted") .. " | from: " .. tostring(site.from))
-                end
-              end
+              local ok, answer = pcall(should_keep_lock)
+              if ok then keep = answer else log_chain_error(tostring(answer)) end
             end
             if not keep then
-              if flips_logged < MAX_LOGGED_FLIPS_PER_FUNCTION then
+              if not selective and flips_logged < MAX_LOGGED_FLIPS_PER_FUNCTION then
                 flips_logged = flips_logged + 1
                 local arguments = pack(...)
                 pcall(log_line, "FLIP " .. label .. "(" .. list_text(arguments, arguments.count) .. ") "
@@ -946,7 +966,7 @@ do
         if pcall(function() module[key] = record.wrapper end) then
           diag.wrapped[#diag.wrapped + 1] = record
           log_line("FLIP INSTALLED " .. label .. " forces " .. tostring(flip.answer) .. " (" .. flip.note .. ")"
-            .. (selective and (", except at " .. table.concat(KEEP_LOCK_SITES, ", ")) or ""))
+            .. (selective and (", except when called from " .. table.concat(KEEP_LOCK_CALLER_FILES, ", ")) or ""))
         else
           log_line("FLIP COULD NOT INSTALL " .. label)
         end
