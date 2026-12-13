@@ -8,6 +8,7 @@
 --      else is equipped, its class stays as a second tab and the picker
 --      switches to the pistols by itself.
 -- The scripts folder then gives the player those weapons in the match.
+-- The debug log is in cursed_starting_loadout_menu_debug_log_post.lua.
 --
 -- Words used here:
 --   widget   one piece of a menu: a button, a text, an image...
@@ -20,11 +21,6 @@
 -- How each of these was found and proven: docs/NOTES.md.
 
 do
-  ---------------------------------------------------------------------------
-  -- Settings
-  ---------------------------------------------------------------------------
-  local DEBUG_LOG = true                 -- write "[csl]" lines to cod25\poi_reg.log
-
   ---------------------------------------------------------------------------
   -- Names in the game
   ---------------------------------------------------------------------------
@@ -88,9 +84,11 @@ do
   -- Small helpers. Reading a field a game object does not have can throw an
   -- error, so every read goes through pcall (Lua's try/catch).
   ---------------------------------------------------------------------------
-  local function log_line(text)
-    if not DEBUG_LOG then return end
-    pcall(function() rawget(_G, "KRONOS").log("[csl] " .. text) end)
+  -- The log is a file of its own, which may load after this one, so look it
+  -- up every time.
+  local function log_line(message)
+    local menu_log = rawget(_G, "CursedStartingLoadoutMenuLog")
+    if menu_log ~= nil then menu_log.add_line(message) end
   end
 
   local function get_field(object, name)

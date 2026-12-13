@@ -72,7 +72,7 @@ Two settings, each at the top of its file:
 | Setting | Default | Does |
 |---|---|---|
 | `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
-| `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
+| `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout
 

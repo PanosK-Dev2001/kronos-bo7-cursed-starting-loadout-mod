@@ -113,6 +113,9 @@ UI Lua. In-game names are only listed where confirmed.
   `acts.exe gscc <file>.gsc -o <out> -g bo7 -p bo7 --name "custom_scripts/<file>.gsc"`.
   Syntax errors come back with file, line and column and a non-zero exit code.
   It does not check links between files; only the game does that.
+- **A mod can have several Lua files**, each named `<name>_post.lua` (Vega Menu
+  has nine). They share data through a global table (`rawset(_G, ...)`); read
+  it when needed, because the load order is not known.
 - **Offline check for Lua files:** the game's menus run LuaJIT. OBS Studio
   ships the same engine (`C:\Program Files\obs-studio\bin\64bit\lua51.dll`);
   calling `luaL_loadfile` on it from PowerShell reports syntax errors with the

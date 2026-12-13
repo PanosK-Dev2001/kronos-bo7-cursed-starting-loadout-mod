@@ -11,6 +11,7 @@ The scripts behave as in v0.1; v0.2 adds the menu part.
 | `scripts/cursed_starting_loadout.gsc` | The mod: settings, constants, remembering the picks, the swap |
 | `scripts/cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
 | `lua/cursed_starting_loadout_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
+| `lua/cursed_starting_loadout_menu_debug_log_post.lua` | The menu part's debug log only. Changes nothing in the game |
 
 The main file loads the second with
 `#using custom_scripts\cursed_starting_loadout_debug_log;` and calls it as
@@ -110,7 +111,8 @@ the player edit the normal Zombies loadout, which the scripts read later.
 
 | Function | Does |
 |---|---|
-| `log_line`, `get_field`, `call_method`, `run_safely` | Helpers: log, and read or call things without ever throwing into the game |
+| `log_line( message )` | Passes a line to the log file's `add_line`, if that file is there |
+| `get_field`, `call_method`, `run_safely` | Helpers: read or call things without ever throwing into the game |
 | `is_one_of( screen_name, names )` | Screen names arrive as text or as a hash; compares both |
 | `was_called_from( game_file )` | Is this game file among the callers? |
 | `find_widget( start, wanted_id )` | Searches down from a screen or card |
@@ -135,7 +137,16 @@ Rules to keep:
    retest the tactical / lethal lock after such a change.
 4. **Never read screen texts to decide something.** They differ per language.
 
-Log: `cod25/poi_reg.log`, lines with `[csl]` (`DEBUG_LOG` at the top of the file).
+## Functions: `cursed_starting_loadout_menu_debug_log_post.lua`
+
+Lua files of a mod cannot include each other (no `#using`), so this one puts
+its function in a global table, `CursedStartingLoadoutMenuLog`, and the menu
+part looks it up every time it writes. The load order does not matter, except
+that the first line (`menu part ready`) is missing if this file loads last.
+
+| Function | Does |
+|---|---|
+| `add_line( message )` | Writes `[csl] <message>` to `cod25/poi_reg.log`, unless `DEBUG_LOG` at the top is `false` |
 
 ## Variables
 
