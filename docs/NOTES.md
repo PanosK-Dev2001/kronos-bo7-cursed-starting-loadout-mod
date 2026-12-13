@@ -224,7 +224,7 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
   our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts
-  from ..."). Our own mod is built this way since v0.2 (the menu part works in-game; a match with both parts is still to be tested).
+  from ..."). Our own mod is built this way since v0.2 and both parts work in-game (2026-12-13).
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

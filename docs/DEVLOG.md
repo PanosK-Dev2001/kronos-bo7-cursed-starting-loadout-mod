@@ -198,8 +198,10 @@ proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
 check and a run against a small fake game. Diagnostic 0.22 then
 showed that PISTOLS can be the only tab: one `gain_focus` on it, 0.6 s after
 the picker opens, lists the pistols. The mod does that now, so there is no
-leftover tab to hide. Confirmed in-game the same day. Still to test: spawning
-in a match with both parts in one mod (no match log from v0.2 yet).
+leftover tab to hide. Confirmed in-game the same day, and so are
+matches with both parts in one mod: Cursed (rifle equipped, spawned with the
+1911) and Mister Peeks Mayhem (1911 picked, also after Pack-a-Punch), both
+with the picked melee and Zombie Builds.
 
 The diagnostic stays in
 `tools/` for later questions; never enable it together with the mod.
