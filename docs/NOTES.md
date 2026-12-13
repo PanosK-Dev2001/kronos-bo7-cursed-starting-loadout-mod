@@ -173,6 +173,16 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   `#x43864af90e0c92084:1108` (equipment card). The weapon card asks the same
   line from `#x466a622ece6906938:1705`, which is how the two are told apart.
   Missing with this alone: the small padlock icon on the two cards.
+- **Equipment rule confirmed with 0.10** (2026-12-13): the pistol/melee picker
+  and the field upgrade picker (`#x013b806f669a6bb82`) open, the
+  tactical/lethal picker never does.
+- **The padlock icon:** in 0.10 the only screenshot with padlocks was normal
+  Cursed, where all four cards have one. Card widget ids inside Edit Loadout:
+  tactical `#x055b8e2d341f05380`, lethal `#x0ad48027e9fe8a6e9`.
+- Widget functions seen working in Kronos/Vega: `GetAlpha()`,
+  `SetAlpha(alpha, milliseconds)`, `getFirstChild()`, `getNextSibling()`,
+  `getParent()`, `addElement(widget)`; animations are played with
+  `ACTIONS.AnimateSequence(widget, sequence)`.
 - Keeping the lock for lines 10310 and 10335 instead (0.8b) changed nothing
   on screen and did not stop the equipment picker from opening.
 - Unlocking for everyone (0.5) also opens tactical and lethal. Equipment
