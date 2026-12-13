@@ -229,3 +229,5 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | Green outline around a vest model (0.5) worked but looked bad | A thin line is not chalk. 0.6 only uses the game's own chalk colours |
 | 0.6: the side vests never changed colour, and one was much bigger | The big one floated in front of the wall and the other was inside it: a wall's `anglestoright()` points out of the wall. And each colour is an object of its own, not a state |
 | 0.6: the Level I title was never replaced | The title source holds a hash in a match, not text. 0.7 rewrites the prompt widget |
+| 0.7: the chalk of the older objects has another outline | Keep the real wall and change its colour, don't replace it |
+| 0.7: the title part never found the prompt, and logged nothing about it | Log the failures too, not only the success |

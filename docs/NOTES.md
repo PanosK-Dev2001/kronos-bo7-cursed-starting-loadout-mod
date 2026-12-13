@@ -350,17 +350,22 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 - **Green outline (0.5): works, rejected.** The vest model with the outline
   `outline_depth_green` showed up on all 4 walls without a crash, but it is a
   thin line, not chalk. The look must be the game's own chalk.
-- **One chalk object per level, not one recoloured object.** The stock code has
-  `wallbuy_zm_t10_armor_rare` (level 2), `_epic` (level 3) and
-  `wallbuy_zm_sat_armor_legendary` (gold vest). Nothing for level 1 was found in
-  the public data, so probably no green chalk vest exists. 0.6: the rare one
-  stays blue-white whatever its state says. 0.7 shows all three in turn to see
-  their colours (expected blue, purple, orange; not proven).
+- **The older chalk objects (0.7, seen in-game):** `wallbuy_zm_t10_armor_rare`
+  (blue), `_epic` (purple) and `wallbuy_zm_sat_armor_legendary` (orange) load
+  fine, but have **another outline** than the real wall. Not usable. There is
+  none for level 1, so probably no green chalk exists.
+- **The real wall recolours itself (user, 0.7):** blue with no vest and with
+  level 1, purple from level 2 on. It shows the colour of the NEXT vest in the
+  stock order (level 2 blue, level 3 purple). It probably follows the per-player
+  HUD number `ui_armor_current_level`; with relics (`ui_zm_relic_tier` 1+) the
+  wall also sells the gold vest after level 3.
+- **Being tried in 0.8, not proven:** purple for a level 1 owner by sending that
+  HUD number 2 near a wall (check that the HUD still looks right); orange for
+  level 2 and up with the wall's own `"orange"` state (shared by all players).
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade
   effect uses it that way). 0.2 and 0.6 hung their extra vests along it, so one
   floated in front of the wall and the other was hidden inside it.
-- The purple idea of 0.6 (HUD number `ui_armor_current_level`) was never tested
-  in a match and is dropped: a guess, and a suspect for the 0.4 crash.
+- Without a vest, don't send that HUD number: a suspect for the 0.4 crash.
 - **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
   (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
   The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.
@@ -370,7 +375,8 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   (widget `zminteractiveobjectbutton`, its part `text`) as the level 2 title with
   "II" changed to "I". 0.6 tried the value behind it
   (`_DataSources.cg.hud.hints.interactiveObject.title`) but that holds a hash,
-  not text. 0.7 changes the prompt itself.
+  not text. 0.7 never found that widget. 0.8 catches it when the
+  game builds it, or searches the screen for the text.
 - The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
   `ens_ingame_zm.json`). Look there before guessing a text name.
 

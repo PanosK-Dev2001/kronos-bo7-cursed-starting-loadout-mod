@@ -7,11 +7,12 @@
 --
 -- What we look at:
 --   the title source   _DataSources.cg.hud.hints.interactiveObject.title, the
---                      value behind the prompt. In a match it is NOT text but a
---                      hash (a number made from the text's name), which is why
---                      0.6 never replaced anything.
---   the prompt         the widget "zminteractiveobjectbutton"; its part "text"
---                      is the title you see. We only change what it shows.
+--                      value behind the prompt. In a match it is a hash (a number
+--                      made from the text's name), not text.
+--   the title widget   the piece of the screen that shows it. 0.7 searched for
+--                      the prompt "zminteractiveobjectbutton" and never found it.
+--                      Now we catch the prompt when the game builds it, and else
+--                      search the screen for the text "Armor Vest: Lv1." itself.
 --
 -- Writes lines starting with "[awd]" to Kronos's log, cod25\poi_reg.log.
 
@@ -20,10 +21,12 @@ do
   local LEVEL_2_TITLE_TEXT = "shared_hintstrings/wallbuy_armor_hint_level_ii"
   local PROMPT_WIDGET = "zminteractiveobjectbutton"
   local CHECK_EVERY_MS = 50
-  local CHECKS_BETWEEN_SEARCHES = 20     -- look for the prompt once a second
-  local MAX_WIDGETS_TO_SEARCH = 4000
+  local CHECKS_BETWEEN_SEARCHES = 20     -- search at most once a second
+  local MAX_SEARCHES = 30                -- then give up: a search costs time
+  local MAX_WIDGETS_TO_SEARCH = 20000
   local MAX_LOGGED_TITLES = 25
   local CONTROLLER = 0
+  local NO_TITLE = "xhash: #x40"         -- what the title source holds without a prompt (0.6 log)
 
   -- If this file runs again (UI reload), the old copy stops.
   local previous_copy = rawget(_G, "ArmorWallbuyDiag")
@@ -32,8 +35,9 @@ do
     active = true,
     logged = {},                         -- lines already written once
     logged_title_count = 0,
-    prompt = nil,                        -- the prompt widget, once found
+    title_widget = nil,                  -- once found
     checks_until_search = 0,
+    searches = 0,
   }
   rawset(_G, "ArmorWallbuyDiag", state)
 
@@ -98,31 +102,39 @@ do
   local function plain(text) return (text:gsub("%^.", ""):gsub("%c", ""):lower()) end
 
   ---------------------------------------------------------------------------
-  -- The prompt on the screen
+  -- Finding the title on the screen
   ---------------------------------------------------------------------------
-  local function find_prompt()
-    if state.prompt ~= nil then
-      if call_method(state.prompt, "getParent") ~= nil then return state.prompt end
-      state.prompt = nil                 -- that screen is gone
+  -- Names arrive as text or as a hash. Two equal hashes look the same as text.
+  local function is_name(value, name)
+    return value ~= nil and (tostring(value) == name or tostring(value) == tostring(to_hash(name)))
+  end
+
+  -- Every widget the game builds by name goes through this function.
+  local function catch_prompt_when_built()
+    local menu_builder = rawget(_G, "MenuBuilder")
+    local original_build = get_field(menu_builder, "BuildRegisteredType")
+    if type(original_build) ~= "function" then log_line("BuildRegisteredType not found"); return end
+    menu_builder.BuildRegisteredType = function(widget_name, ...)
+      local widget, second, third = original_build(widget_name, ...)
+      if state.active and widget ~= nil and is_name(widget_name, PROMPT_WIDGET) then
+        state.title_widget = get_field(widget, "text")
+        log_line("prompt built, title widget: " .. tostring(state.title_widget ~= nil))
+      end
+      return widget, second, third
     end
-    state.checks_until_search = state.checks_until_search - 1
-    if state.checks_until_search > 0 then return nil end
-    state.checks_until_search = CHECKS_BETWEEN_SEARCHES
+  end
 
-    local get_player_root = get_field(get_field(LUI, "UIRoot"), "GetRootForControllerIndex")
-    local succeeded, root = false, nil
-    if type(get_player_root) == "function" then succeeded, root = pcall(get_player_root, CONTROLLER) end
-    if not succeeded or root == nil then root = LUI.GetRoot() end
-
-    local prompt_hash = to_hash(PROMPT_WIDGET)
+  -- The title widget: part "text" of the prompt, or any widget showing the text.
+  local function find_title_below(root, pickup_text)
     local to_search, position = { root }, 1
     while to_search[position] ~= nil and position <= MAX_WIDGETS_TO_SEARCH do
       local widget = to_search[position]
-      local id = get_field(widget, "id")
-      if id ~= nil and (id == PROMPT_WIDGET or id == prompt_hash) then
-        state.prompt = widget
-        log_line("prompt found after " .. position .. " widgets")
-        return widget
+      if is_name(get_field(widget, "id"), PROMPT_WIDGET) and get_field(widget, "text") ~= nil then
+        return get_field(widget, "text"), "by name", position
+      end
+      local shown_text = call_method(widget, "getText")
+      if type(shown_text) == "string" and plain(shown_text) == plain(pickup_text) then
+        return widget, "by its text", position
       end
       local child = call_method(widget, "getFirstChild")
       while child ~= nil do
@@ -131,37 +143,60 @@ do
       end
       position = position + 1
     end
+    return nil, "not found", position - 1
+  end
+
+  local function find_title_widget(pickup_text)
+    if state.title_widget ~= nil then
+      if call_method(state.title_widget, "getParent") ~= nil then return state.title_widget end
+      state.title_widget = nil           -- that screen is gone
+    end
+    state.checks_until_search = state.checks_until_search - 1
+    if state.checks_until_search > 0 or state.searches >= MAX_SEARCHES then return nil end
+    state.checks_until_search = CHECKS_BETWEEN_SEARCHES
+    state.searches = state.searches + 1
+
+    local roots = { main = LUI.GetRoot() }
+    local get_player_root = get_field(get_field(LUI, "UIRoot"), "GetRootForControllerIndex")
+    if type(get_player_root) == "function" then
+      local succeeded, player_root = pcall(get_player_root, CONTROLLER)
+      if succeeded then roots.player = player_root end
+    end
+    for root_name, root in pairs(roots) do
+      local title_widget, how, searched = find_title_below(root, pickup_text)
+      log_line("search " .. state.searches .. ", " .. root_name .. " root: " .. how .. ", widgets=" .. searched)
+      if title_widget ~= nil then
+        state.title_widget = title_widget
+        return title_widget
+      end
+    end
     return nil
   end
 
-  -- Is the wall's title the level 1 text? Ask the source first, by name hash;
-  -- if hashes of texts are another kind of value, the shown text decides.
-  local function is_level_1_title(source_title, shown_text, pickup_text)
-    if source_title ~= nil and source_title == to_hash(LEVEL_1_PICKUP_TEXT) then return true end
-    if type(source_title) == "string" and plain(source_title) == plain(pickup_text) then return true end
-    return type(shown_text) == "string" and plain(shown_text) == plain(pickup_text)
-  end
-
   local function show_level_1_title()
-    local prompt = find_prompt()
-    local title_widget = get_field(prompt, "text")
-    if title_widget == nil then return end
-
     local source_title = read_title_source()
-    local shown_text = call_method(title_widget, "getText")
-    local description = "title source=" .. tostring(source_title) .. " (" .. type(source_title) .. "), shown=" .. tostring(shown_text)
+    local description = "title source=" .. tostring(source_title) .. " (" .. type(source_title) .. ")"
     if not state.logged[description] and state.logged_title_count < MAX_LOGGED_TITLES then
       state.logged_title_count = state.logged_title_count + 1
       log_once(description)
     end
+    local source_text = tostring(source_title)
+    if source_title == nil or source_text == "" or source_text == NO_TITLE then return end
 
     local pickup_text, level_2_title = translate(LEVEL_1_PICKUP_TEXT), translate(LEVEL_2_TITLE_TEXT)
-    if pickup_text == nil or level_2_title == nil then return end
-    if not is_level_1_title(source_title, shown_text, pickup_text) then return end
+    if pickup_text == nil or level_2_title == nil then log_once("texts could not be translated"); return end
+    local title_widget = find_title_widget(pickup_text)
+    if title_widget == nil then return end
+
     local level_1_title = level_2_title:gsub("II", "I", 1)
+    local shown_text = call_method(title_widget, "getText")
     if shown_text == level_1_title then return end
+    -- Two ways to know it is the level 1 title, in case one does not work.
+    local is_level_1 = is_name(source_title, LEVEL_1_PICKUP_TEXT)
+      or (type(shown_text) == "string" and plain(shown_text) == plain(pickup_text))
+    if not is_level_1 then return end
+    log_once("title was " .. tostring(shown_text) .. ", now " .. level_1_title)
     call_method(title_widget, "setText", level_1_title)
-    log_once("title replaced with " .. level_1_title)
   end
 
   ---------------------------------------------------------------------------
@@ -175,6 +210,7 @@ do
     if not succeeded then log_once("ERROR: " .. tostring(error_message)) end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again
   end
-  log_line("screen part 0.7 ready; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
+  catch_prompt_when_built()
+  log_line("screen part 0.8 ready; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
   check_again()
 end
