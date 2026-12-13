@@ -11,7 +11,7 @@
 //  Q3. Does "no vest" stay that way, or does the game hand armor out again
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
-//  Q5. Can the chalk be blue, then purple, then orange? Is there a chalk green?
+//  Q5. Which colors do the game's own chalk vests have? (one object per level)
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
 // 2 blue, 3 purple.
@@ -45,9 +45,11 @@ function init()
     level.awd_test_essence = 20000;         // enough for all three vests (2500 + 4000 + 10000)
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
-    level.awd_older_looks = [ "green", "base", "blue", "purple", "orange" ];
-    level.awd_seconds_per_look = 4;
-    level.awd_older_wall_distance = 70;
+    level.awd_chalk_names = [ "wallbuy_zm_t10_armor_rare", "wallbuy_zm_t10_armor_epic", "wallbuy_zm_sat_armor_legendary" ];
+    level.awd_chalk_looks = [ "base", "base", "orange" ];
+    level.awd_chalk_labels = [ "1 of 3, RARE", "2 of 3, EPIC", "3 of 3, LEGENDARY" ];
+    level.awd_seconds_per_chalk = 6;
+    level.awd_side_chalk_distance = 70;
     level.awd_near_wall_distance = 400;
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
@@ -68,7 +70,7 @@ function init()
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
     level thread awd_use_our_hint_on_all_walls();
-    level thread awd_show_older_chalk();
+    level thread awd_show_chalk_objects();
 }
 
 function private awd_is_cursed_mode()
@@ -142,7 +144,6 @@ function private awd_on_armor_purchased( params )
     if ( isplayer( self ) )
     {
         self.awd_has_bought_a_vest = 1;
-        self thread awd_show_next_color( params.armor_level );
         self iprintlnbold( "[ARMOR TEST] bought vest level " + awd_to_text( params.armor_level ) + " for " + awd_to_text( params.cost ) );
     }
 }
@@ -233,93 +234,73 @@ function private awd_armor_wall_hint( armor_wall, player )
 // ---------------------------------------------------------------------
 
 // Tried and rejected: a vest model with a thin green outline (0.5) worked, but
-// does not look like chalk. So now only the game's own chalk:
-//   selling level 1: blue, the normal look
-//   selling level 2: purple. We think the wall takes its colour from the HUD's
-//                    vest number, so show that player number 2 instead of 1.
-//   selling level 3: orange, the wall's own "orange" look
-// Every step is logged and saved BEFORE it runs, so a crash shows where it was.
-// self = the player who bought.
-function private awd_show_next_color( vest_level )
-{
-    self endon( #"disconnect" );
-    level endon( #"game_ended" );
-    wait 0.5;    // after the game's own update
-    if ( vest_level == 1 )
-    {
-        awd_log_and_save( "COLOR selling level 2: HUD vest number 2 (purple?)" );
-        self setclientomnvar( "ui_armor_current_level", 2 );
-        awd_log_and_save( "COLOR HUD vest number set" );
-        return;
-    }
-    awd_log_and_save( "COLOR vest level is " + vest_level + ": wall look orange" );
-    foreach ( armor_wall in awd_find_armor_walls() )
-    {
-        armor_wall setscriptablepartstate( "wallbuy", "orange" );
-    }
-    awd_log_and_save( "COLOR wall look set" );
-}
-
-// Last chance for a chalk green: the two older armor walls, left and right of
-// the real one, showing each of their looks in turn. You can't buy from them.
-// Changing values are kept in level.awd_... fields: local variables changed
-// inside a loop with waits came out undefined in 0.1 (and probably in 0.4).
-function private awd_show_older_chalk()
+// does not look like chalk.
+// 0.6 showed that the older armor walls ignore the color of their state. The
+// game has one chalk OBJECT per vest level instead, so each may have its own color:
+//   wallbuy_zm_t10_armor_rare      level 2 (blue?)
+//   wallbuy_zm_t10_armor_epic      level 3 (purple?)
+//   wallbuy_zm_sat_armor_legendary gold vest (orange?)
+// We found none for level 1, so probably no green chalk vest exists.
+// So show these three in turn, on both sides of every armor wall: at least one
+// side always has wall behind it. You can't buy from them.
+// 0.6 hung them wrong: one floated in front of the wall, the other was inside
+// it, because a wall's anglestoright() points OUT of the wall.
+// Every object is logged and saved BEFORE it is made, so a crash shows which.
+function private awd_show_chalk_objects()
 {
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
     wait 3;    // after the vest is taken away
-    level.awd_older_walls = [];
-    foreach ( armor_wall in awd_find_armor_walls() )
+    level.awd_chalk_number = 0;
+    level.awd_chalks_shown = 0;
+    for ( ;; )
     {
-        awd_spawn_older_wall( armor_wall, "wallbuy_zm_t10_armor_rare", 1 );
-        awd_spawn_older_wall( armor_wall, "wallbuy_zm_t10_armor_epic", -1 );
-    }
-    awd_log_and_save( "OLDER walls shown=" + level.awd_older_walls.size );
-
-    level.awd_look_number = 0;
-    while ( awd_everybody_has_no_vest() )
-    {
-        level.awd_look = level.awd_older_looks[ level.awd_look_number ];
-        awd_log_and_save( "OLDER look " + level.awd_look );
-        foreach ( older_wall in level.awd_older_walls )
+        level.awd_side_chalks = [];
+        level.awd_chalk_name = level.awd_chalk_names[ level.awd_chalk_number ];
+        awd_log_chalk_step( "making " + level.awd_chalk_name );
+        foreach ( armor_wall in awd_find_armor_walls() )
         {
-            older_wall setscriptablepartstate( "wallbuy", level.awd_look );
+            awd_hang_side_chalk( armor_wall, 1 );
+            awd_hang_side_chalk( armor_wall, -1 );
         }
-        awd_tell_players_near_a_wall( "[ARMOR TEST] left and right: " + level.awd_look );
-        level.awd_look_number = ( level.awd_look_number + 1 ) % level.awd_older_looks.size;
-        wait level.awd_seconds_per_look;
-    }
+        awd_log_chalk_step( "made " + level.awd_side_chalks.size );
+        awd_tell_players_near_a_wall( "[ARMOR TEST] beside the wall buy: " + level.awd_chalk_labels[ level.awd_chalk_number ] );
+        wait level.awd_seconds_per_chalk;
 
-    awd_log_and_save( "OLDER removing" );
-    foreach ( older_wall in level.awd_older_walls )
-    {
-        older_wall freescriptable();
-    }
-    level.awd_older_walls = [];
-    awd_log_and_save( "OLDER removed" );
-}
-
-// side: 1 = to the right of the wall buy, -1 = to the left.
-function private awd_spawn_older_wall( armor_wall, object_name, side )
-{
-    level.awd_new_object = spawnscriptable( object_name, armor_wall.origin + anglestoright( armor_wall.angles ) * ( side * level.awd_older_wall_distance ), armor_wall.angles );
-    if ( isdefined( level.awd_new_object ) )
-    {
-        level.awd_older_walls[ level.awd_older_walls.size ] = level.awd_new_object;
+        awd_log_chalk_step( "removing" );
+        foreach ( side_chalk in level.awd_side_chalks )
+        {
+            side_chalk freescriptable();
+        }
+        awd_log_chalk_step( "removed" );
+        level.awd_chalks_shown = level.awd_chalks_shown + 1;
+        level.awd_chalk_number = level.awd_chalks_shown % level.awd_chalk_names.size;
+        wait 0.5;    // a short gap, so the change is easy to see
     }
 }
 
-function private awd_everybody_has_no_vest()
+// Log only the first two times each chalk is shown: the rest is repetition.
+function private awd_log_chalk_step( step )
 {
-    foreach ( player in level.players )
+    if ( level.awd_chalks_shown < level.awd_chalk_names.size * 2 )
     {
-        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) > 0 )
-        {
-            return false;
-        }
+        awd_log_and_save( "CHALK " + step );
     }
-    return true;
+}
+
+// side: 1 or -1, the two sides of the wall buy.
+function private awd_hang_side_chalk( armor_wall, side )
+{
+    out_of_wall = anglestoright( armor_wall.angles );
+    along_wall = ( out_of_wall[ 1 ], 0 - out_of_wall[ 0 ], 0 );    // the same direction, turned 90 degrees
+    level.awd_new_chalk = spawnscriptable( level.awd_chalk_name, armor_wall.origin + along_wall * ( side * level.awd_side_chalk_distance ), armor_wall.angles );
+    if ( !isdefined( level.awd_new_chalk ) )
+    {
+        return;
+    }
+    // "base" is what the game sets on these walls. The gold one uses "orange".
+    level.awd_new_chalk setscriptablepartstate( "wallbuy", level.awd_chalk_looks[ level.awd_chalk_number ] );
+    level.awd_side_chalks[ level.awd_side_chalks.size ] = level.awd_new_chalk;
 }
 
 function private awd_tell_players_near_a_wall( message )

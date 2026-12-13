@@ -227,3 +227,5 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | Diagnostic 0.4 crashed twice with DEV ERROR 0x491B87DE, about 36 s in, and the green vest never reported | Cause not proven. Suspects: plain text as a hint title, or `ui_armor_current_level` 2 without a vest (due at about 36 s). 0.5 drops both and only tries the green vest, saving each step to the log before it runs |
 | 0.4 tried several new things at once, so the crash had several suspects | One risky thing per test |
 | Green outline around a vest model (0.5) worked but looked bad | A thin line is not chalk. 0.6 only uses the game's own chalk colours |
+| 0.6: the side vests never changed colour, and one was much bigger | The big one floated in front of the wall and the other was inside it: a wall's `anglestoright()` points out of the wall. And each colour is an object of its own, not a state |
+| 0.6: the Level I title was never replaced | The title source holds a hash in a match, not text. 0.7 rewrites the prompt widget |
