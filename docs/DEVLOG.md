@@ -193,16 +193,13 @@ loadout holds, so this is UI-only (Lua).
 
 ### Next
 The menu part of the mod is written (2026-12-13,
-`lua/cursed_starting_loadout_menu_post.lua`, about 385 lines with comments, its debug log in a file of its own) from the
+`lua/cursed_starting_loadout_menu_post.lua`, about 360 lines with comments, its debug log in a file of its own) from the
 proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
-check and a run against a small fake game. In-game (2026-12-13) the
-picker switches to the pistols by itself; still open: the
-leftover tab of the equipped weapon (diagnostic 0.22 looks for a way to remove
-it), and spawning in a match with both parts in one mod. Changes
-compared with diagnostic 0.21:
-- sends only the `gain_focus` event that worked, 0.6 s after the picker opens;
-- finds the pistols tab by the order in which the game asks about the tabs, so
-  it needs no English text and also works when PISTOLS is not the second tab.
+check and a run against a small fake game. Diagnostic 0.22 then
+showed that PISTOLS can be the only tab: one `gain_focus` on it, 0.6 s after
+the picker opens, lists the pistols. The mod does that now, so there is no
+leftover tab to hide. Still to test in-game: this version, and spawning in a
+match with both parts in one mod.
 
 After the in-game test: push when the user says so. The diagnostic stays in
 `tools/` for later questions; never enable it together with the mod.

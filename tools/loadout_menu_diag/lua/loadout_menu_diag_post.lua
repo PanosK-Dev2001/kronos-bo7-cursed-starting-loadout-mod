@@ -167,6 +167,8 @@
 --     PICKER TWO TABS / REMOVE TAB   test B
 --     PICKER LONE TAB        test A
 --     PICKER FUNCTIONS       functions the tab, the row and its parent have
+--        Result: test A works at the first try (gain_focus), so no second tab
+--        is needed. Test B: SetAlpha(0) hides the tab, but also BUILDS later.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.

@@ -4,9 +4,8 @@
 -- screens lock every slot. This file changes that, in Cursed modes only:
 --   1. The pistol (primary) and melee slots can be edited.
 --   2. Tactical and lethal stay locked, and show the game's own padlock.
---   3. The primary slot's weapon picker offers pistols only. If something
---      else is equipped, its class stays as a second tab and the picker
---      switches to the pistols by itself.
+--   3. The primary slot's weapon picker offers pistols only, also when
+--      something else is equipped.
 -- The scripts folder then gives the player those weapons in the match.
 -- The debug log is in cursed_starting_loadout_menu_debug_log_post.lua.
 --
@@ -35,17 +34,15 @@ do
   local WEAPON_CLASS = "#x05bc2faa8af806c59"               -- WEAPON: (weapon name) -> class name
 
   local EQUIPMENT_CARD_FILE = "#x43864af90e0c92084"        -- game file of the tactical and lethal cards
-  local TAB_ROW_FILE = "#x41db74a25852214a1"               -- game file that builds the picker's tabs
 
   local EQUIPMENT_CARDS = {
     tactical = "xhash: #x055b8e2d341f05380",
     lethal = "xhash: #x0ad48027e9fe8a6e9",
   }
   local PADLOCK_ICON = "xhash: #x01ffecc209dece68f"        -- part of each card, normally switched off
-  local CLASS_TAB = "#x0cb1a77bc71036960_"                 -- a picker tab's id, followed by 1, 2, 3...
+  local FIRST_TAB = "#x0cb1a77bc71036960_1"                -- the picker's first tab
 
   local PRIMARY_SLOT = 0                                   -- the picker's "weaponSlot"; melee is 2
-  local PISTOL_CLASS = "weapon_pistol"
   -- Melee is allowed too, because the melee slot uses the same picker.
   local ALLOWED_CLASSES = { weapon_pistol = true, weapon_melee = true, weapon_melee2 = true }
   -- The second part of a weapon name is its kind: sat_PI_alcor, t10_ME_knife.
@@ -56,7 +53,7 @@ do
   ---------------------------------------------------------------------------
   local RETRY_MS = 250                   -- pause between two tries to find a widget
   local MAX_TRIES = 20
-  local SWITCH_TAB_AFTER_MS = 600        -- let the picker finish opening first
+  local FOCUS_TAB_AFTER_MS = 600        -- let the picker finish opening first
   local HOOK_RETRY_MS = 1000
   local MAX_HOOK_TRIES = 120
 
@@ -75,8 +72,6 @@ do
     in_loadout_menus = false,
     is_cursed = false,                   -- the game said "locked" on the latest loadout screen
     picker_open = false,                 -- the weapon picker is open, in Cursed
-    equipped_class = nil,                -- class of the equipped primary, only when it is not a pistol
-    tab_classes = {},                    -- classes that got a tab, in order
   }
   rawset(_G, "CursedStartingLoadoutMenu", state)
 
@@ -255,15 +250,7 @@ do
     if not state.picker_open or is_restricted ~= false or type(class_name) ~= "string" or class_name == "" then
       return is_restricted
     end
-    local is_allowed = ALLOWED_CLASSES[class_name] == true or class_name == state.equipped_class
-    -- The tabs are built in the order they are asked about. Remember it, so
-    -- we know which one is the pistols tab without reading its text.
-    if is_allowed and was_called_from(TAB_ROW_FILE) then
-      local known = false
-      for _, name in ipairs(state.tab_classes) do known = known or name == class_name end
-      if not known then state.tab_classes[#state.tab_classes + 1] = class_name end
-    end
-    return not is_allowed
+    return not ALLOWED_CLASSES[class_name]
   end
 
   local function answer_weapon_check(is_restricted, weapon_name)
@@ -272,41 +259,30 @@ do
     return kind ~= nil and not ALLOWED_KINDS[kind]         -- names we don't recognise stay allowed
   end
 
-  -- Before the picker is built: which class is equipped, if not a pistol?
-  local function prepare_picker(picker_data)
-    state.equipped_class = nil
-    state.tab_classes = {}
-    local slot = get_field(picker_data, "weaponSlot")
-    if slot == PRIMARY_SLOT then
-      local controller = get_field(picker_data, "controllerIndex") or 0
-      local weapon_name = call_game_function("LOADOUT", EQUIPPED_WEAPON, controller, PRIMARY_SLOT)
-      local class_name = type(weapon_name) == "string" and call_game_function("WEAPON", WEAPON_CLASS, weapon_name) or nil
-      if type(class_name) == "string" and class_name ~= "" and not ALLOWED_CLASSES[class_name] then
-        state.equipped_class = class_name
-      end
-    end
-    log_line("weapon picker: slot " .. tostring(slot) .. ", extra tab " .. tostring(state.equipped_class))
+  -- The class of the equipped primary weapon, such as "weapon_assault".
+  local function equipped_primary_class(controller)
+    local weapon_name = call_game_function("LOADOUT", EQUIPPED_WEAPON, controller, PRIMARY_SLOT)
+    if type(weapon_name) ~= "string" then return nil end
+    return call_game_function("WEAPON", WEAPON_CLASS, weapon_name)
   end
 
-  -- With a non-pistol equipped the picker opens on that weapon's tab. Give
-  -- the pistols tab focus, once, which selects it like a controller does.
-  -- Leave the tabs alone after that: when the player picks a weapon, the
-  -- game reuses the same tabs for BUILDS and STORE.
-  local function switch_to_pistols(picker, picker_data)
-    if state.equipped_class == nil then return end
-    log_line("tabs: " .. table.concat(state.tab_classes, ", "))
-    local pistols_number = nil
-    for number, class_name in ipairs(state.tab_classes) do
-      if class_name == PISTOL_CLASS then pistols_number = number end
-    end
-    if pistols_number == nil then return end               -- the player can still click the tab
+  -- The picker opens on the class of the equipped weapon. If that is not a
+  -- pistol, the list shows only that weapon, although PISTOLS is the only
+  -- tab. Give the tab focus, once, like a controller does: then the game
+  -- lists the pistols. Leave the tab alone after that: when the player picks
+  -- a weapon, the game reuses it for BUILDS.
+  local function list_the_pistols(picker, picker_data)
+    local slot = get_field(picker_data, "weaponSlot")
+    local controller = get_field(picker_data, "controllerIndex") or 0
+    local class_name = slot == PRIMARY_SLOT and equipped_primary_class(controller) or nil
+    log_line("weapon picker: slot " .. tostring(slot) .. ", equipped class " .. tostring(class_name))
+    if type(class_name) ~= "string" or class_name == "" or ALLOWED_CLASSES[class_name] then return end
 
-    keep_trying_on_screen(picker, SWITCH_TAB_AFTER_MS, "pistols tab not found", function()
-      local tab = find_widget(picker, CLASS_TAB .. pistols_number)
-      if tab == nil then return false end
-      local controller = get_field(picker_data, "controllerIndex") or 0
-      tab:processEvent({ name = "gain_focus", controller = controller, focusType = FocusType.Gamepad })
-      log_line("switched to the pistols, tab " .. pistols_number)
+    keep_trying_on_screen(picker, FOCUS_TAB_AFTER_MS, "pistols tab not found", function()
+      local pistols_tab = find_widget(picker, FIRST_TAB)
+      if pistols_tab == nil then return false end
+      pistols_tab:processEvent({ name = "gain_focus", controller = controller, focusType = FocusType.Gamepad })
+      log_line("pistols tab focused, the pistols should be listed now")
       return true
     end)
   end
@@ -327,14 +303,13 @@ do
 
     state.picker_open = state.in_loadout_menus and state.is_cursed
       and tostring(screen_name):find(WEAPON_PICKER, 1, true) ~= nil
-    if state.picker_open then prepare_picker(screen_data) end
   end
 
   local function after_screen_is_built(screen_name, screen_data, screen)
     state.screens_built = state.screens_built + 1
     if screen == nil then return end
     if state.picker_open then
-      switch_to_pistols(screen, screen_data)
+      list_the_pistols(screen, screen_data)
     elseif state.is_cursed and is_one_of(screen_name, LOADOUT_SCREENS) then
       log_line("Cursed loadout screen: pistol and melee open, tactical and lethal locked")
       show_padlocks(screen)

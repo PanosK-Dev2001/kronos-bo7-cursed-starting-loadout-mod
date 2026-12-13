@@ -188,8 +188,8 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     changed the label next to the weapon to "PISTOL"), and
     `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
     weapon (0.17).
-  - With only PISTOLS left there is nothing to switch from: the tab already
-    counts as selected and cannot be clicked.
+  - With only PISTOLS left the tab already counts as selected and cannot be
+    clicked. The `gain_focus` event below does work on it.
   - **PROVEN (0.20, 2026-12-13): keep the equipped weapon's class as a second
     tab.** The picker then opens on that class (only the equipped weapon is in
     it), and clicking PISTOLS lists all pistols. Equipping one works, and the
@@ -215,8 +215,12 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     same row shows BUILDS and STORE. Sending the player back to PISTOLS
     whenever the first tab was selected therefore made an endless loop (44
     times in the log), and hiding the first tab (`SetVisible(false)`) did not
-    last 250 ms. Both were removed. Diagnostic 0.22 looks for a way to list
-    the pistols with PISTOLS as the only tab, or to really remove the other.
+    last 250 ms. Both were removed.
+  - **PROVEN (0.22, 2026-12-13, light machine gun equipped): no second tab is
+    needed.** With PISTOLS as the only tab, one `gain_focus` on it (id
+    `#x0cb1a77bc71036960_1`, 0.7 s after the picker opens) lists all pistols.
+    The mod now does this. Also seen: a tab's `SetAlpha(0, 0)` lasts, but the
+    same tab then stays invisible as BUILDS.
 - **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
   `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
   our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts

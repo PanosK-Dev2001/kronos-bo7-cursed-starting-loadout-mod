@@ -120,9 +120,9 @@ the player edit the normal Zombies loadout, which the scripts read later.
 | `find_game_function`, `call_game_function`, `wrap_game_function` | Find a game function by its hash, call it, or wrap it (once) |
 | `answer_lock_check( is_locked )` | The lock: lifted, except when the tactical / lethal card's file asks. Also how we know it is Cursed |
 | `show_padlocks( screen )` | Switches on the padlock icon of both cards |
-| `answer_class_check`, `answer_weapon_check` | While the picker is open: restrict everything but pistols and melee. Notes the order of the tabs |
-| `prepare_picker( picker_data )` | Before the picker is built: is something else than a pistol equipped? Its class keeps a tab |
-| `switch_to_pistols( picker, picker_data )` | With a non-pistol equipped: gives the pistols tab focus once, so the game switches to it. Never touch the tabs after that: the game reuses them for BUILDS and STORE |
+| `answer_class_check`, `answer_weapon_check` | While the picker is open: restrict everything but pistols and melee. |
+| `equipped_primary_class( controller )` | Class of the equipped primary, such as `weapon_assault` |
+| `list_the_pistols( picker, picker_data )` | With a non-pistol equipped: gives the PISTOLS tab focus once, so the game lists the pistols. Never touch the tab after that: the game reuses it for BUILDS |
 | `before_screen_is_built`, `after_screen_is_built`, `hook_build_menu` | The hook on `MenuBuilder.buildMenu` |
 | `state.stop()` | Undoes everything when the file is loaded again |
 
