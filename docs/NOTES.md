@@ -187,6 +187,8 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
     class as a second tab, finds the row on screen (a widget with `FocusTab`)
     and switches to PISTOLS with
     `row:FocusTab(controller, index, FocusType.Gamepad)`; being tested.
+  - Texts read with `widget:getText()` carry invisible marker characters (codes
+    30 and 31). Remove them (`text:gsub("%c", "")`) before comparing.
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:

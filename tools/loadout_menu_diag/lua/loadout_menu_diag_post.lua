@@ -1367,6 +1367,15 @@ do
     log_picker("EQUIPPED " .. short_text(weapon_name) .. ", extra tab for class " .. tostring(diag.picker_extra_class))
   end
 
+  -- The text a widget shows. The game puts invisible marker characters
+  -- (codes 30 and 31) around its texts; without removing them no text
+  -- ever equals "PISTOLS".
+  local function shown_text(widget)
+    local text = safe_call(widget, "getText")
+    if type(text) ~= "string" then return nil end
+    return (text:gsub("%c", ""))
+  end
+
   -- Is this text visible somewhere under a widget?
   local function has_visible_text(start, wanted_text)
     local visited = 0
@@ -1374,7 +1383,7 @@ do
       visited = visited + 1
       if visited > 4000 or depth > 24 then return false end
       if safe_call(widget, "IsVisible") == false or safe_call(widget, "GetAlpha") == 0 then return false end
-      if safe_call(widget, "getText") == wanted_text then return true end
+      if shown_text(widget) == wanted_text then return true end
       local child = safe_call(widget, "getFirstChild")
       while child ~= nil do
         if search(child, depth + 1) then return true end
