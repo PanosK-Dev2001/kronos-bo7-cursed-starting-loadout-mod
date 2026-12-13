@@ -11,7 +11,7 @@
 //  Q3. Does "no vest" stay that way, or does the game hand armor out again
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
-//  Q5. Can the wall be green for level 1?
+//  Q5. Can the chalk be blue, then purple, then orange? Is there a chalk green?
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
 // 2 blue, 3 purple.
@@ -24,7 +24,6 @@
 #using scripts\common\utility;
 #using scripts\mp\armor;
 #using scripts\mp\common\utility\game_utility;
-#using scripts\mp\common\utility\outline;
 #using scripts\mp\currency;
 #using scripts\mp\interaction;
 #using scripts\mp\wallbuy;
@@ -46,6 +45,10 @@ function init()
     level.awd_test_essence = 20000;         // enough for all three vests (2500 + 4000 + 10000)
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
+    level.awd_older_looks = [ "green", "base", "blue", "purple", "orange" ];
+    level.awd_seconds_per_look = 4;
+    level.awd_older_wall_distance = 70;
+    level.awd_near_wall_distance = 400;
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
     level.awd_report_store = "armor_diag";  // folder under cod25/kronos/
@@ -65,7 +68,7 @@ function init()
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
     level thread awd_use_our_hint_on_all_walls();
-    level thread awd_show_green_vests();
+    level thread awd_show_older_chalk();
 }
 
 function private awd_is_cursed_mode()
@@ -139,6 +142,7 @@ function private awd_on_armor_purchased( params )
     if ( isplayer( self ) )
     {
         self.awd_has_bought_a_vest = 1;
+        self thread awd_show_next_color( params.armor_level );
         self iprintlnbold( "[ARMOR TEST] bought vest level " + awd_to_text( params.armor_level ) + " for " + awd_to_text( params.cost ) );
     }
 }
@@ -152,9 +156,10 @@ function private awd_on_armor_purchased( params )
 // which are ALL drawn orange. There is no green (see Q5).
 //
 // Titles: the game has "Level II Armor Vest" and "Level III Armor Vest" but no
-// "Level I". Until we have a safe way to show our own text, use the text of the
-// vest pickup, "Armor Vest: Lv1.". Only give the game text NAMES (&"..."): plain
-// text as a title is a suspect for the 0.4 crash.
+// "Level I". Here the wall gets the text of the vest pickup, "Armor Vest: Lv1.",
+// and this tool's Lua file changes that into "Level I Armor Vest" on the screen.
+// Only give the game text NAMES (&"..."): plain text as a title is one of
+// the two suspects for the 0.4 crash (DEV ERROR 0x491B87DE).
 function private awd_use_our_hint_on_all_walls()
 {
     level endon( #"game_ended" );
@@ -224,63 +229,85 @@ function private awd_armor_wall_hint( armor_wall, player )
 }
 
 // ---------------------------------------------------------------------
-// Q5: a green wall
+// Q5: chalk colours
 // ---------------------------------------------------------------------
 
-// The wall itself has no green look. So hang a vest model on it (the game does
-// that too, after a purchase) with the green outline the Mystery Box puts
-// around green weapons. Shown until somebody owns a vest.
-//
-// 0.4 crashed (DEV ERROR 0x491B87DE) while it also tried plain text as a title
-// and changed the HUD's vest number. Both are gone: one new thing per test.
-// Every step is logged and saved BEFORE it runs, so the log shows where it stops.
-function private awd_show_green_vests()
+// Tried and rejected: a vest model with a thin green outline (0.5) worked, but
+// does not look like chalk. So now only the game's own chalk:
+//   selling level 1: blue, the normal look
+//   selling level 2: purple. We think the wall takes its colour from the HUD's
+//                    vest number, so show that player number 2 instead of 1.
+//   selling level 3: orange, the wall's own "orange" look
+// Every step is logged and saved BEFORE it runs, so a crash shows where it was.
+// self = the player who bought.
+function private awd_show_next_color( vest_level )
+{
+    self endon( #"disconnect" );
+    level endon( #"game_ended" );
+    wait 0.5;    // after the game's own update
+    if ( vest_level == 1 )
+    {
+        awd_log_and_save( "COLOR selling level 2: HUD vest number 2 (purple?)" );
+        self setclientomnvar( "ui_armor_current_level", 2 );
+        awd_log_and_save( "COLOR HUD vest number set" );
+        return;
+    }
+    awd_log_and_save( "COLOR vest level is " + vest_level + ": wall look orange" );
+    foreach ( armor_wall in awd_find_armor_walls() )
+    {
+        armor_wall setscriptablepartstate( "wallbuy", "orange" );
+    }
+    awd_log_and_save( "COLOR wall look set" );
+}
+
+// Last chance for a chalk green: the two older armor walls, left and right of
+// the real one, showing each of their looks in turn. You can't buy from them.
+// Changing values are kept in level.awd_... fields: local variables changed
+// inside a loop with waits came out undefined in 0.1 (and probably in 0.4).
+function private awd_show_older_chalk()
 {
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
     wait 3;    // after the vest is taken away
-    level.awd_vest_models = [];
-    awd_log_and_save( "GREEN start" );
+    level.awd_older_walls = [];
     foreach ( armor_wall in awd_find_armor_walls() )
     {
-        awd_hang_green_vest( armor_wall );
+        awd_spawn_older_wall( armor_wall, "wallbuy_zm_t10_armor_rare", 1 );
+        awd_spawn_older_wall( armor_wall, "wallbuy_zm_t10_armor_epic", -1 );
     }
-    awd_log_and_save( "GREEN done, vests hung=" + level.awd_vest_models.size );
+    awd_log_and_save( "OLDER walls shown=" + level.awd_older_walls.size );
 
+    level.awd_look_number = 0;
     while ( awd_everybody_has_no_vest() )
     {
-        wait 0.25;
-    }
-    awd_log_and_save( "GREEN removing, somebody owns a vest" );
-    foreach ( vest_model in level.awd_vest_models )
-    {
-        if ( isdefined( vest_model ) )
+        level.awd_look = level.awd_older_looks[ level.awd_look_number ];
+        awd_log_and_save( "OLDER look " + level.awd_look );
+        foreach ( older_wall in level.awd_older_walls )
         {
-            vest_model delete();
+            older_wall setscriptablepartstate( "wallbuy", level.awd_look );
         }
+        awd_tell_players_near_a_wall( "[ARMOR TEST] left and right: " + level.awd_look );
+        level.awd_look_number = ( level.awd_look_number + 1 ) % level.awd_older_looks.size;
+        wait level.awd_seconds_per_look;
     }
-    awd_log_and_save( "GREEN removed" );
+
+    awd_log_and_save( "OLDER removing" );
+    foreach ( older_wall in level.awd_older_walls )
+    {
+        older_wall freescriptable();
+    }
+    level.awd_older_walls = [];
+    awd_log_and_save( "OLDER removed" );
 }
 
-function private awd_hang_green_vest( armor_wall )
+// side: 1 = to the right of the wall buy, -1 = to the left.
+function private awd_spawn_older_wall( armor_wall, object_name, side )
 {
-    awd_log_and_save( "GREEN 1 the wall has a vest model=" + isdefined( armor_wall.wallbuy_spawn_model ) );
-    if ( !isdefined( armor_wall.wallbuy_spawn_model ) )
+    level.awd_new_object = spawnscriptable( object_name, armor_wall.origin + anglestoright( armor_wall.angles ) * ( side * level.awd_older_wall_distance ), armor_wall.angles );
+    if ( isdefined( level.awd_new_object ) )
     {
-        return;
+        level.awd_older_walls[ level.awd_older_walls.size ] = level.awd_new_object;
     }
-    // Same turn as the game uses when it hangs the vest there.
-    level.awd_new_vest = utility::spawn_model( armor_wall.wallbuy_spawn_model, armor_wall.origin, armor_wall.angles + ( 0, 0, 90 ) );
-    awd_log_and_save( "GREEN 2 model created=" + isdefined( level.awd_new_vest ) );
-    if ( !isdefined( level.awd_new_vest ) )
-    {
-        return;
-    }
-    level.awd_vest_models[ level.awd_vest_models.size ] = level.awd_new_vest;
-    level.awd_new_vest notsolid();
-    awd_log_and_save( "GREEN 3 adding the outline" );
-    level.awd_new_outline = outline::outlineenableforall( level.awd_new_vest, "outline_depth_green", "level_script" );
-    awd_log_and_save( "GREEN 4 outline id=" + awd_to_text( level.awd_new_outline ) );
 }
 
 function private awd_everybody_has_no_vest()
@@ -293,6 +320,29 @@ function private awd_everybody_has_no_vest()
         }
     }
     return true;
+}
+
+function private awd_tell_players_near_a_wall( message )
+{
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && player awd_is_near_a_wall() )
+        {
+            player iprintlnbold( message );
+        }
+    }
+}
+
+function private awd_is_near_a_wall()
+{
+    foreach ( armor_wall in awd_find_armor_walls() )
+    {
+        if ( distance2d( self.origin, armor_wall.origin ) < level.awd_near_wall_distance )
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------------

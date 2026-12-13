@@ -226,3 +226,4 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | Guessed a "Level I" title by name; the game showed the raw code name | Look the text up first (`localize/ens/` in the public data). It doesn't exist |
 | Diagnostic 0.4 crashed twice with DEV ERROR 0x491B87DE, about 36 s in, and the green vest never reported | Cause not proven. Suspects: plain text as a hint title, or `ui_armor_current_level` 2 without a vest (due at about 36 s). 0.5 drops both and only tries the green vest, saving each step to the log before it runs |
 | 0.4 tried several new things at once, so the crash had several suspects | One risky thing per test |
+| Green outline around a vest model (0.5) worked but looked bad | A thin line is not chalk. 0.6 only uses the game's own chalk colours |

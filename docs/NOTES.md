@@ -347,17 +347,23 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   `"orange"` are all drawn **orange**. There is no green vest outline.
 - **Wanted look (user, 2026-12-13):** green for level 1; if that is impossible,
   blue for level 1, purple for level 2, orange for level 3.
-- **Ideas being tried (0.4), not proven:** green = the vest model on the wall with
-  the outline the Mystery Box uses (`outline::outlineenableforall( model,
-  "outline_depth_green", "level_script" )`; `outlineenableforplayer` exists too).
-  (Being tried in 0.5.) Blue, purple, orange = the wall may take its `"universal"` colour from the
-  per-player HUD number `ui_armor_current_level` (0 to 4). Changing it by hand is the
-  other crash suspect.
+- **Green outline (0.5): works, rejected.** The vest model with the outline
+  `outline_depth_green` showed up on all 4 walls without a crash, but it is a
+  thin line, not chalk. The look must be the game's own chalk.
+- **Being tried in 0.6, not proven:** level 1 blue = the normal `"universal"`
+  look; level 2 purple = `"universal"` while the per-player HUD number
+  `ui_armor_current_level` says 2 (changing that number without a vest is a
+  suspect for the 0.4 crash; here the player owns one); level 3 orange = the
+  `"orange"` look. Last chance for a chalk green: the older walls
+  `wallbuy_zm_t10_armor_rare` / `_epic`.
 - **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
   (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
   The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.
   We want the first. Plain text as a title is a suspect for the 0.4 crash,
-  so only give the game text names until that is settled.
+  so only give the game text names until that is settled. Being tried in 0.6:
+  the GSC part sets "Armor Vest: Lv1." and a Lua file rewrites it on the screen
+  (`_DataSources.cg.hud.hints.interactiveObject.title`, `GetValue`/`SetValue`)
+  as the level 2 title with "II" changed to "I".
 - The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
   `ens_ingame_zm.json`). Look there before guessing a text name.
 
