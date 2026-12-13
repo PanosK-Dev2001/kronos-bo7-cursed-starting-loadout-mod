@@ -136,3 +136,77 @@ can read without knowing the engine.
 Merge the branch after review; push when the user says so. Ideas: a one-command
 offline compile check, in-game self-tests for the small helper functions, and
 co-op testing.
+
+## 2026-12-11: unlocking the Cursed pre-match loadout (branch `diag/loadout-menu-lua`)
+
+### The goal
+In Cursed, the Ready Up screen's Edit Loadout shows the weapon, melee and
+equipment slots locked. Unlock only the pistol and melee slots, and let the
+primary slot pick pistols only. The GSC mod already hands out whatever the
+loadout holds, so this is UI-only (Lua).
+
+### How it went
+1. **Learned UI mods from what was installed:** Kronos's own HUD themes
+   (`bo3_hud`, ...) and Vega Menu (read only, no license). Both are Lua with
+   `"type": "ui"`; Vega wraps `MenuBuilder.buildMenu` to change menus.
+2. **0.1, list the widgets:** the hook worked first try and named the screens
+   (`ZMLoadoutConfirmation` → `ZMLoadoutOverview`), but slot texts like
+   "WEAPON LOCKED" exist whether or not a slot is locked. Dead end.
+3. **0.2, trace the game modules:** wrapped 3,652 functions in `LOADOUT`,
+   `CONDITIONS`, ... and logged calls. Too noisy (first 6 calls per function,
+   both modes in one launch), but its survey found `Restrictions` and
+   `LockState`.
+4. **0.3, fair comparison:** each different call logged once, one mode per
+   launch (Cursed run, save the log, Standard run). On the Ready Up screen
+   only 3 of ~370 functions answered differently; 2 more per-slot ones on
+   Edit Loadout.
+5. **0.4, flip test:** forced the Standard answer for all 5. Unlocked, and
+   the match started with the picked weapons, but the gamepad stopped
+   working.
+6. **0.5, narrow down:** only `CONDITIONS[#x0fa74a555af5ae806]`, tracer off.
+   Unlocked, gamepad fine, picks reached the match. That check is the lock.
+7. **0.6 to 0.7, who asks the lock:** flip #2 alone also opened tactical and
+   lethal. Probing showed the two "per-slot" checks are gamepad button
+   handlers, and that the lock only ever gets the controller number. But
+   different game files ask it for different cards.
+8. **0.8 / 0.8b, keep the lock for chosen code lines:** 0.8 never found the
+   asking line (`debug.getinfo`), 0.8b did (`debug.traceback`), but the two
+   lines we picked (10310, 10335) changed nothing on screen.
+9. **0.9, keep the lock for the equipment card's file** (2026-12-13):
+   tactical and lethal greyed out and closed, pistol and melee open. This is
+   the rule to ship; the recipe is in `NOTES.md`.
+
+### Pitfalls and their fixes
+| Pitfall | Fix |
+|---|---|
+| Widget lists can't show the lock (labels always exist) | Trace the functions behind the menu instead |
+| Both modes in one launch blurred the comparison | One mode per launch; copy `poi_reg.log` between runs |
+| Logging the first N calls depended on click order | Log each different call/result once per window |
+| Summaries never printed | `Wait()` on a shared widget cancels earlier timers: use our own widget |
+| Gamepad dead in the loadout menus (0.4) | Two of the forced checks were the button handlers, so every press was ignored (found in 0.6). Never flip a check without knowing what it is given |
+| 0.11 found "no difference" between two cards that looked different | It compared only `GetAlpha()`. Compare `IsVisible()` and the text as well |
+| The picker's list ignored two "answer pistol instead" tries (0.17, 0.18) | Stop guessing which question it listens to; do what a click does (0.20, 0.21) |
+| Looking for the text "PISTOLS" on screen never matched | Game texts carry invisible marker characters; strip them with `gsub("%c", "")` |
+| 0.8 silently did nothing | A `pcall` hid the failure. Log the error once instead of swallowing it |
+| Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
+| Endless loop in the weapon picker: BUILDS and STORE threw the player back to the pistols | The game reuses the same tabs for other things. Act once, then leave them alone |
+
+### Next
+The menu part of the mod is written (2026-12-13,
+`lua/cursed_starting_loadout_menu_post.lua`, about 380 lines with comments, its debug log in a file of its own) from the
+proven parts only, in the same mod (`"type": "ui"`, v0.2). It passed a syntax
+check and a run against a small fake game. Diagnostic 0.22 then
+showed that PISTOLS can be the only tab: one `gain_focus` on it, 0.6 s after
+the picker opens, lists the pistols. The mod does that now, so there is no
+leftover tab to hide. Confirmed in-game the same day, and so are
+matches with both parts in one mod: Cursed (rifle equipped, spawned with the
+1911) and Mister Peeks Mayhem (1911 picked, also after Pack-a-Punch), both
+with the picked melee and Zombie Builds.
+
+The diagnostic stays in
+`tools/` for later questions; never enable it together with the mod.
+
+How the padlock was found: 0.13 compared the
+whole screen with normal Cursed and found the real icon, a part that is switched
+off; 0.14 switches it on, which works in Edit Loadout. 0.15 does the same on the
+Confirm Loadout (Ready Up) screen.

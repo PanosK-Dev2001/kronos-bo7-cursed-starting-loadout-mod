@@ -113,6 +113,13 @@ UI Lua. In-game names are only listed where confirmed.
   `acts.exe gscc <file>.gsc -o <out> -g bo7 -p bo7 --name "custom_scripts/<file>.gsc"`.
   Syntax errors come back with file, line and column and a non-zero exit code.
   It does not check links between files; only the game does that.
+- **A mod can have several Lua files**, each named `<name>_post.lua` (Vega Menu
+  has nine). They share data through a global table (`rawset(_G, ...)`); read
+  it when needed, because the load order is not known.
+- **Offline check for Lua files:** the game's menus run LuaJIT. OBS Studio
+  ships the same engine (`C:\Program Files\obs-studio\bin\64bit\lua51.dll`);
+  calling `luaL_loadfile` on it from PowerShell reports syntax errors with the
+  line. With a few fake game tables the file can even be run.
 - `cod25/kronos/crash/crash.txt` logs a "handled fault outside any module" in
   almost every session, since before this mod existed; the match carries on.
   With Kronos's Carry Forward option on (`settings.json` `game.carryForward`)
@@ -125,6 +132,181 @@ UI Lua. In-game names are only listed where confirmed.
 - Gametypes: `zm_rb_r_mod` (Cursed), `zm_rb_r_mod_survival`
   (Cursed Survival), `zm_rb_rh_mod` (Mister Peeks Mayhem), `zm_rb` (standard).
 - Pregame loadout pages (Lua): `ZMLoadoutOverview`, `ZMLoadoutConfirmation`.
+
+## UI (Lua) mods and the pre-match loadout lock
+
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.22).
+
+- **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
+  (name must not clash with a Kronos core Lua file). Kronos runs them in the
+  game's menu Lua (LuaJIT). `KRONOS.log(text)` writes to `cod25/poi_reg.log`
+  as `k1 mod: <text>`; that log is rewritten at every game start.
+- **Every menu is built by `MenuBuilder.buildMenu(name, data)`.** Wrapping it
+  (call the original, return its results) sees every menu open. Menu names
+  arrive as hashes; compare with `xhash("ZMLoadoutOverview")`.
+- **Screens:** Ready Up = `ZMLoadoutConfirmation`; its Edit Loadout =
+  `ZMLoadoutOverview` (the main-menu Loadout is the same menu). The weapon
+  picker opened from a slot is a menu whose name hash is `#x044300646996dd154`
+  (another, `#x098656c93d636232b`, opened from other slots).
+- **Game widgets are not plain Lua tables:** `pairs()` finds no fields and
+  their ids are hashes, so listing widgets can't show which are visible.
+- **Game modules are plain Lua tables** (`LOADOUT`, `CONDITIONS`, `GUNSMITH`,
+  `WEAPON`, `Restrictions`, ...). Their function names are hashes
+  (`CONDITIONS` has 1,527 functions, none with a readable name). A function
+  can be replaced in its table, which is how Kronos's own Lua changes menus.
+- **`Wait()` on the same widget cancels the previous timer.** Use a widget
+  of your own (added to the root) as a timer.
+- **THE CURSED LOCK:** `CONDITIONS[#x0fa74a555af5ae806](controller)` returns
+  `true` in Cursed and `false` in Standard. Making it return `false` while
+  the Ready Up / Edit Loadout menus are open unlocks the pistol and melee
+  slots; picks made there reach the match, and this mod hands them out
+  (tested: Orion pistol + knife, and a sniper pick → 1911 + Castor). The
+  gamepad keeps working with only this change.
+- With that check unlocked, the weapon picker offers **every** weapon class,
+  not just pistols.
+- **How the weapon picker can be filtered** (from the 0.3/0.4 call traces; 0.16
+  tests it). While `#x044300646996dd154` is built, the game asks for every class
+  `Restrictions[#x0d90a19e867ee86ba](class)` and for weapons
+  `Restrictions[#x01a8455c98823a980](weapon)` (= `IsWeaponRestricted`). Both
+  answered `false` every time we traced them.
+  - Classes asked: `weapon_dm`, `weapon_assault`, `weapon_smg`, `weapon_sniper`,
+    `weapon_shotgun`, `weapon_pistol`, `weapon_dmr`, `weapon_lmg`,
+    `weapon_projectile`, `weapon_melee2`, `weapon_secondary_special`,
+    `weapon_wonder`, `weapon_battle`, `weapon_melee`.
+  - `WEAPON[#x06e2002df32e6fc3c](number, slot)` was asked with slot 1 in one
+    picker opening and slot 3 in another; probably primary and melee (not proven).
+  - **PROVEN (0.16, 2026-12-13): answering `true` hides the class.** With every
+    class except `weapon_pistol`, `weapon_melee` and `weapon_melee2` restricted,
+    the primary picker has one tab, PISTOLS. The melee picker is unaffected.
+  - The picker's menu data says which slot it is for: `weaponSlot` 0 = primary,
+    2 = melee.
+  - The **list** starts in the class of the equipped weapon, not in the first
+    tab. With an assault rifle equipped it showed only that rifle.
+    The obvious questions are **not** what picks that class (tried, the
+    answers were given and the list stayed the same):
+    `WEAPON[#x05bc2faa8af806c59](weapon)` = class of a weapon (0.18; it only
+    changed the label next to the weapon to "PISTOL"), and
+    `LOADOUT[#x05332ce251602c7a1](controller, slot)` = name of the equipped
+    weapon (0.17).
+  - With only PISTOLS left the tab already counts as selected and cannot be
+    clicked. The `gain_focus` event below does work on it.
+  - **PROVEN (0.20, 2026-12-13): keep the equipped weapon's class as a second
+    tab.** The picker then opens on that class (only the equipped weapon is in
+    it), and clicking PISTOLS lists all pistols. Equipping one works, and the
+    next time only the PISTOLS tab is there.
+  - The class tabs are not a `TabManager`: no `SetTabs` call (0.19) and no
+    part on the screen with `FocusTab` (0.20).
+  - **PROVEN (0.21, 2026-12-13): switch to PISTOLS automatically** by giving
+    the tab focus: `tab:processEvent({ name = "gain_focus", controller = 0,
+    focusType = FocusType.Gamepad })`. `button_action` did nothing. The tab is
+    the widget with id `#x0cb1a77bc71036960_<number>` (2 = second tab; also in
+    its data as `index`), three levels below the menu: menu >
+    `#x0d92753ef0779b5cd` > `#x0dc60d4695ff7ed49` > tab. 0.21 finds it by the
+    English text "PISTOLS"; the mod itself should use the id or index, so it
+    works in every language.
+  - Texts read with `widget:getText()` carry invisible marker characters (codes
+    30 and 31). Remove them (`text:gsub("%c", "")`) before comparing.
+  - **The mod's own version (v0.2) works in-game** (2026-12-13, marksman rifle
+    equipped: tabs `weapon_dmr`, `weapon_pistol`; switched by itself). The
+    marksman tab could still be opened, though it held only the equipped rifle.
+    Every tab hears which one was selected: event `#x0b286975db5a765b3` with
+    `index`.
+  - **The tabs are reused** (2026-12-13): once the player picks a weapon, the
+    same row shows BUILDS and STORE. Sending the player back to PISTOLS
+    whenever the first tab was selected therefore made an endless loop (44
+    times in the log), and hiding the first tab (`SetVisible(false)`) did not
+    last 250 ms. Both were removed.
+  - **PROVEN (0.22, 2026-12-13, light machine gun equipped): no second tab is
+    needed.** With PISTOLS as the only tab, one `gain_focus` on it (id
+    `#x0cb1a77bc71036960_1`, 0.7 s after the picker opens) lists all pistols.
+    The mod now does this, confirmed in-game (2026-12-13). Also seen: a tab's `SetAlpha(0, 0)` lasts, but the
+    same tab then stays invisible as BUILDS.
+- **One mod can hold both GSC and Lua.** Vega Menu does: `"type": "ui"` with a
+  `lua` and a `scripts` folder. Kronos's log also lists the `scripts` folder of
+  our `"type": "ui"` diagnostic when it loads scripts ("gsc: custom scripts
+  from ..."). Our own mod is built this way since v0.2 and both parts work in-game (2026-12-13).
+- **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
+  in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
+  whole mode and is never told which slot it is for, so look at who asks:
+  1. Wrap `CONDITIONS[#x0fa74a555af5ae806]` while the Ready Up / Edit Loadout
+     menus are open.
+  2. On each call read the call chain with `debug.traceback("", 1)`.
+  3. If the chain contains the **equipment card file `#x43864af90e0c92084`**,
+     return the game's own answer (`true`, locked). Otherwise return `false`.
+
+  Result: the tactical and lethal cards are greyed out and can't be opened;
+  pistol and melee stay open. Only one chain needs to keep the lock:
+  `#x4541b1f72c4f3396a:11637` (`PreExecute`: may this card's button run) ←
+  `#x459cd0757d7411bd9:670` ← `:731` (`SetCommand`) ←
+  `#x43864af90e0c92084:1108` (equipment card). The weapon card asks the same
+  line from `#x466a622ece6906938:1705`, which is how the two are told apart.
+  Missing with this alone: the small padlock icon on the two cards.
+- **Equipment rule confirmed with 0.10** (2026-12-13): the pistol/melee picker
+  and the field upgrade picker (`#x013b806f669a6bb82`) open, the
+  tactical/lethal picker never does.
+- **The padlock icon:** in 0.10 the only screenshot with padlocks was normal
+  Cursed, where all four cards have one. Card widget ids inside Edit Loadout:
+  tactical `#x055b8e2d341f05380`, lethal `#x0ad48027e9fe8a6e9`.
+- **THE PADLOCK ICON** (found with 0.13, 2026-12-13): every card has a padlock
+  part, id `#x01ffecc209dece68f`, directly under the card. It is switched off
+  with `SetVisible(false)`; its alpha is always 1, so comparing `GetAlpha()`
+  alone (0.11) missed it. On tactical and lethal it is the only part of the
+  card that differs between our rule and normal Cursed. Show it with
+  `icon:SetVisible(true)`: PROVEN in Edit Loadout (0.14), once per screen is
+  enough. Confirm Loadout has the same card ids and needs the same step: PROVEN too (0.15).
+- **The "locked look" animations** (0.11 log): `#x0c89dd680dd6134bc` and
+  `#x08b6113fded6a4d91`. Played on a locked card, its details widget
+  (`#x070095edf07506af0` weapons, `#x084685972b18fb049` equipment) and
+  `#x065366faf6a291813`. Pistol and melee play them only in normal Cursed;
+  tactical and lethal play them with our rule too.
+- `soe_white` is a plain white image that ships with Kronos itself
+  (`Assets/Images/soe_white.png`), usable for drawing simple shapes. 0.13 drew a small padlock on the cards with
+  it (`LUI.UIImage`, `SetAnchorsAndPosition(1, 0, 0, 1, ...)` = measured from the
+  top-right corner): that works, kept only as a fallback.
+- Widget functions seen working in Kronos/Vega: `GetAlpha()`,
+  `SetAlpha(alpha, milliseconds)`, `getFirstChild()`, `getNextSibling()`,
+  `getParent()`, `addElement(widget)`; animations are played with
+  `ACTIONS.AnimateSequence(widget, sequence)`.
+- Keeping the lock for lines 10310 and 10335 instead (0.8b) changed nothing
+  on screen and did not stop the equipment picker from opening.
+- Unlocking for everyone (0.5) also opens tactical and lethal. Equipment
+  picked there is still replaced in the match.
+- **`CONDITIONS[#x0eed23599bb8b5035]` and `[#x0a39864d748316ee1]` are button
+  handlers, not slot checks** (0.6 slot probe). They get `(widget, input)`,
+  where input is a button-press table: `key="DPAD_DOWN"`, `"BUTTON_B"`,
+  `"BUTTON_LSHLDR"`, `button`, `qualifier="dpad"/"gamepad"`, `controller`, and
+  they return true when the press was handled. Test 0.4 forced them to false,
+  so the menus ignored every press: that is why the gamepad died. Never flip them.
+- **Who asks the lock:** only `CONDITIONS[#x08a484c7776ba5ac5](controller)`
+  (game file `#x43a35fac483296bdf` line 10530), always with the controller
+  alone, so the lock itself knows nothing about slots. #x08a484 is asked by:
+  `GUNSMITH[#x015fbbb545075837e]` (can the item be edited), menu `build` and
+  `PreExecute` functions, and several functions in game file
+  `#x4541b1f72c4f3396a` around lines 9005-11637, among them
+  `#x08914e42cf6d0c6ef` (lines 10383-10456; asks both the lock and the
+  Gunsmith check, maybe once per slot).
+  0.7 showed `#x08914e42cf6d0c6ef` lives in `LOADOUT` and is called as
+  `(menu, controller, loadout)` once per Edit Loadout build (loadout data
+  `name = "Custom Loadout 1"`): it sets up the whole overview, not one slot.
+- The lock is asked from these places in game file `#x4541b1f72c4f3396a`
+  (by line): 9005 (data subscriptions), 10335 (in a local function at 10319,
+  run from #x08914e line 10383 while the menu builds), 10249/10273 (focus
+  handler of the pistol and melee slots, which also asks the Gunsmith
+  check), 10310 (another focus handler, seen only when tactical/lethal were
+  focused), 11637 (`PreExecute` of a button command).
+- `GUNSMITH[#x015fbbb545075837e](slot_widget, controller)` is asked only for
+  the pistol and melee slots. The widget's data source holds the weapon:
+  `widget:GetDataSource().ref:GetValue(0)` = `"sat_pi_alcor"` /
+  `"sat_me_ballisticknife"`. Values in data sources are read with
+  `:GetValue(controller)`.
+- **Finding who called a game function:** `debug.traceback("", 1)` works and
+  gives `#file:line` per game frame. `debug.getinfo(level)` found nothing in
+  our test; Kronos only calls `getinfo` with a function.
+- Slot widgets carry a `slotName` field (a userdata; `GetValue` gives nothing).
+- Pickers: pistol and melee open menu `#x044300646996dd154`, tactical and
+  lethal open a different one, `#x0df664ac2918b29f7`.
+- `GUNSMITH[#x015fbbb545075837e](item, controller)` also differs (false in
+  Cursed); it gets its answer from the lock, through #x08a484.
 
 ## Test results (v0.1)
 

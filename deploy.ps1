@@ -1,12 +1,15 @@
 # Copies the mod from this repo into the Kronos mods folder.
 #   .\deploy.ps1                         deploy the mod
-#   .\deploy.ps1 -Diag                   also deploy the diagnostic tool
+#   .\deploy.ps1 -Diag                   also deploy the starting-loadout diagnostic (GSC)
+#   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
-# Only mod.json and scripts/*.gsc are copied. The old compiled cache is
-# deleted so Kronos rebuilds the scripts on the next launch.
+# Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
+# The old compiled cache is deleted so Kronos rebuilds the scripts on the
+# next launch.
 param(
     [string]$KronosDir = "D:\Games\Kronos BO7\cod25\kronos",
-    [switch]$Diag
+    [switch]$Diag,
+    [switch]$MenuDiag
 )
 $ErrorActionPreference = 'Stop'
 
@@ -17,12 +20,23 @@ if (-not (Test-Path $modsDir)) {
 
 function Copy-Mod([string]$Source, [string]$Id) {
     $dst = Join-Path $modsDir $Id
-    New-Item -ItemType Directory -Force (Join-Path $dst 'scripts') | Out-Null
+    New-Item -ItemType Directory -Force $dst | Out-Null
     Copy-Item (Join-Path $Source 'mod.json') $dst -Force
-    Copy-Item (Join-Path $Source 'scripts\*.gsc') (Join-Path $dst 'scripts') -Force
-    $compiled = Join-Path $dst 'scripts\compiled'
-    if (Test-Path $compiled) {
-        Get-ChildItem $compiled -Filter *.gscc | Remove-Item -Force
+
+    # Game scripts (GSC)
+    if (Test-Path (Join-Path $Source 'scripts')) {
+        New-Item -ItemType Directory -Force (Join-Path $dst 'scripts') | Out-Null
+        Copy-Item (Join-Path $Source 'scripts\*.gsc') (Join-Path $dst 'scripts') -Force
+        $compiled = Join-Path $dst 'scripts\compiled'
+        if (Test-Path $compiled) {
+            Get-ChildItem $compiled -Filter *.gscc | Remove-Item -Force
+        }
+    }
+
+    # UI scripts (Lua)
+    if (Test-Path (Join-Path $Source 'lua')) {
+        New-Item -ItemType Directory -Force (Join-Path $dst 'lua') | Out-Null
+        Copy-Item (Join-Path $Source 'lua\*.lua') (Join-Path $dst 'lua') -Force
     }
     Write-Host "Deployed $Id -> $dst"
 }
@@ -30,5 +44,8 @@ function Copy-Mod([string]$Source, [string]$Id) {
 Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_starting_loadout') 'cursed_starting_loadout'
 if ($Diag) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\starting_loadout_diag') 'starting_loadout_diag'
+}
+if ($MenuDiag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\loadout_menu_diag') 'loadout_menu_diag'
 }
 Write-Host "Done. Enable the mod in the Kronos launcher if it is not already on."

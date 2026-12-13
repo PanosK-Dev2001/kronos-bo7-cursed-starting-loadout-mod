@@ -23,7 +23,11 @@ instead, built with **your saved Zombie Build** (attachments, camo, everything).
   wall-buys, Pack-a-Punch) keeps Cursed Reimagined's behaviour.
 - Pack-a-Punch, rarity upgrades and going down all work normally. The stock
   game still makes the 1911 akimbo when you Pack-a-Punch it.
-- No menu needed: pick your weapons in the normal pregame loadout.
+- **Pick right before the match:** on the Confirm Loadout screen of a Cursed
+  match, Edit Loadout now opens the pistol and melee slots. The pistol slot
+  offers pistols only; tactical and lethal stay locked, as in normal Cursed.
+- Your picks are saved in your normal Zombies loadout, so picking them in the
+  Zombies menu works too.
 
 ## Install
 
@@ -39,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 
 What it does:
 
-- Copies `mod/cursed_starting_loadout/mod.json` and `scripts/*.gsc` into
+- Copies `mod/cursed_starting_loadout/mod.json`, `scripts/*.gsc` and `lua/*.lua` into
   `cod25/kronos/mods/cursed_starting_loadout/`.
 - Deletes the old compiled cache (`scripts/compiled/*.gscc`), so Kronos
   rebuilds the scripts on the next launch instead of running an outdated copy.
@@ -50,6 +54,7 @@ Options:
 | Option | Does |
 |---|---|
 | `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
+| `-MenuDiag` | Also deploys the menu diagnostic (`tools/loadout_menu_diag`). Never enable it together with the mod |
 | `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
 
 Why `-ExecutionPolicy Bypass`: Windows blocks local `.ps1` scripts by default.
@@ -62,11 +67,12 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-One setting at the top of `scripts/cursed_starting_loadout.gsc`:
+Two settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
 | `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
+| `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout
 
@@ -74,6 +80,7 @@ One setting at the top of `scripts/cursed_starting_loadout.gsc`:
 |---|---|
 | `mod/cursed_starting_loadout/` | The mod |
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
+| `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |
