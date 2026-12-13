@@ -308,6 +308,34 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 - `GUNSMITH[#x015fbbb545075837e](item, controller)` also differs (false in
   Cursed); it gets its answer from the lock, through #x08a484.
 
+## Armor and the armor wall buy (for the v0.3 idea)
+
+**Read in decompiled scripts, not yet tested in-game** (test tool:
+`tools/armor_wallbuy_diag`). The stock scripts are not on this PC, but public
+decompiled copies exist on GitHub: `ate47/bo7-source` and
+`ProjectHiNAtyu/CoDs_GSC_Wiki_Library_IW8Plus` (path `07_SAT/`). Read them for
+facts only, never copy code. The files here are `mp/wallbuy.gsc`,
+`mp/wallbuy_armor.gsc`, `mp/armor.gsc` and `mp/zm/systems/zm_armor.gsc`.
+
+- **Vest level** = `player.platecarrierlevel` (1 green, 2 blue, 3 purple).
+  Points: `player.armorhealth` out of `player.maxarmorhealth`. Spawning gives
+  level 1 unless the player already has a level.
+- **One wall, all maps.** Maps only mark the spot. Every armor wall is created by
+  the same function, from one shared list (`zm_sat_wallbuys`), as the same
+  object, `wallbuy_zm_sat_armor_universal`. No map script mentions it.
+- **It sells vest level + 1** (at most 3; 4 = golden with a relic tier).
+  Prices are in `level.var_139e91e252a2df0c[ level ].costbase`: level 2 = 4000,
+  level 3 = 10000, **no entry for level 1**.
+- **Look:** part `"wallbuy"` of the object, normally `"universal"`; weapon walls
+  use `"green"`, `"blue"`, `"purple"`, `"orange"`, `"base"`. Shared by all players.
+- **Text:** the game's text for level 1 has the level 2 title.
+- **Plates without a vest** can be carried but not used: the game sees 0 of 0
+  points as "armor full".
+- The game's "no armor" mode (`zmmodenoarmor`) also changes what the wall buy
+  does, so it is not the way to start without a vest.
+- **Cursed Reimagined** already starts without armor and sells level 1 for 2500,
+  then 4000, 10000 and golden for 25000. Ours must step aside when it is on.
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

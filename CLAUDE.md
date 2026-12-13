@@ -27,7 +27,7 @@ normal Zombies loadout, using their full Zombie Build.
 
 1. Edit in this repo (`mod/cursed_starting_loadout/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
-   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`). It clears the compiled
+   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`). It clears the compiled
    cache so Kronos recompiles.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).
 4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_starting_loadout\debug_<mode>.json`.
