@@ -7,12 +7,11 @@
 // Questions this answers:
 //  Q1. Does the game have a price for a level 1 vest? If we add one, does the
 //      game's own purchase code sell level 1, then 2, then 3?
-//  Q2. What does the wall look like while you own no vest, and can its title say
-//      "Level I Armor Vest"?
+//  Q2. What does the wall look like while you own no vest?
 //  Q3. Does "no vest" stay that way, or does the game hand armor out again
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
-//  Q5. Can the wall be green for level 1? If not: blue, then purple, then orange?
+//  Q5. Can the wall be green for level 1?
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
 // 2 blue, 3 purple.
@@ -47,10 +46,6 @@ function init()
     level.awd_test_essence = 20000;         // enough for all three vests (2500 + 4000 + 10000)
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
-    level.awd_seconds_per_title = 3;
-    level.awd_seconds_per_color_idea = 6;
-    level.awd_near_wall_distance = 400;
-    level.awd_level_1_title = "Level I Armor Vest";
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
     level.awd_report_store = "armor_diag";  // folder under cod25/kronos/
@@ -70,7 +65,7 @@ function init()
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
     level thread awd_use_our_hint_on_all_walls();
-    level thread awd_show_color_ideas();
+    level thread awd_show_green_vests();
 }
 
 function private awd_is_cursed_mode()
@@ -157,7 +152,9 @@ function private awd_on_armor_purchased( params )
 // which are ALL drawn orange. There is no green (see Q5).
 //
 // Titles: the game has "Level II Armor Vest" and "Level III Armor Vest" but no
-// "Level I". 0.3 tries two ways to show our own text, marked A and B.
+// "Level I". Until we have a safe way to show our own text, use the text of the
+// vest pickup, "Armor Vest: Lv1.". Only give the game text NAMES (&"..."): plain
+// text as a title is a suspect for the 0.4 crash.
 function private awd_use_our_hint_on_all_walls()
 {
     level endon( #"game_ended" );
@@ -222,105 +219,68 @@ function private awd_armor_wall_hint( armor_wall, player )
     {
         return hint;    // the game's own titles for level 2 and 3
     }
-    if ( int( gettime() / ( level.awd_seconds_per_title * 1000 ) ) % 2 == 0 )
-    {
-        // A: plain text where the game normally puts a text name. "^B" is the
-        // style code its other two titles start with.
-        hint.title = "^B" + "A: " + level.awd_level_1_title;
-    }
-    else
-    {
-        // B: a game text that is only a placeholder ("^B&&1", the Mystery Box
-        // shows weapon names with it), filled in with our text.
-        hint.title = &"shared_hintstrings/magicbox_grab_weapon";
-        hint.params = [ "B: " + level.awd_level_1_title ];
-    }
+    hint.title = &"shared_hintstrings/armor_vest_lv1_pickup";
     return hint;
 }
 
 // ---------------------------------------------------------------------
-// Q5: a green wall, or blue -> purple -> orange
+// Q5: a green wall
 // ---------------------------------------------------------------------
 
-// Until the first purchase, show these one after the other at every armor wall:
-//   1     the normal wall
-//   2     a vest model with the green outline the Mystery Box uses for green
-//         weapons. The game hangs the same model there after a purchase.
-//   3..6  the wall while the HUD's vest number is 1, 2, 3 and 4. We think the
-//         wall picks its colour from that number ("ui_armor_current_level"),
-//         which each player has for themselves.
-// Values from method calls are kept in level.awd_... fields: in 0.1, local
-// variables set from a method call inside a loop came out undefined.
-function private awd_show_color_ideas()
+// The wall itself has no green look. So hang a vest model on it (the game does
+// that too, after a purchase) with the green outline the Mystery Box puts
+// around green weapons. Shown until somebody owns a vest.
+//
+// 0.4 crashed (DEV ERROR 0x491B87DE) while it also tried plain text as a title
+// and changed the HUD's vest number. Both are gone: one new thing per test.
+// Every step is logged and saved BEFORE it runs, so the log shows where it stops.
+function private awd_show_green_vests()
 {
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
     wait 3;    // after the vest is taken away
     level.awd_vest_models = [];
-    step = 1;
-    while ( awd_everybody_has_no_vest() )
-    {
-        hud_vest_number = 0;
-        message = "1 of 6: normal wall";
-        if ( step == 2 )
-        {
-            message = "2 of 6: GREEN vest";
-            awd_show_green_vests();
-        }
-        else if ( step > 2 )
-        {
-            hud_vest_number = step - 2;
-            message = step + " of 6: wall for vest number " + hud_vest_number;
-        }
-        awd_set_hud_vest_number( hud_vest_number );
-        awd_tell_players_near_a_wall( "[ARMOR TEST] " + message );
-
-        // Short waits, so that a purchase ends the show at once.
-        for ( half_seconds = 0; half_seconds < level.awd_seconds_per_color_idea * 2 && awd_everybody_has_no_vest(); half_seconds++ )
-        {
-            wait 0.5;
-        }
-        awd_remove_green_vests();
-        step = step % 6 + 1;
-    }
-    awd_set_hud_vest_number( 0 );    // only touches players without a vest
-    awd_log( "COLOR IDEAS ended by a purchase" );
-}
-
-function private awd_show_green_vests()
-{
+    awd_log_and_save( "GREEN start" );
     foreach ( armor_wall in awd_find_armor_walls() )
     {
-        if ( !isdefined( armor_wall.wallbuy_spawn_model ) )
-        {
-            awd_log( "GREEN VEST the wall has no vest model" );
-            continue;
-        }
-        // Same turn as the game uses when it hangs the vest there.
-        level.awd_new_vest = utility::spawn_model( armor_wall.wallbuy_spawn_model, armor_wall.origin, armor_wall.angles + ( 0, 0, 90 ) );
-        if ( !isdefined( level.awd_new_vest ) )
-        {
-            awd_log( "GREEN VEST could not be created" );
-            continue;
-        }
-        level.awd_new_vest notsolid();
-        level.awd_new_vest.awd_outline_id = outline::outlineenableforall( level.awd_new_vest, "outline_depth_green", "level_script" );
-        level.awd_vest_models[ level.awd_vest_models.size ] = level.awd_new_vest;
+        awd_hang_green_vest( armor_wall );
     }
-    awd_log( "GREEN VEST shown, count=" + level.awd_vest_models.size );
-}
+    awd_log_and_save( "GREEN done, vests hung=" + level.awd_vest_models.size );
 
-function private awd_remove_green_vests()
-{
+    while ( awd_everybody_has_no_vest() )
+    {
+        wait 0.25;
+    }
+    awd_log_and_save( "GREEN removing, somebody owns a vest" );
     foreach ( vest_model in level.awd_vest_models )
     {
         if ( isdefined( vest_model ) )
         {
-            outline::outlinedisable( vest_model.awd_outline_id, vest_model );
             vest_model delete();
         }
     }
-    level.awd_vest_models = [];
+    awd_log_and_save( "GREEN removed" );
+}
+
+function private awd_hang_green_vest( armor_wall )
+{
+    awd_log_and_save( "GREEN 1 the wall has a vest model=" + isdefined( armor_wall.wallbuy_spawn_model ) );
+    if ( !isdefined( armor_wall.wallbuy_spawn_model ) )
+    {
+        return;
+    }
+    // Same turn as the game uses when it hangs the vest there.
+    level.awd_new_vest = utility::spawn_model( armor_wall.wallbuy_spawn_model, armor_wall.origin, armor_wall.angles + ( 0, 0, 90 ) );
+    awd_log_and_save( "GREEN 2 model created=" + isdefined( level.awd_new_vest ) );
+    if ( !isdefined( level.awd_new_vest ) )
+    {
+        return;
+    }
+    level.awd_vest_models[ level.awd_vest_models.size ] = level.awd_new_vest;
+    level.awd_new_vest notsolid();
+    awd_log_and_save( "GREEN 3 adding the outline" );
+    level.awd_new_outline = outline::outlineenableforall( level.awd_new_vest, "outline_depth_green", "level_script" );
+    awd_log_and_save( "GREEN 4 outline id=" + awd_to_text( level.awd_new_outline ) );
 }
 
 function private awd_everybody_has_no_vest()
@@ -333,33 +293,6 @@ function private awd_everybody_has_no_vest()
         }
     }
     return true;
-}
-
-function private awd_set_hud_vest_number( vest_number )
-{
-    foreach ( player in level.players )
-    {
-        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) == 0 )
-        {
-            player setclientomnvar( "ui_armor_current_level", vest_number );
-        }
-    }
-}
-
-function private awd_tell_players_near_a_wall( message )
-{
-    level.awd_walls_to_check = awd_find_armor_walls();
-    foreach ( player in level.players )
-    {
-        foreach ( armor_wall in level.awd_walls_to_check )
-        {
-            if ( isdefined( player ) && distance2d( player.origin, armor_wall.origin ) < level.awd_near_wall_distance )
-            {
-                player iprintlnbold( message );
-                break;
-            }
-        }
-    }
 }
 
 // ---------------------------------------------------------------------
@@ -479,19 +412,32 @@ function private awd_save_log_every_second()
     for ( ;; )
     {
         wait 1;
-        if ( !level.awd_log_has_unsaved_lines )
-        {
-            continue;
-        }
-        level.awd_log_has_unsaved_lines = 0;
-        nengine_store_set( level.awd_report_store, "count", level.awd_log_lines.size );
-        for ( line_number = level.awd_saved_line_count; line_number < level.awd_log_lines.size; line_number++ )
-        {
-            nengine_store_set( level.awd_report_store, "l" + awd_pad_to_three_digits( line_number ), level.awd_log_lines[ line_number ] );
-        }
-        level.awd_saved_line_count = level.awd_log_lines.size;
-        nengine_store_save( level.awd_report_store, "report_" + level.awd_gametype );
+        awd_save_log();
     }
+}
+
+// For steps that may crash the game: the line must be on disk before we go on.
+function private awd_log_and_save( message )
+{
+    awd_log( message );
+    awd_save_log();
+}
+
+// Writes only the lines that are not saved yet.
+function private awd_save_log()
+{
+    if ( !level.awd_log_has_unsaved_lines )
+    {
+        return;
+    }
+    level.awd_log_has_unsaved_lines = 0;
+    nengine_store_set( level.awd_report_store, "count", level.awd_log_lines.size );
+    for ( line_number = level.awd_saved_line_count; line_number < level.awd_log_lines.size; line_number++ )
+    {
+        nengine_store_set( level.awd_report_store, "l" + awd_pad_to_three_digits( line_number ), level.awd_log_lines[ line_number ] );
+    }
+    level.awd_saved_line_count = level.awd_log_lines.size;
+    nengine_store_save( level.awd_report_store, "report_" + level.awd_gametype );
 }
 
 // 7 -> "007", so the report keys sort in order.

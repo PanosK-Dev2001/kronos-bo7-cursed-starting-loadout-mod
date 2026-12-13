@@ -350,13 +350,14 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 - **Ideas being tried (0.4), not proven:** green = the vest model on the wall with
   the outline the Mystery Box uses (`outline::outlineenableforall( model,
   "outline_depth_green", "level_script" )`; `outlineenableforplayer` exists too).
-  Blue, purple, orange = the wall may take its `"universal"` colour from the
-  per-player HUD number `ui_armor_current_level` (0 to 4).
+  (Being tried in 0.5.) Blue, purple, orange = the wall may take its `"universal"` colour from the
+  per-player HUD number `ui_armor_current_level` (0 to 4). Changing it by hand is the
+  other crash suspect.
 - **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
   (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
   The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.
-  We want the first. 0.3 tries our own text: plain, or through a placeholder text
-  (`shared_hintstrings/magicbox_grab_weapon` is just "^B&&1").
+  We want the first. Plain text as a title is a suspect for the 0.4 crash,
+  so only give the game text names until that is settled.
 - The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
   `ens_ingame_zm.json`). Look there before guessing a text name.
 

@@ -224,3 +224,5 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | The 0.1 log stopped after 60 s, at 283 lines, before the purchases | Not proven: likely too much saving, it rewrote every line each second. 0.2 saves new lines only, and logs far fewer |
 | "Deployed but switched off" was wrong | A mod the launcher has not listed in `mods.json` yet is loaded: new mods are on by default |
 | Guessed a "Level I" title by name; the game showed the raw code name | Look the text up first (`localize/ens/` in the public data). It doesn't exist |
+| Diagnostic 0.4 crashed twice with DEV ERROR 0x491B87DE, about 36 s in, and the green vest never reported | Cause not proven. Suspects: plain text as a hint title, or `ui_armor_current_level` 2 without a vest (due at about 36 s). 0.5 drops both and only tries the green vest, saving each step to the log before it runs |
+| 0.4 tried several new things at once, so the crash had several suspects | One risky thing per test |
