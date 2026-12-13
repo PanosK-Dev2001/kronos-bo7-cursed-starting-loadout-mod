@@ -122,6 +122,14 @@
 --     PADLOCK       the icon was switched on (and whether it stayed on)
 --        Result: WORKS in Edit Loadout; stays on after opening slots.
 --   0.15 Same, on the Confirm Loadout (Ready Up) screen as well.
+--        Result: WORKS on both screens.
+--   0.16 PISTOLS ONLY: the weapon picker asks the game which weapon classes
+--        and weapons are restricted; while it is open in Cursed we answer
+--        "restricted" for everything except pistols and melee.
+--     PICKER OPEN    the picker is being built, with the data it was given
+--     PICKER ASKED   a class or weapon the picker asked about, our answer,
+--                    and the game code that asked
+--     PICKER TEXT    a text visible in the picker (tabs, weapon names)
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -147,7 +155,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.15"
+  local VERSION = "0.16"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -251,6 +259,20 @@ do
   local PADLOCK_CHECK_MS = 250           -- how often we check that it is still on
   local MAX_PADLOCK_LINES = 60           -- PADLOCK lines per game start
   local MAX_SEARCH_DEPTH = 14            -- how deep to look for a widget
+
+  -- PISTOLS ONLY (0.16). The weapon picker asks the game two questions while
+  -- it fills its list: "is this weapon class restricted?" and "is this
+  -- weapon restricted?". While the picker is open in Cursed we answer "yes"
+  -- for everything except pistols and melee. Melee stays allowed because
+  -- the melee slot uses the same picker.
+  local WEAPON_PICKER_HASH = "#x044300646996dd154"
+  local CLASS_CHECK_HASH = "xhash: #x0d90a19e867ee86ba"    -- Restrictions: ( class name ) -> restricted?
+  local WEAPON_CHECK_HASH = "xhash: #x01a8455c98823a980"   -- Restrictions.IsWeaponRestricted( weapon name )
+  local ALLOWED_WEAPON_CLASSES = { weapon_pistol = true, weapon_melee = true, weapon_melee2 = true }
+  -- The second part of a weapon name is its kind: sat_PI_alcor, t10_ME_p15_knife.
+  local ALLOWED_WEAPON_KINDS = { pi = true, me = true }
+  local PICKER_TEXT_TIMES_MS = { 1500, 5000, 10000 }       -- when to log the texts on screen
+  local MAX_PICKER_LINES = 800                             -- PICKER lines per game start
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
 
   -- SLOT PROBE (0.6, 0.7). Game functions that get a logging wrapper.
@@ -324,6 +346,10 @@ do
     chain_lines = 0,          -- SELECTIVE LOCK: LOCK CHAIN lines written so far
     lock_seen_on = false,     -- PADLOCK ICON: the game said "locked" since the last loadout screen was built
     padlock_lines = 0,        -- PADLOCK lines written so far
+    picker_open = false,      -- PISTOLS ONLY: true while the weapon picker is open in Cursed
+    picker_wrapped = false,   -- PISTOLS ONLY: the two checks are wrapped (once)
+    picker_lines = 0,         -- PICKER lines written so far
+    picker_seen = {},         -- PICKER ASKED texts already logged for this opening
   }
   rawset(_G, "LoadoutMenuDiag", diag)
 
@@ -1156,6 +1182,16 @@ do
     return search(start, 0)
   end
 
+  -- A timer widget of our own inside a menu; it disappears with the menu.
+  local function new_menu_timer(menu)
+    local timer = nil
+    pcall(function()
+      timer = LUI.UIElement.new()
+      menu:addElement(timer)
+    end)
+    return timer
+  end
+
   local function log_padlock(text)
     if diag.padlock_lines >= MAX_PADLOCK_LINES then return end
     diag.padlock_lines = diag.padlock_lines + 1
@@ -1164,14 +1200,9 @@ do
 
   -- Switch the padlock icon on for both equipment cards, and keep it on
   -- while the screen is open (0.14 never saw the game switch it off again,
-  -- but checking is cheap). The timer is a widget of our own inside the menu, so
-  -- it disappears together with the menu.
+  -- but checking is cheap).
   local function show_padlock_icons(menu, menu_name)
-    local timer = nil
-    pcall(function()
-      timer = LUI.UIElement.new()
-      menu:addElement(timer)
-    end)
+    local timer = new_menu_timer(menu)
     if timer == nil then log_padlock("error: could not create a timer"); return end
 
     -- menus_seen goes up with every menu that opens, so once it changes
@@ -1203,6 +1234,109 @@ do
   end
 
   ---------------------------------------------------------------------------
+  -- PISTOLS ONLY (0.16)
+  ---------------------------------------------------------------------------
+
+  local function log_picker(text)
+    if diag.picker_lines >= MAX_PICKER_LINES then return end
+    diag.picker_lines = diag.picker_lines + 1
+    log_line("PICKER " .. text)
+  end
+
+  local function is_weapon_picker(game_name)
+    return tostring(game_name):find(WEAPON_PICKER_HASH, 1, true) ~= nil
+  end
+
+  local function is_class_allowed(class_name)
+    return ALLOWED_WEAPON_CLASSES[class_name] == true
+  end
+
+  -- Names we don't recognise (empty, other shapes) are left to the game.
+  local function is_weapon_allowed(weapon_name)
+    local kind = weapon_name:match("^%w+_(%a+)_")
+    return kind == nil or ALLOWED_WEAPON_KINDS[kind] == true
+  end
+
+  -- Wrap one Restrictions question. The game's own "restricted" always
+  -- stands; we only turn a "not restricted" into "restricted".
+  local function wrap_restriction(hash, label, is_allowed)
+    local restrictions = rawget(_G, "Restrictions")
+    local key = type(restrictions) == "table" and find_key_by_text(restrictions, hash) or nil
+    local original = key ~= nil and restrictions[key] or nil
+    if type(original) ~= "function" then log_line("PICKER " .. label .. " check not found"); return end
+
+    local record = { owner = restrictions, key = key, original = original }
+    record.wrapper = function(item_name, ...)
+      local results = pack(original(item_name, ...))
+      if diag.picker_open and type(item_name) == "string" and item_name ~= "" and results[1] == false then
+        local allowed = is_allowed(item_name)
+        if not allowed then results[1] = true end
+        local text = label .. " " .. item_name .. (allowed and " allowed" or " RESTRICTED")
+        if not diag.picker_seen[text] then
+          diag.picker_seen[text] = true
+          pcall(function() log_picker("ASKED " .. text .. " from " .. caller_text():sub(1, 300)) end)
+        end
+      end
+      return unpack(results, 1, results.count)
+    end
+    if pcall(function() restrictions[key] = record.wrapper end) then
+      diag.wrapped[#diag.wrapped + 1] = record
+      log_line("PICKER " .. label .. " check wrapped")
+    else
+      log_line("PICKER " .. label .. " check could not be wrapped")
+    end
+  end
+
+  -- Before any menu is built: is it the weapon picker, opened in Cursed?
+  -- (lock_seen_on = the game said "locked" on the loadout screen before it.)
+  local function update_picker(game_name, menu_data)
+    diag.picker_open = diag.flips_on and diag.lock_seen_on and is_weapon_picker(game_name)
+    if not diag.picker_open then return end
+    if not diag.picker_wrapped then
+      diag.picker_wrapped = true
+      wrap_restriction(CLASS_CHECK_HASH, "class", is_class_allowed)
+      wrap_restriction(WEAPON_CHECK_HASH, "weapon", is_weapon_allowed)
+    end
+    diag.picker_seen = {}
+    log_picker("OPEN data: " .. object_detail_text(menu_data))
+  end
+
+  -- Log the texts visible in the picker (tab names, weapon names, locks).
+  local function log_picker_texts(menu, already_logged)
+    local visited = 0
+    local function visit(widget, depth)
+      visited = visited + 1
+      if visited > 4000 or depth > 24 then return end
+      if safe_call(widget, "IsVisible") == false or safe_call(widget, "GetAlpha") == 0 then return end
+      local text = safe_call(widget, "getText")
+      if type(text) == "string" and text ~= "" and not already_logged[text] then
+        already_logged[text] = true
+        log_picker("TEXT " .. short_text(text))
+      end
+      local child = safe_call(widget, "getFirstChild")
+      while child ~= nil do
+        visit(child, depth + 1)
+        child = safe_call(child, "getNextSibling")
+      end
+    end
+    visit(menu, 0)
+    log_picker("TEXTS DONE, parts seen=" .. visited)
+  end
+
+  local function start_picker_texts(menu)
+    local my_menu_number = diag.menus_seen
+    local already_logged = {}
+    for _, delay_ms in ipairs(PICKER_TEXT_TIMES_MS) do
+      local timer = new_menu_timer(menu)
+      if timer ~= nil then
+        run_later(timer, delay_ms, function()
+          if diag.enabled and diag.menus_seen == my_menu_number then log_picker_texts(menu, already_logged) end
+        end)
+      end
+    end
+  end
+
+  ---------------------------------------------------------------------------
   -- The menu hook: wrap MenuBuilder.buildMenu, which builds every menu.
   ---------------------------------------------------------------------------
   local menu_builder, original_build_menu, our_build_menu
@@ -1214,10 +1348,11 @@ do
     return nil
   end
 
-  local function before_menu_built(game_name)
+  local function before_menu_built(game_name, menu_data)
     local traced = is_traced_menu(game_name)
     if traced and TRACE_CALLS then start_trace_window(traced) end   -- wraps the modules on first use
     update_flips_for_menu(game_name)                 -- flips go on top of the tracer wrappers
+    update_picker(game_name, menu_data)
   end
 
   local function after_menu_built(game_name, menu)
@@ -1229,6 +1364,7 @@ do
     if menu ~= nil and diag.lock_seen_on and name_in_list(game_name, FLIP_ON_MENU_NAMES) then
       show_padlock_icons(menu, name)
     end
+    if menu ~= nil and diag.picker_open then start_picker_texts(menu) end
     if LOG_WIDGET_TREES and menu ~= nil then
       run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
     end
@@ -1242,7 +1378,7 @@ do
 
     original_build_menu = current
     our_build_menu = function(game_name, scoped_data, ...)
-      if diag.enabled then pcall(before_menu_built, game_name) end
+      if diag.enabled then pcall(before_menu_built, game_name, scoped_data) end
       local results = pack(original_build_menu(game_name, scoped_data, ...))
       if diag.enabled then pcall(after_menu_built, game_name, results[1]) end
       return unpack(results, 1, results.count)

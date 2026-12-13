@@ -189,11 +189,13 @@ loadout holds, so this is UI-only (Lua).
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
 ### Next
-Done: pistol and melee open, tactical and lethal locked. Left: show only pistols
-in the primary slot's picker, then turn the diagnostic into a small UI part of
-the mod itself.
+Done: pistol and melee open; tactical and lethal locked, with the game's own
+padlock on both screens. Being tested (0.16): only pistols in the primary slot's
+picker, by answering the game's own "is this restricted?" checks. After that:
+write a small, clean UI part for the mod (about 250 lines) from the proven parts
+only, and first check that one Kronos mod can hold both GSC and Lua.
 
-Being tested: the padlock icon on the two equipment cards. 0.13 compared the
+How the padlock was found: 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched
 off; 0.14 switches it on, which works in Edit Loadout. 0.15 does the same on the
 Confirm Loadout (Ready Up) screen.

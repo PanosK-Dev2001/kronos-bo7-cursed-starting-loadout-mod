@@ -128,7 +128,7 @@ UI Lua. In-game names are only listed where confirmed.
 
 ## UI (Lua) mods and the pre-match loadout lock
 
-Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.15).
+Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 0.16).
 
 - **UI mods:** `mod.json` with `"type": "ui"` and `lua/<name>_post.lua`
   (name must not clash with a Kronos core Lua file). Kronos runs them in the
@@ -157,6 +157,17 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   gamepad keeps working with only this change.
 - With that check unlocked, the weapon picker offers **every** weapon class,
   not just pistols.
+- **How the weapon picker can be filtered** (from the 0.3/0.4 call traces; 0.16
+  tests it). While `#x044300646996dd154` is built, the game asks for every class
+  `Restrictions[#x0d90a19e867ee86ba](class)` and for weapons
+  `Restrictions[#x01a8455c98823a980](weapon)` (= `IsWeaponRestricted`). Both
+  answered `false` every time we traced them.
+  - Classes asked: `weapon_dm`, `weapon_assault`, `weapon_smg`, `weapon_sniper`,
+    `weapon_shotgun`, `weapon_pistol`, `weapon_dmr`, `weapon_lmg`,
+    `weapon_projectile`, `weapon_melee2`, `weapon_secondary_special`,
+    `weapon_wonder`, `weapon_battle`, `weapon_melee`.
+  - `WEAPON[#x06e2002df32e6fc3c](number, slot)` was asked with slot 1 in one
+    picker opening and slot 3 in another; probably primary and melee (not proven).
 - **HOW TO UNLOCK PISTOL + MELEE BUT KEEP TACTICAL + LETHAL LOCKED** (proven
   in-game with diagnostic 0.9, 2026-12-13). The lock is one yes/no for the
   whole mode and is never told which slot it is for, so look at who asks:
@@ -185,7 +196,7 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
   alone (0.11) missed it. On tactical and lethal it is the only part of the
   card that differs between our rule and normal Cursed. Show it with
   `icon:SetVisible(true)`: PROVEN in Edit Loadout (0.14), once per screen is
-  enough. Confirm Loadout has the same card ids and needs the same step (0.15).
+  enough. Confirm Loadout has the same card ids and needs the same step: PROVEN too (0.15).
 - **The "locked look" animations** (0.11 log): `#x0c89dd680dd6134bc` and
   `#x08b6113fded6a4d91`. Played on a locked card, its details widget
   (`#x070095edf07506af0` weapons, `#x084685972b18fb049` equipment) and
