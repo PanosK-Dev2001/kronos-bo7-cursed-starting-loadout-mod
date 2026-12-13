@@ -188,6 +188,9 @@ loadout holds, so this is UI-only (Lua).
 | Commit message started with an invisible BOM | Write it with `UTF8Encoding($false)`, not `Set-Content -Encoding utf8` (PS 5.1) |
 
 ### Next
-Done: pistol and melee open, tactical and lethal locked. Left: the padlock icon
-on the two equipment cards (nice to have), show only pistols in the primary
-slot's picker, then turn the diagnostic into a small UI part of the mod itself.
+Done: pistol and melee open, tactical and lethal locked. Left: show only pistols
+in the primary slot's picker, then turn the diagnostic into a small UI part of
+the mod itself.
+
+Parked: the padlock icon on the two equipment cards. Two tries (0.10, 0.11) did
+not bring it back; what is ruled out is in `NOTES.md`.

@@ -101,6 +101,10 @@
 --     CARD DIFF     a card part that looks different in normal Cursed
 --     CARD COPY     view 3 changed this many parts
 --     ANIMATION     an animation played while Edit Loadout is open
+--        Result: no padlock. All 49 parts of each card have the same alpha
+--        in both views, so the icon is not a hidden part being shown.
+--   0.12 Padlock test off (PADLOCK_COPY = false): every visit uses the
+--        proven 0.9 rule. The icon is parked, see docs/NOTES.md.
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -126,7 +130,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.11"
+  local VERSION = "0.12"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -225,8 +229,10 @@ do
   --   3  our rule + copy   the parts that differed get the Cursed look
   -- The view moves on only when Edit Loadout is opened from Ready Up and
   -- the recording worked, so opening a slot and coming back changes nothing.
+  -- Off since 0.12: it did not work, and view 2 locks everything.
+  local PADLOCK_COPY = false
   local VIEW_OURS, VIEW_CURSED, VIEW_COPY = 1, 2, 3
-  local VIEW_NAMES = { "our rule (recording)", "normal Cursed (recording)", "our rule + padlock copy" }
+  local VIEW_NAMES = { "our rule", "normal Cursed (recording)", "our rule + padlock copy" }
   local EQUIPMENT_CARDS = {
     { name = "tactical", id = "xhash: #x055b8e2d341f05380" },
     { name = "lethal", id = "xhash: #x0ad48027e9fe8a6e9" },
@@ -1042,7 +1048,7 @@ do
       if not diag.flips_installed then
         diag.flips_installed = true
         install_flips()
-        if diag.install_animation_log then diag.install_animation_log() end
+        if PADLOCK_COPY and diag.install_animation_log then diag.install_animation_log() end
         if PROBE_CALLS then install_probes() end   -- on top of the flips
       end
       -- Each time the loadout menus open, log each different call again.
@@ -1056,7 +1062,7 @@ do
       diag.flips_on = true
       diag.lock_seen_on = false
       if is_name(game_name, "ZMLoadoutOverview") then
-        if diag.last_loadout_menu == "ZMLoadoutConfirmation" then
+        if PADLOCK_COPY and diag.last_loadout_menu == "ZMLoadoutConfirmation" then
           if diag.look_changes ~= nil then diag.view = VIEW_COPY
           elseif diag.look_ours ~= nil then diag.view = VIEW_CURSED
           else diag.view = VIEW_OURS end
@@ -1377,7 +1383,7 @@ do
     local number = diag.menus_seen
     log_line("MENU OPEN #" .. number .. " " .. name .. " stack=" .. menu_stack_text())
     -- Only in Cursed: elsewhere the game never says "locked".
-    if menu ~= nil and diag.lock_seen_on and is_name(game_name, "ZMLoadoutOverview") then start_card_work(menu) end
+    if PADLOCK_COPY and menu ~= nil and diag.lock_seen_on and is_name(game_name, "ZMLoadoutOverview") then start_card_work(menu) end
     if LOG_WIDGET_TREES and menu ~= nil then
       run_later(menu, 1500, function() log_tree(menu, "#" .. number .. " " .. name) end)
     end
