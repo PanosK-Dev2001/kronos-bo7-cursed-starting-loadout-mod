@@ -136,6 +136,9 @@
 --        equipped?" with the 1911 when the equipped weapon is not a pistol.
 --     PICKER EQUIPPED      the question, the real weapon, and our answer
 --     PICKER CLASS LOOKUP  the picker still looked up a non-pistol's class
+--        Result: no change. The list's class is looked up earlier, with
+--        WEAPON.#x05bc2faa8af806c59( equipped weapon ) -> class.
+--   0.18 Same, and answer that class lookup with "weapon_pistol".
 --
 -- Memory addresses ("userdata: 0x01fb...") change every run, so they are
 -- written as plain "userdata" to keep runs comparable.
@@ -161,7 +164,7 @@ do
   -- Settings
   ---------------------------------------------------------------------------
   local LOG_PREFIX = "[lmd] "
-  local VERSION = "0.17"
+  local VERSION = "0.18"
   local TRACE_CALLS = false              -- survey + call tracer (0.2-0.4); off in 0.5
   local MAX_LINES_TOTAL = 40000          -- stop logging after this many lines
   local MAX_HOOK_TRIES = 120             -- try to hook for about 2 minutes
@@ -279,14 +282,15 @@ do
   local ALLOWED_WEAPON_KINDS = { pi = true, me = true }
   -- Which slot the picker is for (menu data "weaponSlot").
   local PRIMARY_SLOT = 0                                   -- melee is 2
-  -- START ON PISTOLS (0.17). The picker's list starts in the class of the
-  -- equipped weapon. If that is not a pistol, the list would show only that
-  -- weapon. So inside the primary picker we answer "what is equipped?" with
-  -- a pistol. The saved loadout is not changed. The 1911 is also what Cursed
+  -- START ON PISTOLS (0.17, 0.18). The picker's list starts in the class of
+  -- the equipped weapon. If that is not a pistol, the list would show only
+  -- that weapon. So inside the primary picker we answer "which class is this
+  -- weapon?" with pistols, and "what is equipped?" with the 1911. The saved loadout is not changed. The 1911 is also what Cursed
   -- gives when the primary is not a pistol.
   local EQUIPPED_WEAPON_HASH = "xhash: #x05332ce251602c7a1" -- LOADOUT: ( controller, slot ) -> weapon name
   local STARTING_PISTOL = "sat_pi_alcor"                   -- the 1911
   local WEAPON_CLASS_HASH = "xhash: #x05bc2faa8af806c59"   -- WEAPON: ( weapon name ) -> class name
+  local STARTING_CLASS = "weapon_pistol"
   local PICKER_TEXT_TIMES_MS = { 1500, 5000 } -- when to log the texts on screen
   local MAX_PICKER_LINES = 2000                            -- PICKER lines per game start
   local MAX_CHAIN_LINES = 600            -- LOCK CHAIN lines per game start
@@ -1332,11 +1336,16 @@ do
     log_picker_once(text, true)
   end
 
-  -- Log only: who still looks up the class of a weapon that is not allowed?
-  local function log_class_lookup(results, weapon_name)
+  -- The first thing the picker does is look up the class of the equipped
+  -- weapon; it then builds the list from that class. In the primary slot we
+  -- answer "pistols" for any weapon that is not allowed here.
+  local function list_pistol_class(results, weapon_name)
     local class_name = results[1]
     if type(class_name) ~= "string" or class_name == "" or is_class_allowed(class_name) then return end
-    log_picker_once("CLASS LOOKUP " .. short_text(weapon_name) .. " = " .. class_name, true)
+    if diag.picker_slot ~= PRIMARY_SLOT then return end
+    results[1] = STARTING_CLASS
+    log_picker_once("CLASS LOOKUP " .. short_text(weapon_name) .. " = " .. class_name
+      .. " -> answered " .. STARTING_CLASS, true)
   end
 
   -- Before any menu is built: is it the weapon picker, opened in Cursed?
@@ -1350,7 +1359,7 @@ do
       wrap_picker_function("Restrictions", CLASS_CHECK_HASH, "class check", restrict_class)
       wrap_picker_function("Restrictions", WEAPON_CHECK_HASH, "weapon check", restrict_weapon)
       wrap_picker_function("LOADOUT", EQUIPPED_WEAPON_HASH, "equipped weapon", start_on_pistols)
-      wrap_picker_function("WEAPON", WEAPON_CLASS_HASH, "class lookup", log_class_lookup)
+      wrap_picker_function("WEAPON", WEAPON_CLASS_HASH, "class lookup", list_pistol_class)
     end
     diag.picker_seen = {}
     log_picker("OPEN data: " .. object_detail_text(menu_data))
