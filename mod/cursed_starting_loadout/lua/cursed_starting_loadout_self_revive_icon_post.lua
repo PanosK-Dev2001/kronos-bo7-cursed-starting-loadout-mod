@@ -12,24 +12,28 @@
 --
 -- Words used here:
 --   card       your own player card: portrait, health, plates and the cross.
---   rectangle  where a widget really is on the screen: left, top, right, bottom.
---   place      where a widget is inside the card: its left and top, and its size.
---              The card has its own scale, so these are not screen pixels.
+--   icon       the widget of the cross. The cross itself is a picture inside it.
+--   rectangle  where something really is on the screen: left, top, right, bottom.
+--   place      where the icon is inside the card: its left and top, and its size
+--              (1 = the game's size). The card has its own scale, so left and top
+--              are not screen pixels.
 
 do
   ---------------------------------------------------------------------------
   -- SETTINGS
   ---------------------------------------------------------------------------
-  local ICON_SIZE = 0.36                 -- part of the portrait's width
-  local ICON_OVERHANG = 0.15             -- part of the icon that sticks out of the corner
+  local CROSS_SIZE = 0.36                -- part of the portrait's width
+  local CROSS_OVERHANG = 0.15            -- part of the cross that sticks out of the corner
 
   ---------------------------------------------------------------------------
   -- Names in the game (all hashed: the real names are unknown unless noted)
   ---------------------------------------------------------------------------
   local CARD_WIDGET = "0xd30bf3e68fb029bb"
-  -- Parts of the card, as fields of it.
-  local SELF_REVIVE_ICON = "0xc1507e7953500a40"     -- the game calls it StatusIconRevive
-  local HEALTH_BARS = "0x0cd5c9989138a349"          -- holds the portrait
+  local TEAMMATE_CARD_WIDGET = "0xe54b4026ff46fe99"
+  -- Parts of the cards, as fields of them.
+  local SELF_REVIVE_ICON = "0xd33144ce9e24a5bb"     -- on both kinds of card
+  local CROSS_PICTURE = "0xdd40200319d54e84"        -- the cross, in that icon
+  local HEALTH_BARS = "0x0cd5c9989138a349"          -- on your card these hold the portrait
   local PORTRAIT = "0x489f6653667638e3"
   local PORTRAIT_PICTURE = "0xb5a5cf4077b52cb2"     -- the character's picture in the portrait
 
@@ -41,9 +45,9 @@ do
   local CHECK_EVERY_MS = 50
   local SWITCH_CHECK_EVERY_MS = 1000
   local SMALL_DIFFERENCE = 1.5           -- close enough, on a screen of 1920 x 1080
-  local START_SIZE = 24                  -- first guess, corrected right away
+  local ICON_WIDTH, ICON_HEIGHT = 30, 60 -- the icon's size in the game's own file
   local MAX_CORRECTIONS_IN_A_ROW = 40    -- then we leave the icon where it is
-  local MAX_LOG_LINES = 12
+  local MAX_LOG_LINES = 20
 
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
@@ -60,11 +64,14 @@ do
     ms_until_switch_check = 0,
     card = nil,                          -- the newest player card and its parts
     icon = nil,
+    cross = nil,
     portrait = nil,
+    teammates = {},                      -- teammates' cards we still want to measure
     place = nil,                         -- where we put the icon: { left, top, size }
+    is_size_known = false,               -- false until we measured the cross in the game's size
     last_rectangles = nil,               -- what we measured at the previous check
     corrections = 0,                     -- how many in a row
-    settled_rectangle = nil,             -- the icon's rectangle once it was in place
+    settled_rectangle = nil,             -- the cross's rectangle once it was in place
     log_lines = 0,
   }
   rawset(_G, "CursedStartingLoadoutSelfReviveIcon", state)
@@ -126,6 +133,11 @@ do
       and math.abs(a.right - b.right) < 0.5 and math.abs(a.bottom - b.bottom) < 0.5
   end
 
+  -- How far the middle of b is from the middle of a, to the right and down.
+  local function distance_between(a, b)
+    return (b.left + b.right - a.left - a.right) / 2, (b.top + b.bottom - a.top - a.bottom) / 2
+  end
+
   local function describe(rectangle)
     if rectangle == nil then return "not on the screen" end
     return string.format("%.0f,%.0f to %.0f,%.0f", rectangle.left, rectangle.top, rectangle.right, rectangle.bottom)
@@ -137,24 +149,39 @@ do
   ---------------------------------------------------------------------------
   local menu_builder, original_build, our_build
 
+  local function portrait_picture(portrait)
+    return get_field(portrait, PORTRAIT_PICTURE) or portrait
+  end
+
   local function remember_card(card)
     state.card = card
     state.icon = get_field(card, SELF_REVIVE_ICON)
-    local portrait = get_field(get_field(card, HEALTH_BARS), PORTRAIT)
-    state.portrait = get_field(portrait, PORTRAIT_PICTURE) or portrait
-    state.place, state.last_rectangles, state.settled_rectangle, state.corrections = nil, nil, nil, 0
-    log_line("player card built, icon: " .. tostring(state.icon ~= nil) .. ", portrait: " .. tostring(state.portrait ~= nil))
+    state.cross = get_field(state.icon, CROSS_PICTURE)
+    state.portrait = portrait_picture(get_field(get_field(card, HEALTH_BARS), PORTRAIT))
+    state.place, state.is_size_known = nil, false
+    state.last_rectangles, state.settled_rectangle, state.corrections = nil, nil, 0
+    log_line("player card built, cross: " .. tostring(state.cross ~= nil) .. ", portrait: " .. tostring(state.portrait ~= nil))
+  end
+
+  local function remember_teammate_card(card)
+    state.teammates[#state.teammates + 1] = {
+      card = card,
+      cross = get_field(get_field(card, SELF_REVIVE_ICON), CROSS_PICTURE),
+      portrait = portrait_picture(get_field(card, PORTRAIT)),
+    }
   end
 
   local function hook_widget_builder()
     menu_builder = rawget(_G, "MenuBuilder")
     original_build = get_field(menu_builder, "BuildRegisteredType")
     if type(original_build) ~= "function" then original_build = nil; return end
-    local card_hash = tostring(to_hash(CARD_WIDGET))
+    local card_hash, teammate_card_hash = tostring(to_hash(CARD_WIDGET)), tostring(to_hash(TEAMMATE_CARD_WIDGET))
     our_build = function(widget_name, ...)
       local results = keep_all_results(original_build(widget_name, ...))
-      if state.active and results[1] ~= nil and tostring(widget_name) == card_hash then
-        pcall(remember_card, results[1])
+      if state.active and results[1] ~= nil then
+        local built = tostring(widget_name)
+        if built == card_hash then pcall(remember_card, results[1]) end
+        if built == teammate_card_hash then pcall(remember_teammate_card, results[1]) end
       end
       return unpack(results, 1, results.count)
     end
@@ -176,74 +203,100 @@ do
   end
 
   -- Anchors 0, 1, 0, 1: the numbers count from the card's top left corner.
+  -- SetScale: 0 is the normal size, -0.2 is 80 percent.
   local function put_icon(place)
     state.place = place
     call_method(state.icon, "SetAnchorsAndPosition", 0, 1, 0, 1,
-      place.left, place.left + place.size, place.top, place.top + place.size)
+      place.left, place.left + ICON_WIDTH, place.top, place.top + ICON_HEIGHT)
+    call_method(state.icon, "SetScale", place.size - 1, 0)
   end
 
-  -- The rectangle we want for the icon.
+  -- The rectangle we want for the cross.
   local function wanted_rectangle(portrait)
-    local size = (portrait.right - portrait.left) * ICON_SIZE
-    local right = portrait.right + size * ICON_OVERHANG
-    local bottom = portrait.bottom + size * ICON_OVERHANG
+    local size = (portrait.right - portrait.left) * CROSS_SIZE
+    local right = portrait.right + size * CROSS_OVERHANG
+    local bottom = portrait.bottom + size * CROSS_OVERHANG
     return { left = right - size, top = bottom - size, right = right, bottom = bottom }
   end
 
   -- The card's scale is unknown and the game can move the icon back at any time.
-  -- So we measure where the icon is, compare that with where it should be, and
+  -- So we measure where the cross is, compare that with where it should be, and
   -- correct the difference, until it fits.
-  local function keep_icon_on_portrait()
-    if state.icon == nil or state.portrait == nil then return end
+  local function keep_cross_on_portrait()
+    if state.cross == nil or state.portrait == nil then return end
     if call_method(state.card, "getParent") == nil then return end    -- not on the screen (yet), or already closed
     local portrait = measure(state.portrait)
     if portrait == nil then return end
     if state.place == nil then
-      log_line("portrait " .. describe(portrait) .. ", icon was at " .. describe(measure(state.icon)))
-      put_icon({ left = 0, top = 0, size = START_SIZE })
+      log_line("portrait " .. describe(portrait) .. ", cross was at " .. describe(measure(state.cross)))
+      put_icon({ left = 0, top = 0, size = 1 })
       return
     end
-    local icon = measure(state.icon)
-    if icon == nil then return end
+    local cross = measure(state.cross)
+    if cross == nil then return end
 
     -- The game moved the icon: put it back in our place right away. If it still
     -- does not fit after that, the steps below correct it.
-    if state.settled_rectangle ~= nil and not is_same_rectangle(state.settled_rectangle, icon) then
-      log_line("was moved to " .. describe(icon) .. ", putting it back")
-      state.settled_rectangle, state.last_rectangles = nil, nil
-      put_icon(state.place)
-      return
+    if state.settled_rectangle ~= nil then
+      local moved_right, moved_down = distance_between(state.settled_rectangle, cross)
+      if math.abs(moved_right) >= SMALL_DIFFERENCE or math.abs(moved_down) >= SMALL_DIFFERENCE then
+        log_line("was moved to " .. describe(cross) .. ", putting it back")
+        state.settled_rectangle, state.last_rectangles = nil, nil
+        put_icon(state.place)
+        return
+      end
     end
 
     -- Only act when nothing is moving: two checks with the same result.
     local previous = state.last_rectangles
-    state.last_rectangles = { icon = icon, portrait = portrait }
-    if previous == nil or not is_same_rectangle(previous.icon, icon) or not is_same_rectangle(previous.portrait, portrait) then return end
+    state.last_rectangles = { cross = cross, portrait = portrait }
+    if previous == nil or not is_same_rectangle(previous.cross, cross) or not is_same_rectangle(previous.portrait, portrait) then return end
 
     local wanted = wanted_rectangle(portrait)
-    local off_left, off_top = wanted.left - icon.left, wanted.top - icon.top
-    local off_size = (wanted.right - wanted.left) - (icon.right - icon.left)
-    if math.abs(off_left) < SMALL_DIFFERENCE and math.abs(off_top) < SMALL_DIFFERENCE and math.abs(off_size) < SMALL_DIFFERENCE then
-      if state.settled_rectangle == nil then log_line("in place at " .. describe(icon) .. " after " .. state.corrections .. " corrections") end
-      state.settled_rectangle, state.corrections = icon, 0
+    -- The size only once: the card's scale changes cross and portrait alike.
+    if not state.is_size_known then
+      state.is_size_known = true
+      state.last_rectangles = nil
+      state.pixels_per_unit = (cross.right - cross.left) / ICON_WIDTH    -- the picture is as wide as the icon
+      put_icon({ left = state.place.left, top = state.place.top, size = (wanted.right - wanted.left) / (cross.right - cross.left) })
+      return
+    end
+
+    local off_right, off_down = distance_between(cross, wanted)
+    if math.abs(off_right) < SMALL_DIFFERENCE and math.abs(off_down) < SMALL_DIFFERENCE then
+      if state.settled_rectangle == nil then log_line("in place at " .. describe(cross) .. " after " .. state.corrections .. " corrections") end
+      state.settled_rectangle, state.corrections = cross, 0
       return
     end
     if state.corrections >= MAX_CORRECTIONS_IN_A_ROW then
       if state.corrections == MAX_CORRECTIONS_IN_A_ROW then
         state.corrections = state.corrections + 1
-        log_line("gave up at " .. describe(icon) .. ", wanted " .. describe(wanted))
+        log_line("gave up at " .. describe(cross) .. ", wanted " .. describe(wanted))
       end
       return
     end
-    state.settled_rectangle = nil
+    state.settled_rectangle, state.last_rectangles = nil, nil
     state.corrections = state.corrections + 1
-    local pixels_per_unit = (icon.right - icon.left) / state.place.size
     put_icon({
-      left = state.place.left + off_left / pixels_per_unit,
-      top = state.place.top + off_top / pixels_per_unit,
-      size = state.place.size + off_size / pixels_per_unit,
+      left = state.place.left + off_right / state.pixels_per_unit,
+      top = state.place.top + off_down / state.pixels_per_unit,
+      size = state.place.size,
     })
-    state.last_rectangles = nil
+  end
+
+  -- Only for the log: where the game puts the cross on a teammate's card, so
+  -- CROSS_SIZE and CROSS_OVERHANG can copy it.
+  local function measure_teammate_cards()
+    for position = #state.teammates, 1, -1 do
+      local teammate = state.teammates[position]
+      local cross, portrait = measure(teammate.cross), measure(teammate.portrait)
+      local is_still = cross ~= nil and teammate.last_cross ~= nil and is_same_rectangle(cross, teammate.last_cross)
+      teammate.last_cross = cross
+      if is_still and portrait ~= nil and call_method(teammate.card, "getParent") ~= nil then
+        log_line("teammate card: portrait " .. describe(portrait) .. ", cross " .. describe(cross))
+        table.remove(state.teammates, position)
+      end
+    end
   end
 
   ---------------------------------------------------------------------------
@@ -270,8 +323,9 @@ do
         local is_on = read_switch()
         if is_on ~= state.is_on or not state.switch_logged then log_line("switched on: " .. tostring(is_on)) end
         state.is_on, state.switch_logged = is_on, true
+        measure_teammate_cards()
       end
-      if state.is_on then keep_icon_on_portrait() end
+      if state.is_on then keep_cross_on_portrait() end
     end)
     if not succeeded then log_line("ERROR " .. tostring(error_message)) end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again

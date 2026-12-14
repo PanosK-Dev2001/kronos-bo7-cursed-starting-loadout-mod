@@ -271,25 +271,26 @@ Runs during the match, and only acts when our script has set the dvar
 decides when the icon shows.
 
 The card's scale is unknown and the game moves the icon back when its state
-changes. So every 50 ms the file measures the icon and the portrait on the
+changes. So every 50 ms the file measures the cross and the portrait on the
 screen, and corrects the icon's place until it fits.
 
 | Function | Does |
 |---|---|
-| `log_line( message )` | Passes a line to the shared log, at most 12 per match |
+| `log_line( message )` | Passes a line to the shared log, at most 20 per match |
 | `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
 | `measure( widget )` | Where a widget really is on the screen, or nothing while it isn't |
-| `is_same_rectangle`, `describe` | Compare two such rectangles; write one in the log |
-| `remember_card( card )` | Keeps the new player card, its icon and its portrait |
-| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the card |
+| `is_same_rectangle`, `distance_between`, `describe` | Compare two such rectangles; write one in the log |
+| `remember_card( card )`, `portrait_picture( portrait )` | Keeps the new player card, its cross and its portrait |
+| `remember_teammate_card( card )`, `measure_teammate_cards()` | Log only: where the game puts the cross on a teammate's card |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the cards |
 | `read_switch()` | Reads the dvar |
-| `put_icon( place )` | Moves the icon, counted from the card's top left corner |
-| `wanted_rectangle( portrait )` | The portrait's bottom right corner, with `ICON_SIZE` and `ICON_OVERHANG` |
-| `keep_icon_on_portrait()` | One check: put back, correct, or leave alone |
+| `put_icon( place )` | Moves and scales the icon, counted from the card's top left corner |
+| `wanted_rectangle( portrait )` | The portrait's bottom right corner, with `CROSS_SIZE` and `CROSS_OVERHANG` |
+| `keep_cross_on_portrait()` | One check: put back, correct, or leave alone |
 | `state.stop()` | Undoes the wrapper when the file is loaded again |
 
-Look settings at the top of the file: `ICON_SIZE` (part of the portrait's width)
-and `ICON_OVERHANG` (how much of the icon sticks out of the corner).
+Look settings at the top of the file: `CROSS_SIZE` (part of the portrait's width)
+and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
 
 ## Functions: `cursed_starting_loadout_menu_debug_log_post.lua`
 

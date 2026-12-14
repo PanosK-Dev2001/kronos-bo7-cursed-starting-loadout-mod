@@ -249,3 +249,9 @@ the diagnostic, and not checked in-game yet:
 - Wraps the text function each wall has (the diagnostic asked the game for it).
 - The title part only catches the prompt when it is built. The slower search
   through the screen is gone; the logs never needed it.
+
+### Self-revive icon on the portrait (2026-12-14, branch `feature/self-revive-icon`)
+| Pitfall | Fix |
+|---|---|
+| The first version changed nothing: the log said `icon: false` | The part with the fitting name, `StatusIconRevive`, isn't built in Zombies. The cross is the `BRHUDPlayerStatusIconRevive` widget. A name in the code is no proof that the mode uses it |
+| The offline test failed though the code was right | The simulated icon compared a fractional size exactly. Allow a small difference |

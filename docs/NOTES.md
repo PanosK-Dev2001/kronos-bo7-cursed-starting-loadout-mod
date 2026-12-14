@@ -434,8 +434,13 @@ folder `Sourcecode/SAT_S6_Last`, facts only, no license). Being tested in-game.
 - **Card:** widget type `0xD30BF3E68FB029BB` (`BRHUDHealthAndArmorContainer`).
   Its parts are fields of it, by hash.
 - **Armor plates:** field `0xA515856DFE7F1A41` (`BRHealthEquipment`).
-- **Self-revive icon:** field `0xC1507E7953500A40` (`StatusIconRevive`), a plain
-  picture. The game's animations can move it, for example when a counter changes.
+- **Self-revive icon:** field `0xD33144CE9E24A5BB` (`BRHUDPlayerStatusIconRevive`),
+  30 x 60; the cross is the picture `0xDD40200319D54E84` in it. The game's
+  animations set the icon's position. Not `0xC1507E7953500A40`
+  (`StatusIconRevive`): that one is never built in Zombies (log).
+- **Teammate's card:** type `0xE54B4026FF46FE99` (`BRHealthAndArmorBarsPartyMember`),
+  with the same icon and portrait fields. Where its cross ends up is in animation
+  data the dump doesn't have, so the icon part logs it when such a card exists.
 - **Portrait:** field `0x0CD5C9989138A349` (health bars), in it
   `0x489F6653667638E3` (`ZMOperatorPortrait`), in it the picture `0xB5A5CF4077B52CB2`.
 - **Position:** `getCurrentGlobalRect()` gives a widget's place on the screen,
