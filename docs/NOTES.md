@@ -460,6 +460,9 @@ compass, 9 in the heading) leaves only the area name.
 - **Area name:** text `0x02BB694A8A1C1C5E` (the game's name: `LocationCallout`) in the heading.
   The game sets its text and color (the same color value as the degrees). In the
   game's own place it is at 912,62 to 1108,88 on a screen 1080 high.
+- **Theme pictures:** fields `0xCA703C78CC727608` and `0x0865D1A8DDA4CC63` of the compass,
+  912 x 128. The HUD theme fills them, so each theme has its own effect there. Which of
+  the two is the lightning of the purple theme is not known yet.
 - Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
 - Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
   `getNextSibling` go through the parts of a widget. `SetAlpha( 0, 0 )` hides one at once.

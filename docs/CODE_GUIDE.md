@@ -302,8 +302,11 @@ the compass, so the file hides everything around it, part by part, every 50 ms:
 the game's animations can show a part again. It moves the name up, shows it for
 5 seconds when you enter another area, then fades it out. The game fills in the
 name and its color. Settings at the top of the file: `SECONDS_VISIBLE` (0 = always),
-`DISTANCE_FROM_TOP`, `FADE_IN_MS`, `FADE_OUT_MS`. Nothing is put back when switched off; a new match builds a new
-compass. Log lines: `[cvp] area name: ...`, at most 20 per match.
+`DISTANCE_FROM_TOP`, `FADE_IN_MS`, `FADE_OUT_MS`.
+The two pictures the HUD theme fills (purple lightning, for example) show and fade
+with the name, smaller and just under it: `THEME_EFFECT_SIZE` (0 = none),
+`THEME_EFFECT_BELOW_NAME`. Nothing is put back when switched off; a new match builds a new
+compass. Log lines: `[cvp] area name: ...`, at most 30 per match.
 
 | Function | Does |
 |---|---|
@@ -312,11 +315,14 @@ compass. Log lines: `[cvp] area name: ...`, at most 20 per match.
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the compass |
 | `remember_compass( widget )` | Keeps a new compass |
 | `read_switch()` | Reads the dvar our script sets, every second |
-| `hide_parts_except( widget, part_to_keep, name_to_keep )` | Goes through everything directly inside the widget and makes it see-through, except one part |
-| `keep_name_in_place( compass, area_name )` | Moves the name up and corrects the place until it fits, then repeats it |
-| `show_name( compass, area_name )` | Shows the name, waits, fades it out. A newer name cancels the older wait |
-| `show_name_when_area_changes( compass, area_name )` | Compares the text with the area shown last; keeps a faded name invisible |
-| `show_only_area_name( compass )` | Hides the rest of the compass (keeps the heading) and of the heading (keeps the area name), then the three above |
+| `hide_parts_except( widget, parts_to_keep )` | Goes through everything directly inside the widget and makes it see-through, except the parts to keep |
+| `new_item( title, widget, ... )`, `find_items( compass, heading )` | The things we move and show: the name and the theme pictures, with their boxes |
+| `wanted_middle( item, rectangle )` | Where the middle of an item should be on the screen |
+| `keep_in_place( item )` | Moves an item and corrects its place until it fits, then repeats it |
+| `start_showing( compass )` | Starts the 5 seconds, then the fade. A newer name cancels the older wait |
+| `start_showing_when_area_changes( compass )` | Compares the text with the area shown last |
+| `update_item( compass, item )` | Places an item, and shows or hides it as the phase says (visible, fading, hidden) |
+| `show_only_area_name( compass )` | Hides the rest of the compass and the heading, then all of the above |
 | `update_compasses()` | Every 50 ms: the above for each compass on the screen; forgets closed ones |
 | `state.stop()` | Takes our wrapper out again when the file is loaded a second time |
 

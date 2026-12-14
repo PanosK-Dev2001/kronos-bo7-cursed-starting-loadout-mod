@@ -3,8 +3,9 @@
 -- At the top of the screen the game shows a compass, with the name of the area
 -- you are in below it ("CUL-DE-SAC"). This file hides everything of the compass
 -- except that name, and moves the name up. It shows the name for a few seconds
--- when you enter another area, then fades it out. The game still fills in the
--- name and its color.
+-- when you enter another area, then fades it out, together with the effect of
+-- your HUD theme (purple lightning, for example). The game still fills in the
+-- name, its color and the effect.
 --
 -- The name is a text inside the compass, so the compass as a whole has to stay:
 -- we hide its other parts one by one. The game's animations can show a part
@@ -18,6 +19,7 @@
 --   compass    the whole widget at the top of the screen.
 --   heading    the widget inside it with the degrees ("73") and the area name.
 --   part       anything directly inside the compass or the heading.
+--   item       something we move and show: the name, or a picture of the HUD theme.
 
 do
   ---------------------------------------------------------------------------
@@ -27,6 +29,9 @@ do
   local DISTANCE_FROM_TOP = 30           -- of the middle of the name, on a screen 1080 high
   local FADE_IN_MS = 200
   local FADE_OUT_MS = 600
+  -- The compass has an effect of the HUD theme (purple lightning, for example).
+  local THEME_EFFECT_SIZE = 0.5          -- 1 = as big as on the compass, 0 = no effect
+  local THEME_EFFECT_BELOW_NAME = 16     -- from the middle of the name to the line of the effect
 
   ---------------------------------------------------------------------------
   -- Names in the game (hashed, the comment says what we know about them)
@@ -34,6 +39,8 @@ do
   local COMPASS_WIDGET = "0x56cd14a086232b2f"       -- Compass
   local HEADING = "0xdd1a75b992b1fd93"              -- CompassDegree, a part of the compass
   local AREA_NAME = "0x02bb694a8a1c1c5e"            -- LocationCallout, a part of the heading
+  local THEME_PICTURE_1 = "0xca703c78cc727608"      -- parts of the compass: the HUD theme fills
+  local THEME_PICTURE_2 = "0x0865d1a8dda4cc63"      -- these two pictures
   local PART_NAME = "0x08b72e07b55c3ac0"            -- field of every part: its own name
 
   local SWITCH_DVAR = "cvp_show_only_area_name"
@@ -46,12 +53,10 @@ do
   local SCREEN_HEIGHT = 1080             -- the height DISTANCE_FROM_TOP is meant for
   local SMALL_DIFFERENCE = 1.5           -- close enough to the wanted place
   local MAX_CORRECTIONS = 40             -- then we leave the name where it is
-  local VISIBLE = 0.9                    -- how solid the game draws the name (1 = fully)
   local NEARLY_INVISIBLE = 0.01          -- while we look for the right place
-  -- The name's box in the game's own file, counted from the bottom middle of the heading.
-  local NAME_LEFT, NAME_RIGHT, NAME_TOP, NAME_BOTTOM = -98, 98, 2, 28
+  local LINE_ABOVE_MIDDLE = 0.15         -- where the line is in a theme picture, as part of its height
   local MAX_PARTS = 100                  -- safety stop when going through the parts
-  local MAX_LOG_LINES = 20
+  local MAX_LOG_LINES = 30
 
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
@@ -141,12 +146,9 @@ do
       widget = widget,
       was_on_screen = false,
       is_logged = false,
-      moved_by = 0,                      -- how far we moved the name down (negative: up)
-      is_in_place = false,
-      corrections = 0,
-      last_top = nil,                    -- where the name was at the previous check
+      items = nil,                       -- the name and the theme pictures, see find_items()
       area = nil,                        -- the area we showed last
-      name_is = "hidden",                -- "hidden", "visible" or "fading"
+      phase = "hidden",                  -- "hidden", "visible" or "fading"
       times_shown = 0,
       fade_timer = fade_timer,
     }
@@ -181,89 +183,150 @@ do
     return succeeded and tostring(value) == "1"
   end
 
-  -- Hides every part of the widget but one. Returns how many it hid, and
-  -- whether it met the one to keep.
-  local function hide_parts_except(widget, part_to_keep, name_to_keep)
-    local hidden, is_kept = 0, false
+  -- Hides every part of the widget except the ones to keep (a list of
+  -- { widget, name }). Returns how many it hid and how many it kept.
+  local function hide_parts_except(widget, parts_to_keep)
+    local hidden, kept = 0, 0
     local part = call_method(widget, "getFirstChild")
     for _ = 1, MAX_PARTS do
       if part == nil then break end
-      -- The game may hand out the same part as another Lua object: compare names too.
-      if part == part_to_keep or tostring(get_field(part, PART_NAME)) == tostring(to_hash(name_to_keep)) then
-        is_kept = true
+      local is_kept = false
+      for _, part_to_keep in ipairs(parts_to_keep) do
+        -- The game may hand out the same part as another Lua object: compare names too.
+        if part == part_to_keep.widget or tostring(get_field(part, PART_NAME)) == tostring(to_hash(part_to_keep.name)) then is_kept = true end
+      end
+      if is_kept then
+        kept = kept + 1
       else
         call_method(part, "SetAlpha", 0, 0)    -- see-through, at once
         hidden = hidden + 1
       end
       part = call_method(part, "getNextSibling")
     end
-    return hidden, is_kept
+    return hidden, kept
   end
 
   ---------------------------------------------------------------------------
-  -- 3. Move the name up
+  -- 3. Move the name and the theme pictures to their places
   ---------------------------------------------------------------------------
-  -- The HUD can have its own scale. So we move the name, measure where it is now
-  -- and correct the rest, until it fits. After that we only repeat the same
-  -- place, so the name still moves along when the game shakes the HUD.
-  local function keep_name_in_place(compass, area_name)
-    if compass.name_is == "fading" then return end    -- don't disturb the game's animation
-    call_method(area_name, "SetAnchorsAndPosition", 0.5, 0.5, 1, 0,
-      NAME_LEFT, NAME_RIGHT, NAME_TOP + compass.moved_by, NAME_BOTTOM + compass.moved_by)
-    if compass.is_in_place then return end
+  -- An item is something we move and show: the name or a theme picture. Its box
+  -- is counted from the middle, as the game does (see the anchors).
+  local function new_item(title, widget, top_anchor, bottom_anchor, half_width, top, bottom, visible)
+    return {
+      title = title, widget = widget,
+      top_anchor = top_anchor, bottom_anchor = bottom_anchor,
+      half_width = half_width, top = top, bottom = bottom,
+      visible = visible,                 -- how solid it is while it shows (1 = fully)
+      moved_by = 0,                      -- how far we moved it down (negative: up)
+      was_at = nil,                      -- its rectangle before we moved it
+      is_in_place = false,
+      corrections = 0,
+      last_top = nil,                    -- where it was at the previous check
+      is_shown = false,
+    }
+  end
 
-    local name, screen = measure(area_name), measure(LUI.GetRoot())
-    if name == nil then return end
-    local last_top = compass.last_top
-    compass.last_top = name.top
-    if last_top == nil or math.abs(last_top - name.top) > 0.5 then return end    -- still moving
+  local function find_items(compass, heading)
+    local items = {}
+    local area_name = get_field(heading, AREA_NAME)
+    if area_name == nil then return items end
+    -- The boxes are the ones from the game's own files; the pictures get smaller.
+    items[1] = new_item("name", area_name, 1, 0, 98, 2, 28, 0.9)
+    if THEME_EFFECT_SIZE > 0 then
+      for number, field in ipairs({ THEME_PICTURE_1, THEME_PICTURE_2 }) do
+        local picture = get_field(compass.widget, field)
+        if picture ~= nil then
+          items[#items + 1] = new_item("theme picture " .. number, picture, 0.5, 0.5, 456 * THEME_EFFECT_SIZE, -64 * THEME_EFFECT_SIZE, 64 * THEME_EFFECT_SIZE, 1)
+        end
+      end
+    end
+    return items
+  end
 
+  -- Where the middle of the item should be on the screen.
+  local function wanted_middle(item, rectangle)
+    local screen = measure(LUI.GetRoot())
     local screen_top, screen_height = 0, SCREEN_HEIGHT
     if screen ~= nil then screen_top, screen_height = screen.top, screen.bottom - screen.top end
-    local wanted = screen_top + DISTANCE_FROM_TOP * screen_height / SCREEN_HEIGHT
-    local too_low = (name.top + name.bottom) / 2 - wanted
-    if math.abs(too_low) < SMALL_DIFFERENCE or compass.corrections >= MAX_CORRECTIONS then
-      compass.is_in_place = true
-      log_line("in place at " .. describe(name) .. " after " .. compass.corrections .. " corrections, screen " .. describe(screen))
+    local pixel = screen_height / SCREEN_HEIGHT
+    local name_middle = screen_top + DISTANCE_FROM_TOP * pixel
+    if item.title == "name" then return name_middle end
+    -- The line of the effect is a bit above the middle of its picture.
+    return name_middle + THEME_EFFECT_BELOW_NAME * pixel + (rectangle.bottom - rectangle.top) * LINE_ABOVE_MIDDLE
+  end
+
+  -- The HUD can have its own scale. So we move the item, measure where it is now
+  -- and correct the rest, until it fits. After that we only repeat the same
+  -- place, so the item still moves along when the game shakes the HUD.
+  local function keep_in_place(item)
+    local rectangle = measure(item.widget)
+    if item.was_at == nil then
+      if rectangle == nil then return end
+      item.was_at = rectangle
+      log_line(item.title .. " was at " .. describe(rectangle))
+    end
+    call_method(item.widget, "SetAnchorsAndPosition", 0.5, 0.5, item.top_anchor, item.bottom_anchor,
+      -item.half_width, item.half_width, item.top + item.moved_by, item.bottom + item.moved_by)
+    if item.is_in_place or rectangle == nil then return end
+
+    local last_top = item.last_top
+    item.last_top = rectangle.top
+    if last_top == nil or math.abs(last_top - rectangle.top) > 0.5 then return end    -- still moving
+    local too_low = (rectangle.top + rectangle.bottom) / 2 - wanted_middle(item, rectangle)
+    if math.abs(too_low) < SMALL_DIFFERENCE or item.corrections >= MAX_CORRECTIONS then
+      item.is_in_place = true
+      log_line(item.title .. " in place at " .. describe(rectangle) .. " after " .. item.corrections .. " corrections")
       return
     end
-    compass.corrections = compass.corrections + 1
-    compass.moved_by = compass.moved_by - too_low
-    compass.last_top = nil
+    item.corrections = item.corrections + 1
+    item.moved_by = item.moved_by - too_low
+    item.last_top = nil
   end
 
   ---------------------------------------------------------------------------
-  -- 4. Show the name when you enter another area, then fade it out
+  -- 4. Show them when you enter another area, then fade them out
   ---------------------------------------------------------------------------
   -- A newer name makes the waits of the older one worthless: times_shown tells.
-  local function show_name(compass, area_name)
-    compass.name_is = "visible"
+  local function start_showing(compass)
+    compass.phase = "visible"
     compass.times_shown = compass.times_shown + 1
     local this_time = compass.times_shown
-    call_method(area_name, "SetAlpha", VISIBLE, FADE_IN_MS)
     if SECONDS_VISIBLE <= 0 then return end
     compass.fade_timer:Wait(FADE_IN_MS + SECONDS_VISIBLE * 1000).onComplete = function()
       if not state.active or compass.times_shown ~= this_time then return end
-      compass.name_is = "fading"
-      call_method(area_name, "SetAlpha", 0, FADE_OUT_MS)
+      compass.phase = "fading"
+      for _, item in ipairs(compass.items) do
+        item.is_shown = false
+        if item.is_in_place then call_method(item.widget, "SetAlpha", 0, FADE_OUT_MS) end
+      end
       compass.fade_timer:Wait(FADE_OUT_MS).onComplete = function()
-        if compass.times_shown == this_time then compass.name_is = "hidden" end
+        if compass.times_shown == this_time then compass.phase = "hidden" end
       end
     end
   end
 
-  local function show_name_when_area_changes(compass, area_name)
-    if compass.is_in_place then
-      local area = call_method(area_name, "getText")
-      if area ~= nil and area ~= "" and area ~= compass.area then
-        compass.area = area
-        log_line("showing " .. tostring(area))
-        show_name(compass, area_name)
-      end
+  local function start_showing_when_area_changes(compass)
+    local name = compass.items[1]
+    if not name.is_in_place then return end
+    local area = call_method(name.widget, "getText")
+    if area ~= nil and area ~= "" and area ~= compass.area then
+      compass.area = area
+      log_line("showing " .. tostring(area))
+      start_showing(compass)
     end
-    -- Repeated, because the game's animations can show the name again.
-    if compass.name_is == "hidden" then
-      call_method(area_name, "SetAlpha", compass.is_in_place and 0 or NEARLY_INVISIBLE, 0)
+  end
+
+  -- Repeated, because the game's animations can show an item again.
+  local function update_item(compass, item)
+    if compass.phase == "fading" then return end    -- don't disturb the fade
+    keep_in_place(item)
+    if not item.is_in_place then
+      call_method(item.widget, "SetAlpha", NEARLY_INVISIBLE, 0)
+    elseif compass.phase == "hidden" then
+      call_method(item.widget, "SetAlpha", 0, 0)
+    elseif not item.is_shown then
+      item.is_shown = true
+      call_method(item.widget, "SetAlpha", item.visible, FADE_IN_MS)
     end
   end
 
@@ -272,17 +335,22 @@ do
   ---------------------------------------------------------------------------
   local function show_only_area_name(compass)
     local heading = get_field(compass.widget, HEADING)
-    local area_name = get_field(heading, AREA_NAME)
-    local hidden_in_compass, is_heading_kept = hide_parts_except(compass.widget, heading, HEADING)
-    local hidden_in_heading, is_name_kept = hide_parts_except(heading, area_name, AREA_NAME)
+    if compass.items == nil then compass.items = find_items(compass, heading) end
+    local kept_in_compass = { { widget = heading, name = HEADING } }
+    if THEME_EFFECT_SIZE > 0 then
+      kept_in_compass[2] = { name = THEME_PICTURE_1 }
+      kept_in_compass[3] = { name = THEME_PICTURE_2 }
+    end
+    local hidden_in_compass, kept_here = hide_parts_except(compass.widget, kept_in_compass)
+    local hidden_in_heading, kept_there = hide_parts_except(heading, { { widget = get_field(heading, AREA_NAME), name = AREA_NAME } })
     if not compass.is_logged then
       compass.is_logged = true
-      log_line("hid " .. hidden_in_compass .. " parts of the compass and " .. hidden_in_heading .. " of the heading, kept heading: "
-        .. tostring(is_heading_kept) .. ", area name: " .. tostring(is_name_kept))
+      log_line("compass: hid " .. hidden_in_compass .. ", kept " .. kept_here .. "; heading: hid " .. hidden_in_heading
+        .. ", kept " .. kept_there .. "; theme pictures: " .. math.max(#compass.items - 1, 0))
     end
-    if area_name == nil then return end
-    keep_name_in_place(compass, area_name)
-    show_name_when_area_changes(compass, area_name)
+    if #compass.items == 0 then return end
+    start_showing_when_area_changes(compass)
+    for _, item in ipairs(compass.items) do update_item(compass, item) end
   end
 
   local function update_compasses()

@@ -276,3 +276,6 @@ compass, so hiding the compass as a whole would hide it too: we hide the parts
 around it. Going through all parts, instead of a fixed list, can't miss one.
 The first version left the name where it was (confirmed in-game). The second moves
 it up and shows it for 5 seconds after entering an area, the user's idea.
+The third brings back the compass's two HUD theme pictures (the user wanted the purple
+lightning), half as big and under the name, instead of the player card's: the compass
+already has its own, and every theme fills it.
