@@ -299,19 +299,24 @@ Hides the compass at the top of the screen, except the name of the area. Runs
 only while our script has set the dvar `cvp_show_only_area_name` to 1 (setting
 `level.cvp_show_only_area_name`, Cursed modes only). The name is a text inside
 the compass, so the file hides everything around it, part by part, every 50 ms:
-the game's animations can show a part again. The game itself fills, shows and
-hides the name. Nothing is put back when switched off; a new match builds a new
+the game's animations can show a part again. It moves the name up, shows it for
+5 seconds when you enter another area, then fades it out. The game fills in the
+name and its color. Settings at the top of the file: `SECONDS_VISIBLE` (0 = always),
+`DISTANCE_FROM_TOP`, `FADE_IN_MS`, `FADE_OUT_MS`. Nothing is put back when switched off; a new match builds a new
 compass. Log lines: `[cvp] area name: ...`, at most 20 per match.
 
 | Function | Does |
 |---|---|
 | `log_line`, `to_hash`, `get_field`, `call_method`, `keep_all_results` | As in the self-revive icon file |
-| `describe_place( widget )` | Where a widget is on the screen, as text for the log |
+| `measure( widget )`, `describe( rectangle )` | Where a widget is on the screen; the same as text for the log |
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the compass |
 | `remember_compass( widget )` | Keeps a new compass |
 | `read_switch()` | Reads the dvar our script sets, every second |
 | `hide_parts_except( widget, part_to_keep, name_to_keep )` | Goes through everything directly inside the widget and makes it see-through, except one part |
-| `show_only_area_name( compass )` | Does that for the compass (keeps the heading) and for the heading (keeps the area name) |
+| `keep_name_in_place( compass, area_name )` | Moves the name up and corrects the place until it fits, then repeats it |
+| `show_name( compass, area_name )` | Shows the name, waits, fades it out. A newer name cancels the older wait |
+| `show_name_when_area_changes( compass, area_name )` | Compares the text with the area shown last; keeps a faded name invisible |
+| `show_only_area_name( compass )` | Hides the rest of the compass (keeps the heading) and of the heading (keeps the area name), then the three above |
 | `update_compasses()` | Every 50 ms: the above for each compass on the screen; forgets closed ones |
 | `state.stop()` | Takes our wrapper out again when the file is loaded a second time |
 

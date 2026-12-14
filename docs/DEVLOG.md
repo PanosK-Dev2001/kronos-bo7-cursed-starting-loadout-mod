@@ -274,4 +274,5 @@ on again in the launcher, and delete the old folder.
 The user wanted the compass gone but the area name kept. The name is inside the
 compass, so hiding the compass as a whole would hide it too: we hide the parts
 around it. Going through all parts, instead of a fixed list, can't miss one.
-First version leaves the name where it was; the place is decided later.
+The first version left the name where it was (confirmed in-game). The second moves
+it up and shows it for 5 seconds after entering an area, the user's idea.

@@ -51,7 +51,7 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 
 ### HUD
 
-- **No compass.** Only the name of the area you are in stays at the top of the screen.
+- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
 ## Install
@@ -97,7 +97,7 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Six settings, each at the top of its file:
+Eight settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
@@ -106,6 +106,8 @@ Six settings, each at the top of its file:
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
 | `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
 | `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
+| `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
+| `DISTANCE_FROM_TOP` in the same file | `30` | How far the area name is from the top, on a screen 1080 high |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes a few `[cvp]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout

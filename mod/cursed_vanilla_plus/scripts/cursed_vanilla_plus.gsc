@@ -42,7 +42,7 @@ function init()
     // SETTINGS
     level.cvp_debug = 1;    // 1 = write cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
     level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
-    level.cvp_show_only_area_name = 1;    // 1 = hide the compass at the top of the screen but keep the name of the area, 0 = the normal compass
+    level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
