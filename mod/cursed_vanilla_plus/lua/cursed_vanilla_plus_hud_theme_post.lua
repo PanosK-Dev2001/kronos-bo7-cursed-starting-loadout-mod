@@ -20,7 +20,7 @@ do
 
   local AETHERIUM_LOOT_ID = 123282
 
-  local MAX_LOG_LINES = 10
+  local MAX_LOG_LINES = 40
 
   local hud_theme = {}
   local last_loot_id = "not read yet"

@@ -1,3 +1,5 @@
+| Leaving Aetherium during a match kept our look; only the other way round was live (found by the user) | We only stopped. Now each part notes the game's own values first and puts them back |
+| Believed the game can't be asked for a widget's alpha, so nothing could be put back | Searched too few files. `GetAlpha` exists and our own first menu tool already used it |
 # Dev log
 
 ## 2026-12-10: from idea to v0.1 (one session)

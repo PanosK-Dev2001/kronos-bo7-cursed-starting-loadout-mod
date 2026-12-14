@@ -490,14 +490,16 @@ compass, 9 in the heading) leaves only the area name.
 - **Files in the dump:** compass `hash_5c11773c444b9cf0.lua`, heading
   `hash_679627ad0bca0f28.lua`, HUD themes `hash_7ea203a34f74282e.lua` and
   `hash_4cb6a136fdecc4c7.lua`, player card `hash_13340336b3064395.lua`.
-- **No way to read a widget's alpha** was found in the game's Lua, so we keep track of
-  what we set ourselves.
+- **Reading a widget:** `GetAlpha()`, `GetScale()` and `GetAnchorsAndPosition()` (a table:
+  `left`, `right`, `top`, `bottom` and `leftAnchor` ... `bottomAnchor`) exist, so what we
+  change can be put back exactly. `IsVisible()` is false for an alpha of 0 too.
 - Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
 - Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
   `getNextSibling` go through the parts of a widget. `SetAlpha( 0, 0 )` hides one at once.
 
 ## HUD themes
-From the same public copies. Reading the number in a match is still to be confirmed in-game.
+From the same public copies. Reading the number in a match works, also right after the
+player picks another theme during the match (log, 2026-12-14).
 
 - **Which theme is on:** `_DataSources.hud_editor.current_theme_bundle`, read with
   `:GetValue( controller )`; the controller is `Engine.GetFirstActiveController()`.

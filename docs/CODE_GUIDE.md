@@ -1,4 +1,6 @@
-# Code guide
+| `put_back( compass )` | Gives the compass back to the game: alphas, places, and no fade of ours left |
+| `remember_alpha( hidden_parts, part )` | Notes how solid the game had a part before we hide it (the most solid value seen) |
+| `hide_parts_except( widget, parts_to_keep, hidden_parts )` |# Code guide
 
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
@@ -288,6 +290,7 @@ screen, and corrects the icon's place until it fits.
 | `read_switch()` | Reads the dvar |
 | `put_icon( place )` | Moves and scales the icon, counted from the card's top left corner |
 | `wanted_rectangle( portrait )` | The portrait's bottom right corner, with `CROSS_SIZE` and `CROSS_OVERHANG` |
+| `remember_game_place()`, `put_back()` | Note the icon's own place and scale before we move it; give it back when switched off |
 | `keep_cross_on_portrait()` | One check: put back, correct, or leave alone |
 | `state.stop()` | Undoes the wrapper when the file is loaded again |
 
@@ -306,8 +309,7 @@ name and its color. Settings at the top of the file: `SECONDS_VISIBLE` (0 = alwa
 `DISTANCE_FROM_TOP`, `FADE_IN_MS`, `FADE_OUT_MS`.
 The two pictures the HUD theme fills (purple lightning, for example) show and fade
 with the name, smaller and behind it: `THEME_EFFECT_SIZE` (0 = none),
-`THEME_EFFECT_BELOW_NAME`. Nothing is put back when switched off; a new match builds a new
-compass. Log lines: `[cvp] area name: ...`, at most 30 per match.
+`THEME_EFFECT_BELOW_NAME`. When switched off, everything is put back the way the game had it. Log lines: `[cvp] area name: ...`, at most 60 per game start.
 
 | Function | Does |
 |---|---|
@@ -331,10 +333,10 @@ compass. Log lines: `[cvp] area name: ...`, at most 30 per match.
 
 Our HUD changes are made for the Aetherium theme. This file reads which theme is on
 and answers for the self-revive icon and the area name part. They ask when the game
-builds their widget and then every second, in `theme_allows_it()`. Without this file,
+builds their widget and then five times a second, in `theme_allows_it()`. Without this file,
 or when the theme can't be read, the HUD stays normal. Setting: `ONLY_WITH_AETHERIUM`.
-Changing the theme away from Aetherium during a match: the parts stop, but what they
-already hid or moved stays that way until the next match. Log lines: `[cvp] HUD theme: ...`.
+Changing the theme during a match works both ways: leaving Aetherium, each part puts
+back what it changed (`put_back`). Log lines: `[cvp] HUD theme: ...`.
 
 | Function | Does |
 |---|---|
