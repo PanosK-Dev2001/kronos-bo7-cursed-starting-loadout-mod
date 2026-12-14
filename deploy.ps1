@@ -2,6 +2,7 @@
 #   .\deploy.ps1                         deploy the mod
 #   .\deploy.ps1 -Diag                   also deploy the starting-loadout diagnostic (GSC)
 #   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
+#   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
 # Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
 # The old compiled cache is deleted so Kronos rebuilds the scripts on the
@@ -9,7 +10,8 @@
 param(
     [string]$KronosDir = "D:\Games\Kronos BO7\cod25\kronos",
     [switch]$Diag,
-    [switch]$MenuDiag
+    [switch]$MenuDiag,
+    [switch]$ArmorDiag
 )
 $ErrorActionPreference = 'Stop'
 
@@ -47,5 +49,8 @@ if ($Diag) {
 }
 if ($MenuDiag) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\loadout_menu_diag') 'loadout_menu_diag'
+}
+if ($ArmorDiag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\armor_wallbuy_diag') 'armor_wallbuy_diag'
 }
 Write-Host "Done. Enable the mod in the Kronos launcher if it is not already on."

@@ -14,6 +14,14 @@ normal Zombies loadout, using their full Zombie Build.
 
 ## How we work
 
+- **Start every iteration's message with a short high-level overview** (the user
+  asked for this, 2026-12-14): what we changed and how we are going about it.
+  Name the real thing we use or look at, and what we want to learn from it.
+  Not only the goal, not a code walkthrough, a few sentences at most.
+  - Too vague: "I'm trying to get level 1 armor working."
+  - Right: "The wall seems to pick its colour from the vest number the game
+    sends to the HUD. I changed that number to 2 after you buy level 1, to see
+    if the wall turns purple."
 - **Investigate first, build in small steps.** The stock game scripts are not
   on disk, so nothing about the engine is assumed: prove it in-game first
   (diagnostic tool or debug log), then build on it.
@@ -27,7 +35,7 @@ normal Zombies loadout, using their full Zombie Build.
 
 1. Edit in this repo (`mod/cursed_starting_loadout/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
-   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`). It clears the compiled
+   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`). It clears the compiled
    cache so Kronos recompiles.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).
 4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_starting_loadout\debug_<mode>.json`.

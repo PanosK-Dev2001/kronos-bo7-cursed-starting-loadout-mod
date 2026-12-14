@@ -308,6 +308,107 @@ Found with `tools/loadout_menu_diag` (2026-12-11 to 2026-12-13, versions 0.1 to 
 - `GUNSMITH[#x015fbbb545075837e](item, controller)` also differs (false in
   Cursed); it gets its answer from the lock, through #x08a484.
 
+## Armor and the armor wall buy (for the v0.3 idea)
+
+Read in decompiled scripts and tried in-game with `tools/armor_wallbuy_diag`
+(results of 0.1, 2026-12-13, Cursed on one map, at the end of this section). The stock scripts are not on this PC, but public
+decompiled copies exist on GitHub: `ate47/bo7-source` and
+`ProjectHiNAtyu/CoDs_GSC_Wiki_Library_IW8Plus` (path `07_SAT/`). Read them for
+facts only, never copy code. The files here are `mp/wallbuy.gsc`,
+`mp/wallbuy_armor.gsc`, `mp/armor.gsc` and `mp/zm/systems/zm_armor.gsc`.
+
+- **Vest level** = `player.platecarrierlevel` (1 green, 2 blue, 3 purple).
+  Points: `player.armorhealth` out of `player.maxarmorhealth`. Spawning gives
+  level 1 unless the player already has a level.
+- **One wall, all maps.** Maps only mark the spot. Every armor wall is created by
+  the same function, from one shared list (`zm_sat_wallbuys`), as the same
+  object, `wallbuy_zm_sat_armor_universal`. No map script mentions it.
+- **It sells vest level + 1** (at most 3; 4 = golden with a relic tier).
+  Prices are in `level.var_139e91e252a2df0c[ level ].costbase`: level 2 = 4000,
+  level 3 = 10000, **no entry for level 1**. The mod sets 2500 and 5000 (v0.3).
+- **Look:** part `"wallbuy"` of the object, normally `"universal"`; weapon walls
+  use `"green"`, `"blue"`, `"purple"`, `"orange"`, `"base"`. Shared by all players.
+- **Text:** the game's text for level 1 has the level 2 title.
+- **Plates without a vest** can be carried but not used: the game sees 0 of 0
+  points as "armor full".
+- The game's "no armor" mode (`zmmodenoarmor`) also changes what the wall buy
+  does, so it is not the way to start without a vest.
+- **Cursed Reimagined** already starts without armor and sells level 1 for 2500,
+  then 4000, 10000 and golden for 25000. Ours must step aside when it is on.
+- **In-game (0.1):** the player spawns with level 1, 50 of 50 points and 3 plates;
+  later the mode's own points are 125 / 300 / 669. Taken away before round 1, the
+  vest stays away. After adding a price entry for level 1, the wall offers it and
+  the purchase works (seen by the user; the log stopped before it). A plate can't
+  be used without a vest. One map can have several armor walls (3 here).
+- **Purchases (0.2, log):** level 1 for 2500 gives 125 points, level 2 for 4000
+  gives 300, level 3 for 10000 gives 669.
+- **Look (0.2):** the wall has exactly six looks. `"universal"` is blue and changes
+  by itself after a purchase; `"base"`, `"green"`, `"blue"`, `"purple"` and
+  `"orange"` are all drawn **orange**. There is no green vest outline.
+- **Wanted look (user, 2026-12-13):** green for level 1; if that is impossible,
+  blue for level 1, purple for level 2, orange for level 3.
+- **Green outline (0.5): works, rejected.** The vest model with the outline
+  `outline_depth_green` showed up on all 4 walls without a crash, but it is a
+  thin line, not chalk. The look must be the game's own chalk.
+- **The older chalk objects (0.7, seen in-game):** `wallbuy_zm_t10_armor_rare`
+  (blue), `_epic` (purple) and `wallbuy_zm_sat_armor_legendary` (orange) load
+  fine, but have **another outline** than the real wall. Not usable. There is
+  none for level 1, so probably no green chalk exists.
+- **The real wall recolours itself (user, 0.7):** blue with no vest and with
+  level 1, purple from level 2 on. It shows the colour of the NEXT vest in the
+  stock order (level 2 blue, level 3 purple). It probably follows the per-player
+  HUD number `ui_armor_current_level`; with relics (`ui_zm_relic_tier` 1+) the
+  wall also sells the gold vest after level 3.
+- **0.8 result (log, 2026-12-13):** sending HUD number 2 to a level 1 owner near
+  a wall ran without a crash; its look on the wall and the HUD is not described
+  yet. The orange step (the wall's own `"orange"` state from level 2 on) **never
+  ran**, a bug in the tool.
+- **The wanted blue (user, 2026-12-14):** the tall outline of a normal match. A
+  normal match starts with vest level 1 (0.9 log), so HUD number 1. Our start
+  without a vest sends 0, which draws another blue outline. So probably the
+  drawing follows the number: 0 other blue, 1 tall blue, 2 and 3 tall purple.
+- **Blue settled (1.0, user):** the real wall with HUD number 1. Sending 1 to a
+  player without a vest ran several times without a crash.
+- **Base flow settled (1.1, user, Cursed and Mister Peeks Mayhem):** near a wall
+  (1000 units) send the vest level plus one: 1 blue, 2 purple. When everybody
+  owns level 2, the walls get their own `"orange"` state. HUD and outline fine.
+- **Gold vest:** for sale (45000) after level 3 when `level.zm_relic_tier` is 1 or
+  higher, or as the only vest with the gold-only relic
+  (`level.zm_mode_modifiers.var_2dc492758425fa76`). Owning it:
+  `player.var_a1faa64d8c07872e`. **Gold look settled (1.2, user):**
+  the normal look `"universal"` with HUD number 3 draws the real gold, also for
+  the gold-only relic (where the game itself sets `"orange"`). 1.3 keeps it after
+  the purchase too, by reading the wall's look and correcting it (confirmed by the user).
+- **Hiding the armor plates on the HUD:** the gold-only relic sets the per-player
+  `ui_show_armor_global` to 0 and runs the callback `toggle_squad_armor` (a struct
+  with `player` and `activate`). 1.2 does the same while you own no vest; the plates
+  come back with the first vest (log).
+- **The gold-only relic also stops plates, with switches we don't use** (from the
+  code): drops with `common_item::function_5734400f32ca9803( "armor", ... )`
+  (undone by `function_134b9624f3886a06`), the crafting table with the omnvar
+  `ui_show_armor_plates_crafting_bench`. So hiding the HUD plates leaves drops and
+  crafting alone.
+- **Wanted flow (user):** no vest, buy blue (level 1), the wall turns purple, buy
+  it (level 2), the wall turns orange, buy it (level 3).
+- **A wall's `anglestoright()` points out of the wall** (the stock upgrade
+  effect uses it that way). 0.2 and 0.6 hung their extra vests along it, so one
+  floated in front of the wall and the other was hidden inside it.
+- Without a vest, don't send that HUD number: a suspect for the 0.4 crash.
+- **Title:** the game has "Level II Armor Vest" and "Level III Armor Vest"
+  (`shared_hintstrings/wallbuy_armor_hint_level_ii` / `_iii`) but no "Level I".
+  The other family, "Armor Vest: Lv1." (`armor_vest_lv1_pickup`), has all three.
+  We want the first. Plain text as a title is a suspect for the 0.4 crash,
+  so only give the game text names until that is settled. Being tried:
+  the GSC part sets "Armor Vest: Lv1." and a Lua file rewrites it on the prompt
+  (widget `zminteractiveobjectbutton`, its part `text`) as the level 2 title with
+  "II" changed to "I". 0.6 tried the value behind it
+  (`_DataSources.cg.hud.hints.interactiveObject.title`) but that holds a hash,
+  not text. 0.7 never found that widget. 0.8 catches it when the
+  game builds it: that worked, the log
+  shows the title being replaced.
+- The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
+  `ens_ingame_zm.json`). Look there before guessing a text name.
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

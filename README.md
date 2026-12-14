@@ -6,6 +6,8 @@ The Cursed modes always start you with the 1911 and the knife. This mod lets you
 start with **the pistol and melee weapon from your normal Zombies loadout**
 instead, built with **your saved Zombie Build** (attachments, camo, everything).
 
+You also **start without an armor vest** and buy your way up from level 1.
+
 ## What it does
 
 | Your pregame loadout | You spawn with |
@@ -28,6 +30,20 @@ instead, built with **your saved Zombie Build** (attachments, camo, everything).
   offers pistols only; tactical and lethal stay locked, as in normal Cursed.
 - Your picks are saved in your normal Zombies loadout, so picking them in the
   Zombies menu works too.
+
+### Start without armor
+
+You spawn with no armor vest and no plates. The armor wall buy sells one level at a time:
+
+| You own | The wall sells | Price | Chalk |
+|---|---|---|---|
+| No vest | Level I | 2500 | Blue |
+| Level I | Level II | 5000 | Purple |
+| Level II | Level III | 10000 | Orange |
+| Level III, when the match sells gold | Gold | 45000 | Gold |
+
+- The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
+- **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
 
 ## Install
 
@@ -55,6 +71,7 @@ Options:
 |---|---|
 | `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
 | `-MenuDiag` | Also deploys the menu diagnostic (`tools/loadout_menu_diag`). Never enable it together with the mod |
+| `-ArmorDiag` | Also deploys the armor diagnostic (`tools/armor_wallbuy_diag`). Never enable it together with the mod |
 | `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
 
 Why `-ExecutionPolicy Bypass`: Windows blocks local `.ps1` scripts by default.
@@ -67,11 +84,13 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Two settings, each at the top of its file:
+Four settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
 | `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
+| `level.csl_level_1_vest_price` in `scripts/cursed_starting_loadout_armor.gsc` | `2500` | Price of the level 1 vest |
+| `level.csl_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
 | `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout
@@ -81,6 +100,7 @@ Two settings, each at the top of its file:
 | `mod/cursed_starting_loadout/` | The mod |
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
+| `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

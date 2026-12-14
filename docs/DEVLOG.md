@@ -210,3 +210,42 @@ How the padlock was found: 0.13 compared the
 whole screen with normal Cursed and found the real icon, a part that is switched
 off; 0.14 switches it on, which works in Edit Loadout. 0.15 does the same on the
 Confirm Loadout (Ready Up) screen.
+
+## 2026-12-13: start without armor, buy level 1 first (branch `diag/armor-wallbuy`)
+
+### The goal
+v0.3 idea: spawn without a vest; the armor wall buy sells green, then blue, then
+purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
+
+### Pitfalls and their fixes
+| Pitfall | Fix |
+|---|---|
+| Diagnostic 0.1 logged "undefined" for `x = self some_function()` inside a loop, though the same call worked elsewhere | Cause not found (the compiled code looks right). Keep such values in `level.` / `self.` fields, as Vega does |
+| The 0.1 log stopped after 60 s, at 283 lines, before the purchases | Not proven: likely too much saving, it rewrote every line each second. 0.2 saves new lines only, and logs far fewer |
+| "Deployed but switched off" was wrong | A mod the launcher has not listed in `mods.json` yet is loaded: new mods are on by default |
+| Guessed a "Level I" title by name; the game showed the raw code name | Look the text up first (`localize/ens/` in the public data). It doesn't exist |
+| Diagnostic 0.4 crashed twice with DEV ERROR 0x491B87DE, about 36 s in, and the green vest never reported | Cause not proven. Suspects: plain text as a hint title, or `ui_armor_current_level` 2 without a vest (due at about 36 s). 0.5 drops both and only tries the green vest, saving each step to the log before it runs |
+| 0.4 tried several new things at once, so the crash had several suspects | One risky thing per test |
+| Green outline around a vest model (0.5) worked but looked bad | A thin line is not chalk. 0.6 only uses the game's own chalk colours |
+| 0.6: the side vests never changed colour, and one was much bigger | The big one floated in front of the wall and the other was inside it: a wall's `anglestoright()` points out of the wall. And each colour is an object of its own, not a state |
+| 0.6: the Level I title was never replaced | The title source holds a hash in a match, not text. 0.7 rewrites the prompt widget |
+| 0.7: the chalk of the older objects has another outline | Keep the real wall and change its colour, don't replace it |
+| 0.7: the title part never found the prompt, and logged nothing about it | Log the failures too, not only the success |
+| 0.8: the wall never got its orange look | Probably the local variable changed inside a `foreach`, which can come back undefined (as in 0.1; the compiled code looks right). 1.1 uses only `return` from inside the loop |
+| Starting without a vest changed the blue drawing, and we took that for the normal one | Compare with an unmodded match first. Sending vest number 0 to the HUD probably picks another drawing than the normal 1 |
+| 1.1: the wall stayed orange when gold was for sale | Our orange look was set once and never taken back. The look must follow what the wall sells now, gold included |
+| With the gold-only relic and no vest, our title would have said Level I on a wall that sells gold | Step aside in the title part while that relic is on |
+| 1.2: the gold look turned orange after buying gold | The rule only knew "gold is for sale", not "gold is owned". And with the relic the game repaints the wall itself, so 1.3 reads the wall's look instead of remembering what we sent |
+
+### Moved into the mod (2026-12-14, branch `feature/start-without-armor`)
+Diagnostic 1.3 passed in-game: normal Cursed, gold after level 3, and the
+gold-only relic. The mod got the same code in files of its own, without the test
+Essence. In normal Cursed it worked on its own (log: 2500, 5000, 10000). Different from
+the diagnostic, and not checked in-game yet:
+
+- Steps aside when Cursed Reimagined is on.
+- Also takes the armor points and plates the game gives when a player respawns
+  without a vest. Gold is never taken.
+- Wraps the text function each wall has (the diagnostic asked the game for it).
+- The title part only catches the prompt when it is built. The slower search
+  through the screen is gone; the logs never needed it.
