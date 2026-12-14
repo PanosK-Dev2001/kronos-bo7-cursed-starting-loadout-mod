@@ -1,0 +1,26 @@
+# Proposal
+
+## Why
+
+Until a map's Wonder Weapon quest is done, the Mystery Box does not offer that map's own Wonder Weapon. It only gives the general ones, such as the Ray Gun. The user wants to be able to get it from the box right away.
+
+## What Changes
+
+- In the Cursed modes, the Mystery Box can give the map's own Wonder Weapon from the start of the match, on every map that has one.
+- The chance for a Wonder Weapon stays the same. Only which ones can come out changes.
+- The Wonder Weapon quest can still be played and finished.
+
+## Capabilities
+
+### New Capabilities
+- `mystery-box-wonder-weapons`: which Wonder Weapons the Mystery Box can give, and from when.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+- One new script file in `mod/cursed_vanilla_plus/scripts/`, started from `cursed_vanilla_plus.gsc`.
+- Touches the box's state that the Wonder Weapon quests of the maps also set.
+- README, code guide, notes and devlog.
