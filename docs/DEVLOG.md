@@ -240,7 +240,8 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 ### Moved into the mod (2026-12-14, branch `feature/start-without-armor`)
 Diagnostic 1.3 passed in-game: normal Cursed, gold after level 3, and the
 gold-only relic. The mod got the same code in files of its own, without the test
-Essence. Different from the diagnostic, so to check in-game:
+Essence. In normal Cursed it worked on its own (log: 2500, 5000, 10000). Different from
+the diagnostic, and not checked in-game yet:
 
 - Steps aside when Cursed Reimagined is on.
 - Also takes the armor points and plates the game gives when a player respawns

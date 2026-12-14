@@ -378,7 +378,7 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   `player.var_a1faa64d8c07872e`. **Gold look settled (1.2, user):**
   the normal look `"universal"` with HUD number 3 draws the real gold, also for
   the gold-only relic (where the game itself sets `"orange"`). 1.3 keeps it after
-  the purchase too, by reading the wall's look and correcting it (being tested).
+  the purchase too, by reading the wall's look and correcting it (confirmed by the user).
 - **Hiding the armor plates on the HUD:** the gold-only relic sets the per-player
   `ui_show_armor_global` to 0 and runs the callback `toggle_squad_armor` (a struct
   with `player` and `activate`). 1.2 does the same while you own no vest; the plates
