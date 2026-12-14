@@ -30,11 +30,11 @@ do
   local FADE_IN_MS = 200
   local FADE_OUT_MS = 600
   -- The compass has an effect of the HUD theme (purple lightning, for example).
-  local THEME_EFFECT_SIZE = 0.5          -- 1 = as big as on the compass, 0 = no effect
-  -- From the middle of the name to the line of the effect: -2 = the name in the middle
-  -- of the purple lightning and its glow, 18 = the effect just under the name (negative:
-  -- the line is higher). The game always draws the name in front.
-  local THEME_EFFECT_BELOW_NAME = -2
+  local THEME_EFFECT_SIZE = 0.75         -- 1 = as big as on the compass, 0 = no effect
+  -- From the middle of the name to the middle of the effect: 1 = right behind the
+  -- letters (they look 1 lower than their box), 21 = just under the name. The game
+  -- always draws the name in front.
+  local THEME_EFFECT_BELOW_NAME = 1
 
   ---------------------------------------------------------------------------
   -- Names in the game (hashed, the comment says what we know about them)
@@ -57,7 +57,10 @@ do
   local SMALL_DIFFERENCE = 1.5           -- close enough to the wanted place
   local MAX_CORRECTIONS = 40             -- then we leave the name where it is
   local NEARLY_INVISIBLE = 0.01          -- while we look for the right place
-  local LINE_ABOVE_MIDDLE = 0.08         -- where the line is in a theme picture, as part of its height (measured in a screenshot)
+  -- The middle of the effect (the line and its glow together) is a bit above the middle
+  -- of its picture: this part of the picture's height. Measured in a screenshot of the
+  -- purple lightning.
+  local EFFECT_ABOVE_MIDDLE = 0.03
   local MAX_PARTS = 100                  -- safety stop when going through the parts
   local MAX_LOG_LINES = 30
 
@@ -254,8 +257,7 @@ do
     local pixel = screen_height / SCREEN_HEIGHT
     local name_middle = screen_top + DISTANCE_FROM_TOP * pixel
     if item.title == "name" then return name_middle end
-    -- The line of the effect is a bit above the middle of its picture.
-    return name_middle + THEME_EFFECT_BELOW_NAME * pixel + (rectangle.bottom - rectangle.top) * LINE_ABOVE_MIDDLE
+    return name_middle + THEME_EFFECT_BELOW_NAME * pixel + (rectangle.bottom - rectangle.top) * EFFECT_ABOVE_MIDDLE
   end
 
   -- The HUD can have its own scale. So we move the item, measure where it is now

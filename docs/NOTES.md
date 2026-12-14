@@ -463,7 +463,8 @@ compass, 9 in the heading) leaves only the area name.
 - **Theme pictures:** fields `0xCA703C78CC727608` and `0x0865D1A8DDA4CC63` of the compass,
   912 x 128. The HUD theme fills them, so each theme has its own effect there. Which of
   the two is the lightning of the purple theme is not known yet.
-  Their line is a bit above the middle of the picture (8 percent of its height). The
+  The lightning line is about 5 percent of the picture's height above its middle, the
+  middle of the glow about 3 percent. The
   heading is added after them, so the area name is drawn in front.
 - Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
 - Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
