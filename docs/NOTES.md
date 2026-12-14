@@ -438,6 +438,8 @@ Still untested: see "Test results (armor and HUD)" below.
 | Area name, purple lightning theme | Cursed | Shows on entering an area, fades after 5 s, lightning behind the text. Size 0.75 chosen |
 | HUD changes with another theme | Cursed | Off: the normal compass and icon |
 | Changing the theme during a match | Cursed | Live both ways: the 19 hidden parts and the icon go back to the game's values (log) |
+| Map order | Standard, Directed, Cursed, Survival, Cursed Survival | Right order (user, log) |
+| Map order | Rogue Run | Right order (user) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
@@ -514,3 +516,8 @@ The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lo
 start at `0xCBF29CE484222325`; for each character, xor, then multiply by `0x100000001B3`.
 So a guessed name can be checked without the game: `compass` gives `0x56CD14A086232B2F`.
 The hashes in the public GSC and json data are made another way and don't match these.
+
+**A hash that starts with a zero loses that zero as text** (2026-12-14): `0abec982187838da` shows as
+`#x0abec982187838da`, not `#x00abec...` (the first digit after `#x` is the kind of hash). Searching a
+module for the full text then finds nothing. Get the key from the game instead:
+`rawget( Lobby, CLUA.PushXHash( "0x0abec982187838da" ) )`. Names of files (maps, cards): `CLUA.PushXHashAsset`.

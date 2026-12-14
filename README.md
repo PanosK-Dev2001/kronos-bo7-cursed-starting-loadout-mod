@@ -9,6 +9,7 @@ The normal Cursed modes, with a few improvements:
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
 - **A tidier HUD** to go with that.
+- **Map Selection in the right order**, in every Zombies mode.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -22,7 +23,8 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No melee picked | The knife, with your knife Zombie Build |
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
-- Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. Every other mode is untouched.
+- Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
+  matches are untouched; only the order on the Map Selection screen changes (see Menus).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. Everything else (Mystery Box,
@@ -58,6 +60,16 @@ With any other theme you get the game's normal HUD. To have them with every them
 - **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
+### Menus
+
+The Map Selection screen lists the maps in this order. Maps that are not named here keep their place.
+
+| Mode | Order |
+|---|---|
+| Standard, Directed, Cursed | Ashes of the Damned, Astra Malorum, then the rest |
+| Survival, Cursed Survival | Vandorn Farm, Exit 115, Zarya Cosmodrome, then the rest |
+| Rogue Run | Endurance, then Kowakujo, Paradox Junction and Astra Malorum, each from Hardcore to Casual, then the rest |
+
 ## Install
 
 **Manual:** copy `mod/cursed_vanilla_plus` into `cod25/kronos/mods/`, then
@@ -77,6 +89,7 @@ What it does:
 
 - Copies `mod/cursed_vanilla_plus/mod.json`, `scripts/*.gsc` and `lua/*.lua` into
   `cod25/kronos/mods/cursed_vanilla_plus/`.
+- Deletes Lua files there that the repo no longer has (renamed or removed ones).
 - Deletes the old compiled cache (`scripts/compiled/*.gscc`), so Kronos
   rebuilds the scripts on the next launch instead of running an outdated copy.
 - Warns you if the mod is still installed under its old name as well.

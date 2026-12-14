@@ -296,3 +296,15 @@ the area name now ask a small file of its own which theme is on.
 | Pitfall | Fix |
 |---|---|
 | The icon could act on an old answer for up to a second, and then stay moved all match (found offline) | Check the switch and the theme right away for every new player card |
+
+### Map Selection order (2026-12-14, branch `feature/menu-map-order`)
+The user wanted the maps in their right order in every mode: the first menu fix, and the first
+change outside Cursed. Menu fixes get one file each, all named `cursed_vanilla_plus_menu_<what>_post.lua`,
+so the old `menu_post` became `menu_loadout_post`. Rogue Run followed after the first working test;
+its cards were matched to their names with the log and Kronos's own labels.
+
+| Pitfall | Fix |
+|---|---|
+| First test: nothing changed, "map list function was not found" | The game drops a zero at the start when it shows a hash as text. Ask it for the hash (`CLUA.PushXHash`), don't compare text |
+| The offline test passed all the same | It used the same wrong spelling. A simulation only proves what we already know about the game |
+| A renamed Lua file would have stayed in the game and run next to the new one | `deploy.ps1` now deletes Lua files the repo no longer has |

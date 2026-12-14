@@ -13,7 +13,8 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `scripts/cursed_vanilla_plus.gsc` | The mod: settings, constants, remembering the picks, the swap |
 | `scripts/cursed_vanilla_plus_armor.gsc` | The start without an armor vest (namespace `cvp_armor`), started by `init()` as `cvp_armor::start()` |
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
-| `lua/cursed_vanilla_plus_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
+| `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
+| `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
@@ -207,7 +208,7 @@ only used inside this file.
 | `to_text( value )` | 108 | Any value → text (`undefined`, `[array n]`) |
 | `list_to_text( list )` | 122 | Array → `"a,b,c,"`, skipping `"none"` |
 
-## Functions: `cursed_vanilla_plus_menu_post.lua`
+## Functions: `cursed_vanilla_plus_menu_loadout_post.lua`
 
 Runs in the menus, before the match. Independent of the scripts: it only lets
 the player edit the normal Zombies loadout, which the scripts read later.
@@ -266,6 +267,31 @@ Rules to keep:
    call between it and the wrapper (also `return f()`) shifts that number, so
    retest the tactical / lethal lock after such a change.
 4. **Never read screen texts to decide something.** They differ per language.
+
+## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
+
+The game function `Lobby[0x0abec982187838da]` builds the rows of the Map Selection screen for
+the mode you picked. We wrap it and change the order of the rows it returns. The order lists at
+the top (`MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER`) are the only thing to
+edit for another order. Log lines: `[cvp] map order: ...`, with the game's list and ours.
+
+| Function | Does |
+|---|---|
+| `log_once( message )` | Writes each message once; the game asks for the list many times |
+| `game_hash( kind, name )` | The game's hash of a name: `PushXHash` for functions, `PushXHashAsset` for files |
+| `read_row_detail( row, detail_name, controller )` | A row's `mapName` or `playMenuRef` (its card) |
+| `place_in_order( order, wanted_name )` | Place of a name in an order list, or nil. Accepts text and hashes |
+| `put_in_order( rows, order, detail_name, controller )` | The rows we know swap places among themselves, the others stay. Nil when fewer than two are known, or when two rows are the same |
+| `describe_rows( rows, controller )` | The list as text, for the log |
+| `change_order`, `change_order_safely` | Tries the card orders, then the map names. Any error: the game's own list |
+| `hook_map_rows`, `keep_trying_to_hook`, `state.stop` | The hook on the game function; tries again until `Lobby` exists; undo |
+
+Rules to keep:
+
+1. **Only change the order of the rows, never the playlist data under them.** Kronos looks maps
+   up there by position; moving them could start the wrong map. A row carries its own playlist.
+2. **Wrap once, never again.** Kronos wraps the same function and goes back on top whenever it
+   sees another wrapper there. Two parts doing that would never stop.
 
 ## Functions: `cursed_vanilla_plus_self_revive_icon_post.lua`
 

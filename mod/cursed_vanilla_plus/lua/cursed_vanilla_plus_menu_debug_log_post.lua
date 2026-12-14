@@ -5,7 +5,7 @@
 -- loadout menus are open. Every line starts with "[cvp]", so it is easy to
 -- find. Kronos starts that log from scratch at every game start.
 --
--- The menu part (cursed_vanilla_plus_menu_post.lua) calls add_line().
+-- The menu part (cursed_vanilla_plus_menu_loadout_post.lua) calls add_line().
 -- Lua files of a mod cannot include each other, so they meet in a global
 -- table: CursedVanillaPlusMenuLog. Without this file the menu part works
 -- the same, it just writes no log.
