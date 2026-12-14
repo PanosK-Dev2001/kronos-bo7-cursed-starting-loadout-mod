@@ -51,7 +51,11 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 
 ### HUD
 
-- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it. Made for the purple lightning theme; the frames of other themes may not line up with the name.
+Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
+With any other theme you get the game's normal HUD. To have them with every theme, set
+`ONLY_WITH_AETHERIUM` to `false` (see Settings).
+
+- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
 ## Install
@@ -97,7 +101,7 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Nine settings, each at the top of its file:
+Ten settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
@@ -106,6 +110,7 @@ Nine settings, each at the top of its file:
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
 | `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
 | `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
+| `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
 | `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
 | `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |

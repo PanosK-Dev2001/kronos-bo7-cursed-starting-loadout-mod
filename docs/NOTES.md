@@ -478,13 +478,14 @@ compass, 9 in the heading) leaves only the area name.
   game's own place it is at 912,62 to 1108,88 on a screen 1080 high.
 - **Theme pictures:** fields `0xCA703C78CC727608` and `0x0865D1A8DDA4CC63` of the compass,
   912 x 128. The HUD theme fills them, so each theme has its own effect there. We show both:
-  which of the two is the lightning of the purple theme was never checked.
-  In that theme the line is about 5 percent of the picture's height above its middle,
+  in Aetherium only `0x0865D1A8DDA4CC63` (the theme's `compass_backer_image`) should have
+  a picture, going by the public data, so that one is the lightning.
+  In Aetherium the line is about 5 percent of the picture's height above its middle,
   the middle of the glow about 3 percent (measured in screenshots). The heading is added
   after the pictures, so the area name is drawn in front.
-- **Where the theme's pictures come from:** data source `0x3CFFC2429205C95E`, in it
-  `0x83E039FF48C2E0BD` (the applied HUD theme), values `0xB6EEEB97D2C624F1` (first
-  picture) and `0x1174F2879E9DB84A` (second). The compass only builds the two parts when
+- **Where the theme's pictures come from:** data source `hud_editor`, in it
+  `current_theme_bundle` (the applied HUD theme), values `0xB6EEEB97D2C624F1` (first
+  picture) and `compass_backer_image` (second). The compass only builds the two parts when
   `HUDEDITOR[ 0x21C0204DBBC3B668 ]()` is true. The player card has theme pictures too.
 - **Files in the dump:** compass `hash_5c11773c444b9cf0.lua`, heading
   `hash_679627ad0bca0f28.lua`, HUD themes `hash_7ea203a34f74282e.lua` and
@@ -494,3 +495,19 @@ compass, 9 in the heading) leaves only the area name.
 - Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
 - Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
   `getNextSibling` go through the parts of a widget. `SetAlpha( 0, 0 )` hides one at once.
+
+## HUD themes
+From the same public copies. Reading the number in a match is still to be confirmed in-game.
+
+- **Which theme is on:** `_DataSources.hud_editor.current_theme_bundle`, read with
+  `:GetValue( controller )`; the controller is `Engine.GetFirstActiveController()`.
+- **Each theme has a number**, its `lootid`: Aetherium 123282, Default 114130, Iris 123572,
+  BlackCell 124811. The full list is in `ate47/bo7-source`,
+  `src-2026-10-17/scriptbundle/hudtheme/`.
+- The saved choice is the profile value `appliedhudthemeid`.
+
+## Finding the real name behind a hash
+The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:
+start at `0xCBF29CE484222325`; for each character, xor, then multiply by `0x100000001B3`.
+So a guessed name can be checked without the game: `compass` gives `0x56CD14A086232B2F`.
+The hashes in the public GSC and json data are made another way and don't match these.

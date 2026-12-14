@@ -286,3 +286,11 @@ behind the name, then bigger (0.75), so long names don't cover all of it.
 | A retest showed the old behaviour | The game keeps Lua files loaded. Close it completely after every deploy |
 | The text looked a bit too high on the lightning | Measured in a screenshot: 3 units. The line isn't in the middle of its glow, so center on the two together |
 | A bigger effect would have moved it away from the text again | Its middle is now a share of the picture's height, right at every size |
+
+### HUD changes only with the Aetherium theme (2026-12-14, branch `feature/hud-only-with-aetherium`)
+The user's idea: the look is made for one theme, so why change the others? The icon and
+the area name now ask a small file of its own which theme is on.
+
+| Pitfall | Fix |
+|---|---|
+| The icon could act on an old answer for up to a second, and then stay moved all match (found offline) | Check the switch and the theme right away for every new player card |

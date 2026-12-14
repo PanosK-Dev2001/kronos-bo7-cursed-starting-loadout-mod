@@ -9,6 +9,7 @@
 -- On only in the Cursed modes: our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
+-- Only with the HUD theme Aetherium, too: see cursed_vanilla_plus_hud_theme_post.lua.
 --
 -- Words used here:
 --   card       your own player card: portrait, health, plates and the cross.
@@ -59,7 +60,7 @@ do
 
   local state = {
     active = true,                       -- false once a newer copy of this file took over
-    is_on = false,                       -- what our script says
+    is_on = false,                       -- our script says so, and the HUD theme fits
     switch_logged = false,
     ms_until_switch_check = 0,
     card = nil,                          -- the newest player card and its parts
@@ -155,6 +156,7 @@ do
 
   local function remember_card(card)
     state.card = card
+    state.ms_until_switch_check = 0    -- a new card: check the switch and the HUD theme right away
     state.icon = get_field(card, SELF_REVIVE_ICON)
     state.cross = get_field(state.icon, CROSS_PICTURE)
     state.portrait = portrait_picture(get_field(get_field(card, HEALTH_BARS), PORTRAIT))
@@ -200,6 +202,13 @@ do
     end
     local succeeded, value = pcall(function() return read_dvar(xhashdvar(SWITCH_DVAR)) end)
     return succeeded and tostring(value) == "1"
+  end
+
+  -- Only with the HUD theme our changes are made for. That check is a file of its
+  -- own (cursed_vanilla_plus_hud_theme_post.lua), which may load after this one.
+  local function theme_allows_it()
+    local hud_theme = rawget(_G, "CursedVanillaPlusHudTheme")
+    return hud_theme ~= nil and hud_theme.allows_our_hud()
   end
 
   -- Anchors 0, 1, 0, 1: the numbers count from the card's top left corner.
@@ -320,7 +329,7 @@ do
       state.ms_until_switch_check = state.ms_until_switch_check - CHECK_EVERY_MS
       if state.card ~= nil and state.ms_until_switch_check <= 0 then
         state.ms_until_switch_check = SWITCH_CHECK_EVERY_MS
-        local is_on = read_switch()
+        local is_on = read_switch() and theme_allows_it()
         if is_on ~= state.is_on or not state.switch_logged then log_line("switched on: " .. tostring(is_on)) end
         state.is_on, state.switch_logged = is_on, true
         measure_teammate_cards()

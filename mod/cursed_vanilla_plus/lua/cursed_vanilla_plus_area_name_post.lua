@@ -14,6 +14,7 @@
 -- On only in the Cursed modes: our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
+-- Only with the HUD theme Aetherium, too: see cursed_vanilla_plus_hud_theme_post.lua.
 --
 -- Words used here:
 --   compass    the whole widget at the top of the screen.
@@ -74,7 +75,7 @@ do
 
   local state = {
     active = true,                       -- false once a newer copy of this file took over
-    is_on = false,                       -- what our script says
+    is_on = false,                       -- our script says so, and the HUD theme fits
     switch_logged = false,
     ms_until_switch_check = 0,
     compasses = {},                      -- every compass on the screen, see remember_compass()
@@ -187,6 +188,13 @@ do
     end
     local succeeded, value = pcall(function() return read_dvar(xhashdvar(SWITCH_DVAR)) end)
     return succeeded and tostring(value) == "1"
+  end
+
+  -- Only with the HUD theme our changes are made for. That check is a file of its
+  -- own (cursed_vanilla_plus_hud_theme_post.lua), which may load after this one.
+  local function theme_allows_it()
+    local hud_theme = rawget(_G, "CursedVanillaPlusHudTheme")
+    return hud_theme ~= nil and hud_theme.allows_our_hud()
   end
 
   -- Hides every part of the widget except the ones to keep (a list of
@@ -391,7 +399,7 @@ do
       state.ms_until_switch_check = state.ms_until_switch_check - CHECK_EVERY_MS
       if #state.compasses > 0 and state.ms_until_switch_check <= 0 then
         state.ms_until_switch_check = SWITCH_CHECK_EVERY_MS
-        local is_on = read_switch()
+        local is_on = read_switch() and theme_allows_it()
         if is_on ~= state.is_on or not state.switch_logged then log_line("switched on: " .. tostring(is_on)) end
         state.is_on, state.switch_logged = is_on, true
       end

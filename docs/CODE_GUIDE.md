@@ -15,6 +15,7 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
+| `lua/cursed_vanilla_plus_hud_theme_post.lua` | Tells the icon and area name parts if the HUD theme is Aetherium |
 | `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
 
 The main file loads the second with
@@ -325,6 +326,22 @@ compass. Log lines: `[cvp] area name: ...`, at most 30 per match.
 | `show_only_area_name( compass )` | Hides the rest of the compass and the heading, then all of the above |
 | `update_compasses()` | Every 50 ms: the above for each compass on the screen; forgets closed ones |
 | `state.stop()` | Takes our wrapper out again when the file is loaded a second time |
+
+## Functions: `cursed_vanilla_plus_hud_theme_post.lua`
+
+Our HUD changes are made for the Aetherium theme. This file reads which theme is on
+and answers for the self-revive icon and the area name part. They ask when the game
+builds their widget and then every second, in `theme_allows_it()`. Without this file,
+or when the theme can't be read, the HUD stays normal. Setting: `ONLY_WITH_AETHERIUM`.
+Changing the theme away from Aetherium during a match: the parts stop, but what they
+already hid or moved stays that way until the next match. Log lines: `[cvp] HUD theme: ...`.
+
+| Function | Does |
+|---|---|
+| `get_field( object, name )` | Reads a field by its name's hash, or nil |
+| `read_value( data_source )` | What one of the game's data sources holds for you |
+| `read_loot_id()` | The number of the theme that is on (Aetherium: 123282), or nil |
+| `hud_theme.allows_our_hud()` | True when the two parts may change the HUD. Logs the theme when it changes |
 
 ## Functions: `cursed_vanilla_plus_menu_debug_log_post.lua`
 
