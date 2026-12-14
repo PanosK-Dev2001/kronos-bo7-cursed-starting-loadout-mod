@@ -2,16 +2,18 @@
 
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
-The scripts behave as in v0.1; v0.2 adds the menu part.
+The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest.
 
 ## Files
 
 | File (`mod/cursed_starting_loadout/`) | Holds |
 |---|---|
 | `scripts/cursed_starting_loadout.gsc` | The mod: settings, constants, remembering the picks, the swap |
+| `scripts/cursed_starting_loadout_armor.gsc` | The start without an armor vest (namespace `csl_armor`), started by `init()` as `csl_armor::start()` |
 | `scripts/cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
 | `lua/cursed_starting_loadout_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
-| `lua/cursed_starting_loadout_menu_debug_log_post.lua` | The menu part's debug log only. Changes nothing in the game |
+| `lua/cursed_starting_loadout_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
+| `lua/cursed_starting_loadout_menu_debug_log_post.lua` | The debug log of both Lua parts. Changes nothing in the game |
 
 The main file loads the second with
 `#using custom_scripts\cursed_starting_loadout_debug_log;` and calls it as
@@ -58,38 +60,129 @@ every 1 s   csl_debug_log::save_every_second()  writes the debug log if anything
 
 | Function | Line | Does |
 |---|---|---|
-| `__init__system__()` | 33 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 38 | Settings (`level.csl_debug`), constants, reads the gametype, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads |
-| `csl_is_cursed_mode()` | 80 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `csl_is_pistol( weapon_name )` | 88 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `csl_is_melee( weapon_name )` | 97 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `csl_mp_name( weapon_name )` | 108 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `__init__system__()` | 35 | `autoexec`: registers the system so `init()` runs during level load |
+| `init()` | 40 | Settings (`level.csl_debug`), constants, reads the gametype, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
+| `csl_is_cursed_mode()` | 85 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `csl_is_pistol( weapon_name )` | 93 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `csl_is_melee( weapon_name )` | 102 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `csl_mp_name( weapon_name )` | 113 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_loadout_built_callback()` | 121 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
-| `csl_on_loadout_built( loadout_struct )` | 135 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `csl_hook_loadout_built_callback()` | 126 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
+| `csl_on_loadout_built( loadout_struct )` | 140 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_on_player_spawned( params )` | 178 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
-| `csl_mode_forces_starting_weapons()` | 210 | Reads the game's hashed "forced starting weapons" flag |
-| `csl_is_loading_saved_round()` | 217 | Asks the game whether a saved round is loading |
-| `csl_cancel_swap_after_window()` | 224 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `csl_on_player_spawned( params )` | 183 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
+| `csl_mode_forces_starting_weapons()` | 215 | Reads the game's hashed "forced starting weapons" flag |
+| `csl_is_loading_saved_round()` | 222 | Asks the game whether a saved round is loading |
+| `csl_cancel_swap_after_window()` | 229 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_add_base_attachments()` | 246 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `csl_on_add_base_attachments( requested_weapon )` | 271 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 307 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `csl_build_with_zombie_build( weapon_mp_name )` | 359 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `csl_is_usable_weapon( candidate_weapon )` | 392 | Defined, a weapon, and not the "no weapon" placeholder |
+| `csl_hook_add_base_attachments()` | 251 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `csl_on_add_base_attachments( requested_weapon )` | 276 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 312 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `csl_build_with_zombie_build( weapon_mp_name )` | 364 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `csl_is_usable_weapon( candidate_weapon )` | 397 | Defined, a weapon, and not the "no weapon" placeholder |
+
+## Functions: `cursed_starting_loadout_armor.gsc`
+
+Independent of the weapon swap. `csl_armor::start()` is the only function the
+main file calls.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 35 | Called once by `init()`. Setting (the price) and constants, then the thread below |
+| `csl_start_unless_cursed_reimagined_is_on()` | 50 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
+| `csl_is_cursed_reimagined_on()` | 81 | Looks for two values only that mod sets |
+| `csl_on_player_spawned( params )` | 91 | Starts the player's two match-long threads once, and takes the vest away (not when a saved round loads) |
+| `csl_is_loading_saved_round()` | 113 | Asks the game whether a saved round is loading |
+| `csl_take_unearned_vest()` | 121 | Takes the vest every 0.1 s until round 1 starts, and once more 1 s later |
+| `csl_take_vest_if_unearned()` | 138 | Takes vest, armor points and plates, unless the player bought a vest or gold |
+| `csl_on_armor_purchased( params )` | 162 | Remembers that the player bought a vest |
+| `csl_add_level_1_price()` | 178 | Adds the missing level 1 entry to the game's price list. Leaves an existing one alone |
+| `csl_add_level_1_title_to_all_walls()` | 209 | Every 5 s: wraps the text function of new armor walls |
+| `csl_find_armor_walls()` | 225 | All armor walls of the map |
+| `csl_wrap_wall_text( armor_wall )` | 242 | Saves the wall's text function and installs ours |
+| `csl_wall_text( armor_wall, player )` | 254 | Calls the saved function first; without a vest, changes only the title |
+| `csl_send_vest_number_for_wall()` | 290 | Per player, every 0.25 s: the vest number for the chalk near a wall, the real one elsewhere |
+| `csl_vest_number_near_wall()` | 311 | The level the wall sells next; 3 for gold |
+| `csl_real_vest_number()` | 326 | What the game itself would send |
+| `csl_is_near_a_wall()` | 335 | Within 1000 units of an armor wall |
+| `csl_keep_wall_look_right()` | 348 | Every 0.25 s: the look all walls should have |
+| `csl_is_orange_needed()` | 362 | True while level 3 is for sale, or after level 3 in a match without gold |
+| `csl_set_wall_look( look )` | 374 | Changes only walls that show something else now |
+| `csl_everybody_has_vest_level( vest_level )` | 394 | True when every player has at least this level |
+| `csl_has_gold_vest()` | 407 | Reads the game's gold flag of the player |
+| `csl_is_gold_only_relic_on()` | 414 | Reads the game's flag of the relic that removes all armor except gold |
+| `csl_hide_hud_armor_without_vest()` | 430 | Per player: shows the HUD plates only with a vest. Leaves it to the gold-only relic while that is on |
+| `csl_show_hud_armor( is_shown )` | 456 | The two steps that switch the plates on the player card |
+
+| Setting / constant | Value | Meaning |
+|---|---|---|
+| `level.csl_level_1_vest_price` | `2500` | Setting: price of the level 1 vest |
+| `level.csl_near_wall_distance` | `1000` | How close counts as "near a wall" |
+| `level.csl_seconds_between_wall_checks` | `5` | How often to look for new walls |
+| `level.csl_max_seconds_waiting_for_prices` | `60` | Wait for the game's price list |
+| `level.csl_max_looks_per_wall` | `30` | Safety stop for changing a wall's look |
+| `level.csl_max_frames_waiting_to_step_aside` | `10` | Wait for Cursed Reimagined |
+
+| Variable | Meaning |
+|---|---|
+| `self.csl_has_earned_vest` | The player bought a vest (or a saved round gave it back), so don't take it |
+| `self.csl_armor_threads_running` | The two match-long threads run already |
+| `self.csl_wanted_vest_number` | Vest number to send to the HUD now |
+| `self.csl_hud_armor_shown`, `self.csl_wanted_hud_armor` | HUD plates: what we set last, and what they should be |
+| `armor_wall.csl_previous_wall_text` | The text function we wrapped |
+| `armor_wall.csl_looks_set` | How often we changed this wall's look |
+
+| Game name | What it is |
+|---|---|
+| `player.platecarrierlevel` | Vest level, 0 to 3 |
+| `player.armorhealth`, `player.maxarmorhealth` | Armor points |
+| `player.var_a1faa64d8c07872e` | Owns gold |
+| `level.var_139e91e252a2df0c` | Armor price list, by vest level |
+| `level.zm_relic_tier` | 1 or more: gold is for sale after level 3 |
+| `level.zm_mode_modifiers.var_2dc492758425fa76` | The gold-only relic is on |
+| `ui_armor_current_level` | Vest number the HUD gets; the wall picks its chalk from it |
+| `ui_show_armor_global`, `"toggle_squad_armor"` | The switch and the event behind the HUD plates |
+| the wall's part `"wallbuy"` | Its look: `"universal"` (normal) or `"orange"` |
+
+Rules to keep:
+
+1. **Let the game sell.** We never give a vest or take Essence.
+2. **Near a wall only.** The vest number also feeds the HUD, so away from walls
+   the player gets the real one.
+3. **Read the wall's look, don't remember it.** The gold-only relic changes it too.
+4. **Only text names as a title** (`&"..."`), never plain text: a suspect in a crash.
+5. **No local variable changed inside a loop** (`DEVLOG.md`): use `self.csl_` /
+   `level.csl_` fields, or `return` from inside the loop.
+6. **Stay out when Cursed Reimagined is on.**
+
+## Functions: `cursed_starting_loadout_armor_title_post.lua`
+
+Runs during the match. Catches the purchase prompt when the game builds it, and
+every 50 ms checks whether its title is the level 1 pickup text. If so it writes
+the game's level 2 title with "II" changed to "I". When anything fails the prompt
+says "Armor Vest: Lv1.".
+
+| Function | Does |
+|---|---|
+| `log_once( message )` | Passes a line to the shared log, once per message |
+| `to_hash`, `get_field`, `call_method`, `is_name`, `keep_all_results` | Helpers: read or call game things without ever throwing |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` and keeps the prompt's `text` part |
+| `read_title_source()` | The hash of the title the prompt shows |
+| `make_level_1_title()` | Level 2 title with "II" changed to "I"; nothing in a language that doesn't write "II" |
+| `show_level_1_title()` | Writes the title when needed |
+| `state.stop()` | Undoes the wrapper when the file is loaded again |
 
 ## Functions: `cursed_starting_loadout_debug_log.gsc`
 
@@ -275,6 +368,7 @@ The messages are the same as in v0.1, so old and new logs compare line by line.
 | `HOOK` | `csl_hook_add_base_attachments` | `HOOK installed, on top of Cursed Reimagined=0` |
 | `LOADOUT` | `csl_on_loadout_built` | `... -> pistol=sat_pi_timir melee=sat_me_ballisticknife` |
 | `SPAWN` | `csl_on_player_spawned` | `SPAWN <name> armed pistol=1 melee=1` |
+| `ARMOR` | the armor file | `ARMOR <name> bought level 1 for 2500` |
 | `SWAP` | `csl_swap_weapon` | `SWAP pistol -> sat_pi_timir_mp (zombie build)` or `(loadout weapon)` |
 | `EXPIRE` | `csl_cancel_swap_after_window` | hand-out not seen within 5 s |
 | `PAP` | `csl_debug_log::on_pack_a_punch` / `..._after_callbacks` | weapon, level and attachment list before / after callbacks |

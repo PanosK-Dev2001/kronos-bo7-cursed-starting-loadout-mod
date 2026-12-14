@@ -236,3 +236,15 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | 1.1: the wall stayed orange when gold was for sale | Our orange look was set once and never taken back. The look must follow what the wall sells now, gold included |
 | With the gold-only relic and no vest, our title would have said Level I on a wall that sells gold | Step aside in the title part while that relic is on |
 | 1.2: the gold look turned orange after buying gold | The rule only knew "gold is for sale", not "gold is owned". And with the relic the game repaints the wall itself, so 1.3 reads the wall's look instead of remembering what we sent |
+
+### Moved into the mod (2026-12-14, branch `feature/start-without-armor`)
+Diagnostic 1.3 passed in-game: normal Cursed, gold after level 3, and the
+gold-only relic. The mod got the same code in files of its own, without the test
+Essence. Different from the diagnostic, so to check in-game:
+
+- Steps aside when Cursed Reimagined is on.
+- Also takes the armor points and plates the game gives when a player respawns
+  without a vest. Gold is never taken.
+- Wraps the text function each wall has (the diagnostic asked the game for it).
+- The title part only catches the prompt when it is built. The slower search
+  through the screen is gone; the logs never needed it.

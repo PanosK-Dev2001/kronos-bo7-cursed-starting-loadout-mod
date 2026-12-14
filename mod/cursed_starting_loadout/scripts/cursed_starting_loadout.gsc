@@ -3,6 +3,7 @@
 // and the knife. This mod hands out the pistol and melee picked in the pregame
 // Zombies loadout instead, with the player's full Zombie Build (all
 // attachments, even when Cursed Reimagined's "Zombie Builds = PaP" option is on).
+// You also start without an armor vest (a file of its own, see init()).
 // Every other mode is left untouched.
 //
 // How (all confirmed in-game with the starting_loadout_diag test build):
@@ -27,6 +28,7 @@
 #using scripts\mp\common\utility\game_utility;
 #using scripts\mp\weaponmetadata;
 #using custom_scripts\cursed_starting_loadout_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
+#using custom_scripts\cursed_starting_loadout_armor;        // our third file: start without an armor vest
 
 #namespace cursed_starting_loadout;
 
@@ -75,6 +77,9 @@ function init()
     level callback::add( #"player_spawned", &csl_on_player_spawned );
     level thread csl_hook_loadout_built_callback();
     level thread csl_hook_add_base_attachments();
+
+    // Start without an armor vest: cursed_starting_loadout_armor.gsc.
+    csl_armor::start();
 }
 
 function private csl_is_cursed_mode()
