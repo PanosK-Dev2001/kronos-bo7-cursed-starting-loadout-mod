@@ -8,6 +8,7 @@ The normal Cursed modes, with a few improvements:
   knife. Here you start with the pistol and melee weapon from your normal Zombies
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
+- **Other ammo crate prices,** lower in Mister Peeks Mayhem.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
@@ -42,15 +43,34 @@ Called "Cursed Starting Loadout" up to v0.3.
 
 You spawn with no armor vest and no plates. The armor wall buy sells one level at a time:
 
-| You own | The wall sells | Price | Chalk |
-|---|---|---|---|
-| No vest | Level I | 2500 | Blue |
-| Level I | Level II | 5000 | Purple |
-| Level II | Level III | 10000 | Orange |
-| Level III, when the match sells gold | Gold | 45000 | Gold |
+| You own | The wall sells | Price | With Mister Peeks Mayhem | Chalk |
+|---|---|---|---|---|
+| No vest | Level I | 2500 | 2000 | Blue |
+| Level I | Level II | 5000 | 4000 | Purple |
+| Level II | Level III | 10000 | 8000 | Orange |
+| Level III, when the match sells gold | Gold | 45000 | 45000 | Gold |
 
 - The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
 - **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
+
+### Ammo crate prices
+
+| Weapon | Cursed, Cursed Survival | Mister Peeks Mayhem |
+|---|---|---|
+| Not upgraded | 1000 | 500 |
+| Pack-a-Punch 1 | 2500 | 1000 |
+| Pack-a-Punch 2 | 5000 | 2500 |
+| Pack-a-Punch 3 | 7500 | 5000 |
+| Pack-a-Punch 4 | 10000 | 10000 |
+| Wonder Weapon, any level | 10000 | 10000 |
+
+Ammo bought from a weapon on the wall keeps the game's own prices. In Cursed Survival, the Mister Peeks
+Mayhem prices count when you play it with Mister Peeks Mayhem on.
+
+### Pack-a-Punch
+
+Fixes a bug of the game: in Mister Peeks Mayhem, akimbo pistols that you held as one pistol (select fire)
+gave you a second gun at the Pack-a-Punch machine.
 
 ### HUD
 
@@ -76,9 +96,8 @@ shared with the rest of the game, so you may see those two changes outside Zombi
 
 **Operators.** The operator select screen hides eight operators: the empty and magenta placeholder tiles, two
 robots, two soldiers in grey masks, and a monster without a name. They are only hidden, not locked.
-Two others, the cowboy and the skeleton officer, sit in the first row, right after the first eight
-operators.
-The lists are `HIDDEN_OPERATORS` and `MOVED_OPERATORS` in
+The first eleven operators have a fixed place. The others follow by name, and the BlackCell ones come
+last, also by name. The lists are `HIDDEN_OPERATORS` and `FIRST_OPERATORS` in
 `lua/cursed_vanilla_plus_menu_operators_post.lua`.
 
 **Camos.** In the Gunsmith, under Camos > Universal, the BO6 tile showed the BlackCell logo, so there
@@ -119,6 +138,7 @@ Options:
 | `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
 | `-MenuDiag` | Also deploys the menu diagnostic (`tools/loadout_menu_diag`). Never enable it together with the mod |
 | `-ArmorDiag` | Also deploys the armor diagnostic (`tools/armor_wallbuy_diag`). Never enable it together with the mod |
+| `-TestEssence` | Also deploys a test tool that gives you 900000 Essence in the Cursed modes (`tools/test_essence`) |
 | `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
 
 Why `-ExecutionPolicy Bypass`: Windows blocks local `.ps1` scripts by default.
@@ -138,15 +158,16 @@ Each setting is at the top of its file:
 | `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
-| `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
-| `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
+| `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
+| `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
 | `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
 | `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |
 | `MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER` in `lua/cursed_vanilla_plus_menu_map_order_post.lua` | see Menus | The order of the maps |
 | `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua` | 8 operators | Operators that are not shown. Remove a line to bring one back |
-| `MOVED_OPERATORS`, `MOVE_AFTER_OPERATOR` in the same file | 2 operators | Operators with another place, and the one they go right after |
+| `FIRST_OPERATORS` in the same file | 11 operators | The operators that come first, in this order |
+| `SORT_OTHER_OPERATORS` in the same file | `true` | `true` puts the others in order of their names, BlackCell last; `false` keeps the game's order |
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
@@ -158,6 +179,7 @@ Each setting is at the top of its file:
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
+| `tools/test_essence/` | Test tool: a lot of Essence, to check prices. Not part of the mod |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

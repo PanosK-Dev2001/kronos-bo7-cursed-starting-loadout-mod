@@ -29,6 +29,8 @@
 #using scripts\mp\weaponmetadata;
 #using custom_scripts\cursed_vanilla_plus_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
 #using custom_scripts\cursed_vanilla_plus_armor;        // our third file: start without an armor vest
+#using custom_scripts\cursed_vanilla_plus_ammo_prices;  // our fourth file: prices at the ammo crate
+#using custom_scripts\cursed_vanilla_plus_pack_a_punch_fix;    // our fifth file: no second gun from the Pack-a-Punch machine
 
 #namespace cursed_vanilla_plus;
 
@@ -88,6 +90,12 @@ function init()
 
     // Start without an armor vest: cursed_vanilla_plus_armor.gsc.
     cvp_armor::start();
+
+    // Our own prices at the ammo crate: cursed_vanilla_plus_ammo_prices.gsc.
+    cvp_ammo_prices::start();
+
+    // No second gun from the Pack-a-Punch machine: cursed_vanilla_plus_pack_a_punch_fix.gsc.
+    cvp_pack_a_punch_fix::start();
 }
 
 function private cvp_is_cursed_mode()

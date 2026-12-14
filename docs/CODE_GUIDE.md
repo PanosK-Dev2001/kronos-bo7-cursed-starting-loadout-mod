@@ -13,10 +13,13 @@ After v0.4 came the menu fixes, the only part that also works outside the Cursed
 |---|---|
 | `scripts/cursed_vanilla_plus.gsc` | The mod: settings, constants, remembering the picks, the swap |
 | `scripts/cursed_vanilla_plus_armor.gsc` | The start without an armor vest (namespace `cvp_armor`), started by `init()` as `cvp_armor::start()` |
+| `scripts/cursed_vanilla_plus_ammo_prices.gsc` | Our prices at the ammo crate (namespace `cvp_ammo_prices`), started by `init()` as `cvp_ammo_prices::start()` |
+| `scripts/cursed_vanilla_plus_mister_peeks_mayhem.gsc` | One question, for the armor and the ammo prices: is Mister Peeks Mayhem on? (`cvp_mister_peeks_mayhem::is_on()`) |
+| `scripts/cursed_vanilla_plus_pack_a_punch_fix.gsc` | Fixes a bug of the game: no second gun from the Pack-a-Punch machine (namespace `cvp_pack_a_punch_fix`), started by `init()` |
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
-| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and moves operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and sorts operators on the operator select screen |
 | `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
@@ -70,38 +73,38 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 
 | Function | Line | Does |
 |---|---|---|
-| `__init__system__()` | 35 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 40 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
-| `cvp_is_cursed_mode()` | 93 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `cvp_is_pistol( weapon_name )` | 101 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `cvp_is_melee( weapon_name )` | 110 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `cvp_mp_name( weapon_name )` | 121 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `__init__system__()` | 37 | `autoexec`: registers the system so `init()` runs during level load |
+| `init()` | 42 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices and the Pack-a-Punch fix |
+| `cvp_is_cursed_mode()` | 101 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `cvp_is_pistol( weapon_name )` | 109 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `cvp_is_melee( weapon_name )` | 118 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `cvp_mp_name( weapon_name )` | 129 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_loadout_built_callback()` | 134 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
-| `cvp_on_loadout_built( loadout_struct )` | 148 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `cvp_hook_loadout_built_callback()` | 142 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
+| `cvp_on_loadout_built( loadout_struct )` | 156 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_on_player_spawned( params )` | 191 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
-| `cvp_mode_forces_starting_weapons()` | 223 | Reads the game's hashed "forced starting weapons" flag |
-| `cvp_is_loading_saved_round()` | 230 | Asks the game whether a saved round is loading |
-| `cvp_cancel_swap_after_window()` | 237 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `cvp_on_player_spawned( params )` | 199 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
+| `cvp_mode_forces_starting_weapons()` | 231 | Reads the game's hashed "forced starting weapons" flag |
+| `cvp_is_loading_saved_round()` | 238 | Asks the game whether a saved round is loading |
+| `cvp_cancel_swap_after_window()` | 245 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_add_base_attachments()` | 259 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `cvp_on_add_base_attachments( requested_weapon )` | 284 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 320 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `cvp_build_with_zombie_build( weapon_mp_name )` | 372 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `cvp_is_usable_weapon( candidate_weapon )` | 405 | Defined, a weapon, and not the "no weapon" placeholder |
+| `cvp_hook_add_base_attachments()` | 267 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `cvp_on_add_base_attachments( requested_weapon )` | 292 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 328 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `cvp_build_with_zombie_build( weapon_mp_name )` | 380 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `cvp_is_usable_weapon( candidate_weapon )` | 413 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_vanilla_plus_armor.gsc`
 
@@ -110,39 +113,44 @@ main file calls.
 
 | Function | Line | Does |
 |---|---|---|
-| `start()` | 36 | Called once by `init()`. Setting (the price) and constants, then the thread below |
-| `cvp_start_unless_cursed_reimagined_is_on()` | 52 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
-| `cvp_is_cursed_reimagined_on()` | 83 | Looks for two values only that mod sets |
-| `cvp_on_player_spawned( params )` | 93 | Starts the player's two match-long threads once, and takes the vest away (not when a saved round loads) |
-| `cvp_is_loading_saved_round()` | 115 | Asks the game whether a saved round is loading |
-| `cvp_take_unearned_vest()` | 123 | Takes the vest every 0.1 s until round 1 starts, and once more 1 s later |
-| `cvp_take_vest_if_unearned()` | 140 | Takes vest, armor points and plates, unless the player bought a vest or gold |
-| `cvp_on_armor_purchased( params )` | 164 | Remembers that the player bought a vest |
-| `cvp_set_vest_prices()` | 182 | Waits for the game's price list, then sets our level 1 and level 2 prices |
-| `cvp_set_vest_price( vest_level, price )` | 200 | Puts our own entry in the price list. Keeps the game's repair price |
-| `cvp_add_level_1_title_to_all_walls()` | 218 | Every 5 s: wraps the text function of new armor walls |
-| `cvp_find_armor_walls()` | 234 | All armor walls of the map |
-| `cvp_wrap_wall_text( armor_wall )` | 251 | Saves the wall's text function and installs ours |
-| `cvp_wall_text( armor_wall, player )` | 263 | Calls the saved function first; without a vest, changes only the title |
-| `cvp_send_vest_number_for_wall()` | 299 | Per player, every 0.25 s: the vest number for the chalk near a wall, the real one elsewhere |
-| `cvp_vest_number_near_wall()` | 320 | The level the wall sells next; 3 for gold |
-| `cvp_real_vest_number()` | 335 | What the game itself would send |
-| `cvp_is_near_a_wall()` | 344 | Within 1000 units of an armor wall |
-| `cvp_keep_wall_look_right()` | 357 | Every 0.25 s: the look all walls should have |
-| `cvp_is_orange_needed()` | 371 | True while level 3 is for sale, or after level 3 in a match without gold |
-| `cvp_set_wall_look( look )` | 383 | Changes only walls that show something else now |
-| `cvp_everybody_has_vest_level( vest_level )` | 403 | True when every player has at least this level |
-| `cvp_has_gold_vest()` | 416 | Reads the game's gold flag of the player |
-| `cvp_is_gold_only_relic_on()` | 423 | Reads the game's flag of the relic that removes all armor except gold |
-| `cvp_hide_hud_armor_without_vest()` | 439 | Per player: shows the HUD plates only with a vest. Leaves it to the gold-only relic while that is on |
-| `cvp_show_hud_armor( is_shown )` | 465 | The two steps that switch the plates on the player card |
+| `start()` | 37 | Called once by `init()`. Constants, then the thread below |
+| `cvp_start_unless_cursed_reimagined_is_on()` | 57 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
+| `cvp_is_cursed_reimagined_on()` | 88 | Looks for two values only that mod sets |
+| `cvp_on_player_spawned( params )` | 98 | Starts the player's two match-long threads once, and takes the vest away (not when a saved round loads) |
+| `cvp_is_loading_saved_round()` | 120 | Asks the game whether a saved round is loading |
+| `cvp_take_unearned_vest()` | 128 | Takes the vest every 0.1 s until round 1 starts, and once more 1 s later |
+| `cvp_take_vest_if_unearned()` | 145 | Takes vest, armor points and plates, unless the player bought a vest or gold |
+| `cvp_on_armor_purchased( params )` | 169 | Remembers that the player bought a vest |
+| `cvp_choose_vest_prices()` | 183 | Settings: the prices with and without Mister Peeks Mayhem |
+| `cvp_set_vest_prices()` | 206 | Waits for the game's price list, then sets our prices of level 1, 2 and 3 |
+| `cvp_set_vest_price( vest_level, price )` | 226 | Puts our own entry in the price list. The repair price is the game's, but never more than buying |
+| `cvp_give_new_walls_our_text()` | 252 | Puts our text function in the one place where the game gets it for every new armor wall. Once, before any wall exists |
+| `cvp_on_wall_created( params )` | 271 | The game's callback for each new wall: remembers it |
+| `cvp_is_armor_wall( interactable )` | 279 | True for an armor wall |
+| `cvp_remember_walls_in_game_list()` | 286 | Second way to find walls: the game's list `level.interacts` |
+| `cvp_remember_wall( armor_wall, found_by )` | 302 | Adds a wall to `level.cvp_armor_walls`, once. Gives it our text function if it has another one |
+| `cvp_position_to_text( position )` | 322 | "x y" for the log |
+| `cvp_wall_text( armor_wall, player )` | 328 | Calls the game's function first; without a vest, changes only the title |
+| `cvp_send_vest_number_for_wall()` | 381 | Per player, every 0.25 s: the vest number for the chalk near a wall, the real one elsewhere |
+| `cvp_vest_number_near_wall()` | 402 | The level the wall sells next; 3 for gold |
+| `cvp_real_vest_number()` | 417 | What the game itself would send |
+| `cvp_is_near_a_wall()` | 426 | Within 1000 units of an armor wall |
+| `cvp_keep_wall_look_right()` | 439 | Every 0.25 s: looks for walls we don't know yet, then the look all walls should have |
+| `cvp_is_orange_needed()` | 454 | True while level 3 is for sale, or after level 3 in a match without gold |
+| `cvp_set_wall_look( look )` | 466 | Changes only walls that show something else now |
+| `cvp_everybody_has_vest_level( vest_level )` | 486 | True when every player has at least this level |
+| `cvp_has_gold_vest()` | 499 | Reads the game's gold flag of the player |
+| `cvp_is_gold_only_relic_on()` | 506 | Reads the game's flag of the relic that removes all armor except gold |
+| `cvp_hide_hud_armor_without_vest()` | 522 | Per player: shows the HUD plates only with a vest. Leaves it to the gold-only relic while that is on |
+| `cvp_show_hud_armor( is_shown )` | 548 | The two steps that switch the plates on the player card |
 
 | Setting / constant | Value | Meaning |
 |---|---|---|
-| `level.cvp_level_1_vest_price` | `2500` | Setting: price of the level 1 vest |
-| `level.cvp_level_2_vest_price` | `5000` | Setting: price of the level 2 vest (the game's own is 4000) |
+| `level.cvp_level_1_vest_price` | `2500`, with Mister Peeks Mayhem `2000` | Setting: price of the level 1 vest |
+| `level.cvp_level_2_vest_price` | `5000`, with Mister Peeks Mayhem `4000` | Setting: price of the level 2 vest |
+| `level.cvp_level_3_vest_price` | `10000`, with Mister Peeks Mayhem `8000` | Setting: price of the level 3 vest |
 | `level.cvp_near_wall_distance` | `1000` | How close counts as "near a wall" |
-| `level.cvp_seconds_between_wall_checks` | `5` | How often to look for new walls |
+| `level.cvp_max_frames_waiting_for_wall_text` | `600` | Wait for the game's wall text function |
 | `level.cvp_max_seconds_waiting_for_prices` | `60` | Wait for the game's price list |
 | `level.cvp_max_looks_per_wall` | `30` | Safety stop for changing a wall's look |
 | `level.cvp_max_frames_waiting_to_step_aside` | `10` | Wait for Cursed Reimagined |
@@ -153,7 +161,11 @@ main file calls.
 | `self.cvp_armor_threads_running` | The two match-long threads run already |
 | `self.cvp_wanted_vest_number` | Vest number to send to the HUD now |
 | `self.cvp_hud_armor_shown`, `self.cvp_wanted_hud_armor` | HUD plates: what we set last, and what they should be |
-| `armor_wall.cvp_previous_wall_text` | The text function we wrapped |
+| `level.cvp_is_start_without_vest_on` | 1 once we know Cursed Reimagined is off. Until then our wall text passes everything on |
+| `level.cvp_armor_walls` | All armor walls of the map |
+| `level.cvp_game_wall_text` | The game's text function for armor walls |
+| `armor_wall.cvp_previous_wall_text` | Only for a wall that had another text function: that function |
+| `armor_wall.cvp_is_remembered`, `armor_wall.cvp_had_our_text`, `armor_wall.cvp_showed_level_1` | The wall is in our list; it had our text from the start; it showed the level 1 title (log) |
 | `armor_wall.cvp_looks_set` | How often we changed this wall's look |
 
 | Game name | What it is |
@@ -176,8 +188,54 @@ Rules to keep:
 3. **Read the wall's look, don't remember it.** The gold-only relic changes it too.
 4. **Only text names as a title** (`&"..."`), never plain text: a suspect in a crash.
 5. **No local variable changed inside a loop** (`DEVLOG.md`): use `self.cvp_` /
-   `level.cvp_` fields, or `return` from inside the loop.
+   `level.cvp_` fields, or `return` from inside the loop. No
+   `foreach` directly in a loop that waits either: put it in a function of its own.
 6. **Stay out when Cursed Reimagined is on.**
+
+## Functions: `cursed_vanilla_plus_ammo_prices.gsc`
+
+Only the ammo crate, not ammo bought from a weapon on the wall. The crate picks the price and sells;
+we only replace the numbers it reads. Also on together with Cursed Reimagined.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 18 | Called once by `init()`. Starts the thread that sets the prices |
+| `cvp_choose_ammo_prices()` | 26 | Settings: the prices with and without Mister Peeks Mayhem |
+| `cvp_set_ammo_prices()` | 54 | Waits for the game's crate settings, logs its prices, then puts ours in |
+| `cvp_log_ammo_prices( whose )` | 86 | Log only: all ten prices |
+
+| Setting | With Mister Peeks Mayhem, also in Survival | Cursed, Cursed Survival |
+|---|---|---|
+| `level.cvp_ammo_price_not_upgraded` | `500` | `1000` |
+| `level.cvp_ammo_price_pap_1` | `1000` | `2500` |
+| `level.cvp_ammo_price_pap_2` | `2500` | `5000` |
+| `level.cvp_ammo_price_pap_3` | `5000` | `7500` |
+| `level.cvp_ammo_price_pap_4` | `10000` | `10000` |
+| `level.cvp_ammo_price_wonder_weapon` | `10000` | `10000` |
+
+`level._ammo_cache_info` is the game's crate settings. Its price fields have hashed names; the table
+above `cvp_set_ammo_prices()` says which is which.
+
+## Functions: `cursed_vanilla_plus_mister_peeks_mayhem.gsc`
+
+| Function | Line | Does |
+|---|---|---|
+| `is_on()` | 12 | True in the mode Mister Peeks Mayhem, and in Cursed Survival with its rules on. Survival keeps its own mode name, so we read a rule: the Pack-a-Punch machine takes your gun |
+
+## Functions: `cursed_vanilla_plus_pack_a_punch_fix.gsc`
+
+With Mister Peeks Mayhem the machine takes your gun and you pick it up again. The game forgets to take
+akimbo pistols that you hold as one pistol, so you ended up with two guns. We take the old one.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 23 | Called once by `init()`. Registers the game's callback `on_pap_machine_purchase` |
+| `cvp_on_upgrade_bought( params )` | 31 | Does nothing for a gun in its normal version. Else starts `cvp_take_old_gun()` |
+| `cvp_machine_takes_the_gun()` | 48 | The same rule as in the ammo prices: `level.gametypebundle.var_2a42ba6a1a4e260d` |
+| `cvp_take_old_gun( held_gun )` | 54 | One frame later, if the player still has the gun: asks the game's own function to take it. Still there: takes it directly. Logs the weapons after each step |
+| `cvp_ask_game_to_take( gun )` | 82 | The same request the machine makes |
+| `cvp_find_gun( gun )` | 93 | Looks for the gun in the player's weapon list, in either version. Not with `hasweapon()`, see `NOTES.md` |
+| `cvp_log_weapons( moment )` | 113 | Log only: every weapon of the player |
 
 ## Functions: `cursed_vanilla_plus_armor_title_post.lua`
 
@@ -316,19 +374,23 @@ Rules to keep:
 ## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
 
 The game function `OPERATOR[0xf984b15da88608ac]` returns the operators of the operator select
-screen and how many are unlocked. We leave the hidden ones out, lower that count, and give the
-moved ones their new place. With a hidden operator equipped, the game should put the focus on the
+screen and how many are unlocked. We leave the hidden ones out, lower that count, and put
+the rest in our own order. With a hidden operator equipped, the game should put the focus on the
 first tile (read in the code, not tried).
 
 | Name | Meaning |
 |---|---|
 | `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
-| `MOVED_OPERATORS`, `MOVE_AFTER_OPERATOR` | Settings. The loot ids to move, in order, and the one they go right after |
+| `FIRST_OPERATORS` | Setting. The loot ids that come first, in this order |
+| `SORT_OTHER_OPERATORS` | Setting. `true` sorts the others by name, BlackCell last; `false` keeps the game's order |
 | `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
 | `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
 | `log_operators( operators, log_line, controller )` | Writes that list, once |
 | `leave_out_hidden( operators )` | The list without the hidden ones, and how many of those were unlocked |
-| `put_in_new_place( operators )` | The list with the moved ones in place. If the one they go after is missing, nothing moves |
+| `readable_name( operator )` | The name in the player's language, in capitals; empty if the game has none |
+| `is_blackcell( operator )` | Asks the game's own check, the one that also colours the tile |
+| `sort_by_name( operators, log_line )` | The others by name, BlackCell last. Same name: the game's order. Writes the names to the log |
+| `put_in_our_order( operators, log_line )` | The fixed ones first, then the others. A fixed one that is not there is skipped |
 
 ## Functions: `cursed_vanilla_plus_menu_camo_categories_post.lua`
 

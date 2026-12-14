@@ -9,8 +9,8 @@
 //
 // How (all confirmed in-game with the armor_wallbuy_diag test build):
 //  1. Vest:   taken away after each spawn, until the player buys one.
-//  2. Prices: the game's price list has no level 1, so we add it, and level 2
-//             gets our own price.
+//  2. Prices: the game's price list has no level 1, so we add it, and level 2 and
+//             3 get our own price. Gold keeps the game's price.
 //  3. Title:  the wall gets the text of the level 1 vest pickup. The file
 //             lua/cursed_vanilla_plus_armor_title_post.lua turns that into
 //             "Level I Armor Vest" on the screen.
@@ -29,22 +29,27 @@
 #using scripts\mp\armor;
 #using scripts\mp\interaction;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
+#using custom_scripts\cursed_vanilla_plus_mister_peeks_mayhem;
 
 #namespace cvp_armor;
 
 // Called once by init() in the main file, in the Cursed modes only.
 function start()
 {
-    // SETTINGS
-    level.cvp_level_1_vest_price = 2500;    // the game itself has no level 1 price
-    level.cvp_level_2_vest_price = 5000;    // the game's price is 4000; level 3 stays 10000
-
     // CONSTANTS (set once here and never changed)
     level.cvp_near_wall_distance = 1000;                 // about 25 m
-    level.cvp_seconds_between_wall_checks = 5;
+    level.cvp_max_frames_waiting_for_wall_text = 600;    // how long to wait for the game's own text function
     level.cvp_max_seconds_waiting_for_prices = 60;
     level.cvp_max_looks_per_wall = 30;                   // stop changing a wall's look after this many times
     level.cvp_max_frames_waiting_to_step_aside = 10;     // how long Cursed Reimagined gets to show up
+
+    level.cvp_is_start_without_vest_on = 0;    // 1 once we know Cursed Reimagined is off
+    level.cvp_armor_walls = [];                // every armor wall of the map, see part 3
+
+    // Right now, before the game makes the walls.
+    // "on_variant_wallbuy_spawn": the game's callback for each new armor wall.
+    level callback::add( "on_variant_wallbuy_spawn", &cvp_on_wall_created );
+    level thread cvp_give_new_walls_our_text();
 
     level thread cvp_start_unless_cursed_reimagined_is_on();
 }
@@ -60,12 +65,12 @@ function private cvp_start_unless_cursed_reimagined_is_on()
         cvp_debug_log::add_line( "ARMOR Cursed Reimagined is on, it has its own start without armor" );
         return;
     }
+    level.cvp_is_start_without_vest_on = 1;
     cvp_debug_log::add_line( "ARMOR start without a vest" );
 
     level callback::add( #"player_spawned", &cvp_on_player_spawned );
     level callback::add( "wallbuy_armor_purchased", &cvp_on_armor_purchased );
     level thread cvp_set_vest_prices();
-    level thread cvp_add_level_1_title_to_all_walls();
     level thread cvp_keep_wall_look_right();
 
     // Players who spawned while we waited.
@@ -168,17 +173,36 @@ function private cvp_on_armor_purchased( params )
         return;
     }
     self.cvp_has_earned_vest = 1;
-    cvp_debug_log::add_line( "ARMOR " + cvp_debug_log::to_text( self.name ) + " bought level " + cvp_debug_log::to_text( params.armor_level ) + " for " + cvp_debug_log::to_text( params.cost ) );
+    cvp_debug_log::add_line( "ARMOR " + cvp_debug_log::to_text( self.name ) + " bought level " + cvp_debug_log::to_text( params.armor_level ) + " for " + cvp_debug_log::to_text( params.cost ) + ", standing at " + cvp_position_to_text( self.origin ) );
 }
 
 // ---------------------------------------------------------------------
-// 2. The prices of level 1 and 2
+// 2. The prices of level 1, 2 and 3
 // ---------------------------------------------------------------------
+
+function private cvp_choose_vest_prices()
+{
+    // SETTINGS (Essence). The game itself has no level 1 price, 4000 for level 2
+    // and 10000 for level 3, in every Cursed mode.
+    if ( cvp_mister_peeks_mayhem::is_on() )
+    {
+        level.cvp_level_1_vest_price = 2000;
+        level.cvp_level_2_vest_price = 4000;
+        level.cvp_level_3_vest_price = 8000;
+    }
+    else
+    {
+        level.cvp_level_1_vest_price = 2500;
+        level.cvp_level_2_vest_price = 5000;
+        level.cvp_level_3_vest_price = 10000;
+    }
+}
 
 // level.var_139e91e252a2df0c (hashed name): the game's armor price list, one
 // entry per vest level. The wall buy reads entry [ vest level + 1 ].costbase.
-// Level 1 is missing there. The level 2 entry comes from the game's data, so we
-// put a new entry in its place instead of writing into that data.
+// Level 1 is missing there. The other entries come from the game's data, so we
+// put new entries in their place instead of writing into that data. Gold is not in
+// this list.
 function private cvp_set_vest_prices()
 {
     level endon( #"game_ended" );
@@ -191,78 +215,131 @@ function private cvp_set_vest_prices()
         cvp_debug_log::add_line( "ARMOR price list never appeared, our prices are not set" );
         return;
     }
+    cvp_choose_vest_prices();
     cvp_set_vest_price( 1, level.cvp_level_1_vest_price );
     cvp_set_vest_price( 2, level.cvp_level_2_vest_price );
+    cvp_set_vest_price( 3, level.cvp_level_3_vest_price );
 }
 
-// costbase: the price to buy this level. costrefill: the price to repair it,
-// kept as the game has it (level 1 has none, so it gets the same price).
+// costbase: the price to buy this level. costrefill: the price to repair it, as the
+// game has it, but never more than buying it (level 1 has none: the same price).
 function private cvp_set_vest_price( vest_level, price )
 {
     game_entry = level.var_139e91e252a2df0c[ vest_level ];
     our_entry = spawnstruct();
     our_entry.armorlevel = vest_level;
     our_entry.costbase = price;
-    our_entry.costrefill = isdefined( game_entry ) ? game_entry.costrefill : price;
+    our_entry.costrefill = price;
+    if ( isdefined( game_entry ) && isdefined( game_entry.costrefill ) && game_entry.costrefill < price )
+    {
+        our_entry.costrefill = game_entry.costrefill;
+    }
     level.var_139e91e252a2df0c[ vest_level ] = our_entry;
-    cvp_debug_log::add_line( "ARMOR level " + vest_level + " costs " + price + ", the game's price was " + cvp_debug_log::to_text( isdefined( game_entry ) ? game_entry.costbase : undefined ) );
+    cvp_debug_log::add_line( "ARMOR level " + vest_level + " costs " + price + ", repair " + our_entry.costrefill + ", the game's price was " + cvp_debug_log::to_text( isdefined( game_entry ) ? game_entry.costbase : undefined ) );
 }
 
 // ---------------------------------------------------------------------
-// 3. The title of level 1
+// 3. The walls, and the title of level 1
 // ---------------------------------------------------------------------
 
 // The game has the titles "Level II Armor Vest" and "Level III Armor Vest", but
-// no "Level I": a player without a vest would read "Level II". So we wrap the
-// text function of every armor wall.
-function private cvp_add_level_1_title_to_all_walls()
+// no "Level I": a player without a vest would read "Level II". So every armor
+// wall gets our text function, which asks the game's and changes the title.
+//
+// A new wall takes its text function from one place, the game's shared function
+// "wallbuy_armor" / "hash_eb2053cea864e5ab" (hashed name). We put ours there
+// before any wall exists, so no wall can miss it.
+function private cvp_give_new_walls_our_text()
 {
     level endon( #"game_ended" );
-    level utility::flag_wait( "begin_round_logic" );
-    for ( ;; )
+    for ( frame = 0; frame < level.cvp_max_frames_waiting_for_wall_text && !isfunction( utility::getsharedfunc( #"wallbuy_armor", #"hash_eb2053cea864e5ab" ) ); frame++ )
     {
-        // Again every few seconds: walls can appear later in the match.
-        foreach ( armor_wall in cvp_find_armor_walls() )
-        {
-            cvp_wrap_wall_text( armor_wall );
-        }
-        wait level.cvp_seconds_between_wall_checks;
+        waitframe();
+    }
+    if ( !isfunction( utility::getsharedfunc( #"wallbuy_armor", #"hash_eb2053cea864e5ab" ) ) )
+    {
+        cvp_debug_log::add_line( "ARMOR the game's wall text never appeared" );
+        return;
+    }
+    // Only once: two mods that keep replacing each other would end up calling each other.
+    level.cvp_game_wall_text = utility::getsharedfunc( #"wallbuy_armor", #"hash_eb2053cea864e5ab" );
+    utility::registersharedfunc( #"wallbuy_armor", #"hash_eb2053cea864e5ab", &cvp_wall_text );
+    cvp_debug_log::add_line( "ARMOR new walls get our text, walls so far: " + level.cvp_armor_walls.size );
+}
+
+// self = the new wall.
+function private cvp_on_wall_created( params )
+{
+    if ( cvp_is_armor_wall( self ) )
+    {
+        cvp_remember_wall( self, "created" );
     }
 }
 
-// level.interacts: the game's list of everything you can interact with.
-function private cvp_find_armor_walls()
+function private cvp_is_armor_wall( interactable )
 {
-    armor_walls = [];
-    if ( isdefined( level.interacts ) )
-    {
-        foreach ( interactable in level.interacts )
-        {
-            if ( isdefined( interactable ) && isdefined( interactable.variant_type ) && ( interactable.variant_type == "armor" || interactable.variant_type == #"armor" ) )
-            {
-                armor_walls[ armor_walls.size ] = interactable;
-            }
-        }
-    }
-    return armor_walls;
+    return isdefined( interactable ) && isdefined( interactable.variant_type ) && ( interactable.variant_type == "armor" || interactable.variant_type == #"armor" );
 }
 
-// interact_hint_callback: the wall's text function, the game's or another mod's.
-function private cvp_wrap_wall_text( armor_wall )
+// A second way to find the walls: level.interacts, the game's list of everything
+// you can interact with. On its own it missed a wall (see docs/DEVLOG.md).
+function private cvp_remember_walls_in_game_list()
 {
-    if ( isdefined( armor_wall.cvp_previous_wall_text ) || !isfunction( armor_wall.interact_hint_callback ) )
+    if ( !isdefined( level.interacts ) )
     {
         return;
     }
-    armor_wall.cvp_previous_wall_text = armor_wall.interact_hint_callback;
-    armor_wall interaction::set_interact_hint_callback( &cvp_wall_text );
-    cvp_debug_log::add_line( "ARMOR wall text wrapped" );
+    foreach ( interactable in level.interacts )
+    {
+        if ( cvp_is_armor_wall( interactable ) )
+        {
+            cvp_remember_wall( interactable, "game list" );
+        }
+    }
+}
+
+// found_by: for the log only.
+function private cvp_remember_wall( armor_wall, found_by )
+{
+    if ( istrue( armor_wall.cvp_is_remembered ) )
+    {
+        return;
+    }
+    armor_wall.cvp_is_remembered = 1;
+    level.cvp_armor_walls[ level.cvp_armor_walls.size ] = armor_wall;
+
+    // interact_hint_callback: the wall's text function. Normally ours already; a
+    // wall that is older than ours, or that another mod changed, still needs it.
+    armor_wall.cvp_had_our_text = isfunction( armor_wall.interact_hint_callback ) && armor_wall.interact_hint_callback == &cvp_wall_text;
+    if ( !armor_wall.cvp_had_our_text && isfunction( armor_wall.interact_hint_callback ) )
+    {
+        armor_wall.cvp_previous_wall_text = armor_wall.interact_hint_callback;
+        armor_wall interaction::set_interact_hint_callback( &cvp_wall_text );
+    }
+    cvp_debug_log::add_line( "ARMOR wall " + level.cvp_armor_walls.size + " at " + cvp_position_to_text( armor_wall.origin ) + ", found by: " + found_by + ", had our text=" + armor_wall.cvp_had_our_text );
+}
+
+function private cvp_position_to_text( position )
+{
+    return int( position[ 0 ] ) + " " + int( position[ 1 ] );
 }
 
 // Returns the struct with everything the purchase prompt shows.
 function private cvp_wall_text( armor_wall, player )
 {
-    wall_text = [[ armor_wall.cvp_previous_wall_text ]]( armor_wall, player );
+    if ( isfunction( armor_wall.cvp_previous_wall_text ) )
+    {
+        wall_text = [[ armor_wall.cvp_previous_wall_text ]]( armor_wall, player );
+    }
+    else
+    {
+        wall_text = [[ level.cvp_game_wall_text ]]( armor_wall, player );
+    }
+    if ( !level.cvp_is_start_without_vest_on )
+    {
+        return wall_text;
+    }
+    cvp_remember_wall( armor_wall, "its text" );
     if ( !isdefined( wall_text ) || !isdefined( wall_text.title ) || !isplayer( player ) || !isdefined( player.platecarrierlevel ) )
     {
         return wall_text;
@@ -270,6 +347,11 @@ function private cvp_wall_text( armor_wall, player )
     if ( player.platecarrierlevel != 0 || cvp_is_gold_only_relic_on() )
     {
         return wall_text;    // the game's own titles for level 2, 3 and gold
+    }
+    if ( !istrue( armor_wall.cvp_showed_level_1 ) )
+    {
+        armor_wall.cvp_showed_level_1 = 1;
+        cvp_debug_log::add_line( "ARMOR the wall at " + cvp_position_to_text( armor_wall.origin ) + " shows the level 1 title" );
     }
     // Only give the game text NAMES (&"..."). Plain text here is one of the
     // suspects for a crash we had (DEV ERROR 0x491B87DE).
@@ -343,9 +425,9 @@ function private cvp_real_vest_number()
 
 function private cvp_is_near_a_wall()
 {
-    foreach ( armor_wall in cvp_find_armor_walls() )
+    foreach ( armor_wall in level.cvp_armor_walls )
     {
-        if ( distance2d( self.origin, armor_wall.origin ) < level.cvp_near_wall_distance )
+        if ( isdefined( armor_wall ) && distance2d( self.origin, armor_wall.origin ) < level.cvp_near_wall_distance )
         {
             return true;
         }
@@ -361,6 +443,7 @@ function private cvp_keep_wall_look_right()
     wait 2;
     for ( ;; )
     {
+        cvp_remember_walls_in_game_list();
         cvp_set_wall_look( cvp_is_orange_needed() ? "orange" : "universal" );
         wait 0.25;
     }
@@ -382,9 +465,9 @@ function private cvp_is_orange_needed()
 // gold-only relic sets "orange" by itself.
 function private cvp_set_wall_look( look )
 {
-    foreach ( armor_wall in cvp_find_armor_walls() )
+    foreach ( armor_wall in level.cvp_armor_walls )
     {
-        if ( armor_wall getscriptablepartstate( "wallbuy" ) == look )
+        if ( !isdefined( armor_wall ) || armor_wall getscriptablepartstate( "wallbuy" ) == look )
         {
             continue;
         }
@@ -394,7 +477,7 @@ function private cvp_set_wall_look( look )
         {
             continue;
         }
-        cvp_debug_log::add_line( "ARMOR wall look " + look );
+        cvp_debug_log::add_line( "ARMOR wall look " + look + " at " + cvp_position_to_text( armor_wall.origin ) );
         armor_wall setscriptablepartstate( "wallbuy", look );
     }
 }

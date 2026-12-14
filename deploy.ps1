@@ -3,6 +3,7 @@
 #   .\deploy.ps1 -Diag                   also deploy the starting-loadout diagnostic (GSC)
 #   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
 #   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
+#   .\deploy.ps1 -TestEssence            also deploy the test tool that gives a lot of Essence (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
 # Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
 # Lua files in the game that the repo no longer has are deleted there.
@@ -12,7 +13,8 @@ param(
     [string]$KronosDir = "D:\Games\Kronos BO7\cod25\kronos",
     [switch]$Diag,
     [switch]$MenuDiag,
-    [switch]$ArmorDiag
+    [switch]$ArmorDiag,
+    [switch]$TestEssence
 )
 $ErrorActionPreference = 'Stop'
 
@@ -57,6 +59,9 @@ if ($MenuDiag) {
 }
 if ($ArmorDiag) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\armor_wallbuy_diag') 'armor_wallbuy_diag'
+}
+if ($TestEssence) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\test_essence') 'test_essence'
 }
 # The mod's old name. Both copies on at once would do everything twice.
 $oldCopy = Join-Path $modsDir 'cursed_starting_loadout'

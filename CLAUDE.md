@@ -26,6 +26,8 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
   - Right: "The wall seems to pick its colour from the vest number the game
     sends to the HUD. I changed that number to 2 after you buy level 1, to see
     if the wall turns purple."
+- **After every change or fix, explain it** (the user asked for this, 2026-12-15): a high-level
+  technical explanation of what was wrong, why, and how the change solves it. Plain words, real names.
 - **Investigate first, build in small steps.** The stock game scripts are not
   on disk, so nothing about the engine is assumed: prove it in-game first
   (diagnostic tool or debug log), then build on it.
@@ -39,7 +41,7 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 
 1. Edit in this repo (`mod/cursed_vanilla_plus/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
-   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`). It clears the compiled
+   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`, `-TestEssence` `tools/test_essence`). It clears the compiled
    cache so Kronos recompiles.
    The game keeps Lua files loaded: it must be closed completely and started again.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).

@@ -1,8 +1,10 @@
--- Cursed Vanilla Plus: hides and moves operators on the operator select screen.
+-- Cursed Vanilla Plus: hides and sorts operators on the operator select screen.
 --
 -- How: one game function builds the list of operators for that screen, and
 -- counts how many you have unlocked (the "60/60" above them). We take the
--- hidden ones out, lower that count, and give the moved ones their new place.
+-- hidden ones out, lower that count, and put the rest in our own order: a few
+-- fixed ones first, then the others by name, then the BlackCell ones by name.
+-- The game sorts by a number it stores with every operator, which looks random.
 -- Nothing is locked or removed from your account: without this file the screen
 -- is as before.
 --
@@ -26,12 +28,23 @@ do
     [81637] = true,                      -- grey mask and goggles, 4 skins
     [97857] = true,                      -- red-faced monster without a name, 1 skin
   }
-  -- These operators go right after one other operator, in this order.
-  local MOVED_OPERATORS = {
-    149896,                              -- cowboy with a black hat and sunglasses, 2 skins
-    98182,                               -- skeleton officer with a cap, 14 skins
+  -- These operators come first, in this order. Place 1 is the tile after the
+  -- shuffle tile.
+  local FIRST_OPERATORS = {
+    92067,                               -- 1: man with short reddish hair, 23 skins
+    92240,                               -- 2: man with black hair and a beard, 21 skins
+    92068,                               -- 3: aviator hat and goggles, 20 skins
+    92069,                               -- 4: officer's cap and moustache, 15 skins
+    122294,                              -- 5: man with a green wool hat, 5 skins
+    122018,                              -- 6: man with an eyepatch, 5 skins
+    122292,                              -- 7: woman with reddish hair, 5 skins
+    122002,                              -- 8: woman with blonde hair, 5 skins
+    149896,                              -- 9: cowboy with a black hat and sunglasses, 2 skins
+    98182,                               -- 10: skeleton officer with a cap, 14 skins
+    124934,                              -- 11: grey balaclava, 2 skins
   }
-  local MOVE_AFTER_OPERATOR = 122292     -- woman with reddish hair, 5 skins: the last of the first eight
+  -- true: the others by name, BlackCell last. false: they keep the game's order.
+  local SORT_OTHER_OPERATORS = true
   -- true: writes every operator to the log once, with its place, loot id and
   -- number of skins. Compare those with the screen to find a loot id.
   local LOG_OPERATOR_LIST = false
@@ -45,6 +58,10 @@ do
   local GET_SKIN_COUNT = "0xf70941b615b56058"
   -- A yes/no field of an operator: have you unlocked it?
   local IS_UNLOCKED_FIELD = "0x7a55e1714aecc27c"
+  -- (operator, season) -> is it a BlackCell operator? The tile asks the same.
+  local IS_BLACKCELL = "0x8c28fc94b77fed2a"
+  -- The season an operator came with, a field of its details.
+  local SEASON_FIELD = "0x28dfd5e2759ba3f8"
 
   local fix = { module_name = "OPERATOR", function_hash = GET_OPERATORS }
   local logged_list_size = nil
@@ -81,28 +98,58 @@ do
     return shown_operators, hidden_unlocked_count
   end
 
-  -- The list with the moved operators in their new place, and how many moved.
-  -- Without the operator they go after, everything keeps its place.
-  local function put_in_new_place(operators)
-    local operator_by_loot_id, is_moved = {}, {}
-    for _, operator in ipairs(operators) do operator_by_loot_id[tonumber(operator.lootID) or 0] = operator end
-    if operator_by_loot_id[MOVE_AFTER_OPERATOR] == nil then return operators, 0 end
-    for _, loot_id in ipairs(MOVED_OPERATORS) do is_moved[loot_id] = true end
+  -- The name as you read it, in capitals. Without one: "", so it comes first.
+  local function readable_name(operator)
+    local succeeded, name = pcall(function() return (rawget(_G, "Engine").Localize(operator.name)) end)
+    return succeeded and type(name) == "string" and string.upper(name) or ""
+  end
 
-    local ordered_operators, moved_count = {}, 0
-    for _, operator in ipairs(operators) do
-      local loot_id = tonumber(operator.lootID)
-      if not is_moved[loot_id] then ordered_operators[#ordered_operators + 1] = operator end
-      if loot_id == MOVE_AFTER_OPERATOR then
-        for _, moved_loot_id in ipairs(MOVED_OPERATORS) do
-          if operator_by_loot_id[moved_loot_id] ~= nil then
-            ordered_operators[#ordered_operators + 1] = operator_by_loot_id[moved_loot_id]
-            moved_count = moved_count + 1
-          end
-        end
+  local function is_blackcell(operator)
+    local succeeded, answer = pcall(function()
+      local season = operator.bundle[fix.game_hash("PushXHash", SEASON_FIELD)] or 0
+      return (rawget(_G, "OPERATOR")[fix.game_hash("PushXHash", IS_BLACKCELL)](operator.ref, season))
+    end)
+    return succeeded and answer == true
+  end
+
+  -- By name, BlackCell last. Same name: the game's order.
+  local function sort_by_name(operators, log_line)
+    local entries, blackcell_count = {}, 0
+    for place, operator in ipairs(operators) do
+      entries[place] = { operator = operator, place = place, name = readable_name(operator), blackcell = is_blackcell(operator) }
+      if entries[place].blackcell then blackcell_count = blackcell_count + 1 end
+    end
+    table.sort(entries, function(a, b)
+      if a.blackcell ~= b.blackcell then return b.blackcell end
+      if a.name ~= b.name then return a.name < b.name end
+      return a.place < b.place
+    end)
+    local sorted_operators, names = {}, {}
+    for place, entry in ipairs(entries) do
+      sorted_operators[place], names[place] = entry.operator, entry.name
+    end
+    log_line("sorted: " .. #entries .. ", BlackCell: " .. blackcell_count .. ": " .. table.concat(names, ", "))
+    return sorted_operators
+  end
+
+  -- The fixed operators first, then the others. One that is not there is skipped.
+  local function put_in_our_order(operators, log_line)
+    local operator_by_loot_id, is_first = {}, {}
+    for _, operator in ipairs(operators) do operator_by_loot_id[tonumber(operator.lootID) or 0] = operator end
+    local ordered_operators, other_operators = {}, {}
+    for _, loot_id in ipairs(FIRST_OPERATORS) do
+      if operator_by_loot_id[loot_id] ~= nil and not is_first[loot_id] then
+        ordered_operators[#ordered_operators + 1] = operator_by_loot_id[loot_id]
+        is_first[loot_id] = true
       end
     end
-    return ordered_operators, moved_count
+    local first_count = #ordered_operators
+    for _, operator in ipairs(operators) do
+      if not is_first[tonumber(operator.lootID)] then other_operators[#other_operators + 1] = operator end
+    end
+    if SORT_OTHER_OPERATORS then other_operators = sort_by_name(other_operators, log_line) end
+    for _, operator in ipairs(other_operators) do ordered_operators[#ordered_operators + 1] = operator end
+    return ordered_operators, first_count
   end
 
   -- answers: the list of operators, and how many of them are unlocked.
@@ -114,8 +161,8 @@ do
     local shown_operators, hidden_unlocked_count = leave_out_hidden(operators)
     -- Never an empty screen, whatever is in the settings.
     if #shown_operators == 0 then return end
-    local ordered_operators, moved_count = put_in_new_place(shown_operators)
-    log_line("hidden: " .. (#operators - #shown_operators) .. " of " .. #operators .. ", moved: " .. moved_count)
+    local ordered_operators, first_count = put_in_our_order(shown_operators, log_line)
+    log_line("hidden: " .. (#operators - #shown_operators) .. " of " .. #operators .. ", fixed places: " .. first_count)
     answers[1], answers[2] = ordered_operators, unlocked_count - hidden_unlocked_count
   end
 
