@@ -9,7 +9,8 @@
 //
 // How (all confirmed in-game with the armor_wallbuy_diag test build):
 //  1. Vest:   taken away after each spawn, until the player buys one.
-//  2. Price:  the game's price list has no level 1, so we add it.
+//  2. Prices: the game's price list has no level 1, so we add it, and level 2
+//             gets our own price.
 //  3. Title:  the wall gets the text of the level 1 vest pickup. The file
 //             lua/cursed_starting_loadout_armor_title_post.lua turns that into
 //             "Level I Armor Vest" on the screen.
@@ -35,7 +36,8 @@
 function start()
 {
     // SETTINGS
-    level.csl_level_1_vest_price = 2500;    // level 2 costs 4000 and level 3 costs 10000 (the game's prices)
+    level.csl_level_1_vest_price = 2500;    // the game itself has no level 1 price
+    level.csl_level_2_vest_price = 5000;    // the game's price is 4000; level 3 stays 10000
 
     // CONSTANTS (set once here and never changed)
     level.csl_near_wall_distance = 1000;                 // about 25 m
@@ -62,7 +64,7 @@ function private csl_start_unless_cursed_reimagined_is_on()
 
     level callback::add( #"player_spawned", &csl_on_player_spawned );
     level callback::add( "wallbuy_armor_purchased", &csl_on_armor_purchased );
-    level thread csl_add_level_1_price();
+    level thread csl_set_vest_prices();
     level thread csl_add_level_1_title_to_all_walls();
     level thread csl_keep_wall_look_right();
 
@@ -170,12 +172,14 @@ function private csl_on_armor_purchased( params )
 }
 
 // ---------------------------------------------------------------------
-// 2. The price of level 1
+// 2. The prices of level 1 and 2
 // ---------------------------------------------------------------------
 
 // level.var_139e91e252a2df0c (hashed name): the game's armor price list, one
 // entry per vest level. The wall buy reads entry [ vest level + 1 ].costbase.
-function private csl_add_level_1_price()
+// Level 1 is missing there. The level 2 entry comes from the game's data, so we
+// put a new entry in its place instead of writing into that data.
+function private csl_set_vest_prices()
 {
     level endon( #"game_ended" );
     for ( second = 0; second < level.csl_max_seconds_waiting_for_prices && !isdefined( level.var_139e91e252a2df0c ); second++ )
@@ -184,19 +188,24 @@ function private csl_add_level_1_price()
     }
     if ( !isdefined( level.var_139e91e252a2df0c ) )
     {
-        csl_debug_log::add_line( "ARMOR price list never appeared, level 1 has no price" );
+        csl_debug_log::add_line( "ARMOR price list never appeared, our prices are not set" );
         return;
     }
-    if ( isdefined( level.var_139e91e252a2df0c[ 1 ] ) )
-    {
-        return;    // the game or another mod already sells level 1
-    }
-    level_1_price = spawnstruct();
-    level_1_price.armorlevel = 1;
-    level_1_price.costbase = level.csl_level_1_vest_price;
-    level_1_price.costrefill = level.csl_level_1_vest_price;
-    level.var_139e91e252a2df0c[ 1 ] = level_1_price;
-    csl_debug_log::add_line( "ARMOR level 1 costs " + level.csl_level_1_vest_price );
+    csl_set_vest_price( 1, level.csl_level_1_vest_price );
+    csl_set_vest_price( 2, level.csl_level_2_vest_price );
+}
+
+// costbase: the price to buy this level. costrefill: the price to repair it,
+// kept as the game has it (level 1 has none, so it gets the same price).
+function private csl_set_vest_price( vest_level, price )
+{
+    game_entry = level.var_139e91e252a2df0c[ vest_level ];
+    our_entry = spawnstruct();
+    our_entry.armorlevel = vest_level;
+    our_entry.costbase = price;
+    our_entry.costrefill = isdefined( game_entry ) ? game_entry.costrefill : price;
+    level.var_139e91e252a2df0c[ vest_level ] = our_entry;
+    csl_debug_log::add_line( "ARMOR level " + vest_level + " costs " + price + ", the game's price was " + csl_debug_log::to_text( isdefined( game_entry ) ? game_entry.costbase : undefined ) );
 }
 
 // ---------------------------------------------------------------------

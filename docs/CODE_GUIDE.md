@@ -100,35 +100,37 @@ main file calls.
 
 | Function | Line | Does |
 |---|---|---|
-| `start()` | 35 | Called once by `init()`. Setting (the price) and constants, then the thread below |
-| `csl_start_unless_cursed_reimagined_is_on()` | 50 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
-| `csl_is_cursed_reimagined_on()` | 81 | Looks for two values only that mod sets |
-| `csl_on_player_spawned( params )` | 91 | Starts the player's two match-long threads once, and takes the vest away (not when a saved round loads) |
-| `csl_is_loading_saved_round()` | 113 | Asks the game whether a saved round is loading |
-| `csl_take_unearned_vest()` | 121 | Takes the vest every 0.1 s until round 1 starts, and once more 1 s later |
-| `csl_take_vest_if_unearned()` | 138 | Takes vest, armor points and plates, unless the player bought a vest or gold |
-| `csl_on_armor_purchased( params )` | 162 | Remembers that the player bought a vest |
-| `csl_add_level_1_price()` | 178 | Adds the missing level 1 entry to the game's price list. Leaves an existing one alone |
-| `csl_add_level_1_title_to_all_walls()` | 209 | Every 5 s: wraps the text function of new armor walls |
-| `csl_find_armor_walls()` | 225 | All armor walls of the map |
-| `csl_wrap_wall_text( armor_wall )` | 242 | Saves the wall's text function and installs ours |
-| `csl_wall_text( armor_wall, player )` | 254 | Calls the saved function first; without a vest, changes only the title |
-| `csl_send_vest_number_for_wall()` | 290 | Per player, every 0.25 s: the vest number for the chalk near a wall, the real one elsewhere |
-| `csl_vest_number_near_wall()` | 311 | The level the wall sells next; 3 for gold |
-| `csl_real_vest_number()` | 326 | What the game itself would send |
-| `csl_is_near_a_wall()` | 335 | Within 1000 units of an armor wall |
-| `csl_keep_wall_look_right()` | 348 | Every 0.25 s: the look all walls should have |
-| `csl_is_orange_needed()` | 362 | True while level 3 is for sale, or after level 3 in a match without gold |
-| `csl_set_wall_look( look )` | 374 | Changes only walls that show something else now |
-| `csl_everybody_has_vest_level( vest_level )` | 394 | True when every player has at least this level |
-| `csl_has_gold_vest()` | 407 | Reads the game's gold flag of the player |
-| `csl_is_gold_only_relic_on()` | 414 | Reads the game's flag of the relic that removes all armor except gold |
-| `csl_hide_hud_armor_without_vest()` | 430 | Per player: shows the HUD plates only with a vest. Leaves it to the gold-only relic while that is on |
-| `csl_show_hud_armor( is_shown )` | 456 | The two steps that switch the plates on the player card |
+| `start()` | 36 | Called once by `init()`. Setting (the price) and constants, then the thread below |
+| `csl_start_unless_cursed_reimagined_is_on()` | 52 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
+| `csl_is_cursed_reimagined_on()` | 83 | Looks for two values only that mod sets |
+| `csl_on_player_spawned( params )` | 93 | Starts the player's two match-long threads once, and takes the vest away (not when a saved round loads) |
+| `csl_is_loading_saved_round()` | 115 | Asks the game whether a saved round is loading |
+| `csl_take_unearned_vest()` | 123 | Takes the vest every 0.1 s until round 1 starts, and once more 1 s later |
+| `csl_take_vest_if_unearned()` | 140 | Takes vest, armor points and plates, unless the player bought a vest or gold |
+| `csl_on_armor_purchased( params )` | 164 | Remembers that the player bought a vest |
+| `csl_set_vest_prices()` | 182 | Waits for the game's price list, then sets our level 1 and level 2 prices |
+| `csl_set_vest_price( vest_level, price )` | 200 | Puts our own entry in the price list. Keeps the game's repair price |
+| `csl_add_level_1_title_to_all_walls()` | 218 | Every 5 s: wraps the text function of new armor walls |
+| `csl_find_armor_walls()` | 234 | All armor walls of the map |
+| `csl_wrap_wall_text( armor_wall )` | 251 | Saves the wall's text function and installs ours |
+| `csl_wall_text( armor_wall, player )` | 263 | Calls the saved function first; without a vest, changes only the title |
+| `csl_send_vest_number_for_wall()` | 299 | Per player, every 0.25 s: the vest number for the chalk near a wall, the real one elsewhere |
+| `csl_vest_number_near_wall()` | 320 | The level the wall sells next; 3 for gold |
+| `csl_real_vest_number()` | 335 | What the game itself would send |
+| `csl_is_near_a_wall()` | 344 | Within 1000 units of an armor wall |
+| `csl_keep_wall_look_right()` | 357 | Every 0.25 s: the look all walls should have |
+| `csl_is_orange_needed()` | 371 | True while level 3 is for sale, or after level 3 in a match without gold |
+| `csl_set_wall_look( look )` | 383 | Changes only walls that show something else now |
+| `csl_everybody_has_vest_level( vest_level )` | 403 | True when every player has at least this level |
+| `csl_has_gold_vest()` | 416 | Reads the game's gold flag of the player |
+| `csl_is_gold_only_relic_on()` | 423 | Reads the game's flag of the relic that removes all armor except gold |
+| `csl_hide_hud_armor_without_vest()` | 439 | Per player: shows the HUD plates only with a vest. Leaves it to the gold-only relic while that is on |
+| `csl_show_hud_armor( is_shown )` | 465 | The two steps that switch the plates on the player card |
 
 | Setting / constant | Value | Meaning |
 |---|---|---|
 | `level.csl_level_1_vest_price` | `2500` | Setting: price of the level 1 vest |
+| `level.csl_level_2_vest_price` | `5000` | Setting: price of the level 2 vest (the game's own is 4000) |
 | `level.csl_near_wall_distance` | `1000` | How close counts as "near a wall" |
 | `level.csl_seconds_between_wall_checks` | `5` | How often to look for new walls |
 | `level.csl_max_seconds_waiting_for_prices` | `60` | Wait for the game's price list |

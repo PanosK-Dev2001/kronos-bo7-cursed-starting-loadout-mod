@@ -38,7 +38,7 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 | You own | The wall sells | Price | Chalk |
 |---|---|---|---|
 | No vest | Level I | 2500 | Blue |
-| Level I | Level II | 4000 | Purple |
+| Level I | Level II | 5000 | Purple |
 | Level II | Level III | 10000 | Orange |
 | Level III, when the match sells gold | Gold | 45000 | Gold |
 
@@ -84,12 +84,13 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Three settings, each at the top of its file:
+Four settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
 | `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
 | `level.csl_level_1_vest_price` in `scripts/cursed_starting_loadout_armor.gsc` | `2500` | Price of the level 1 vest |
+| `level.csl_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
 | `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout

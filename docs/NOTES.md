@@ -325,7 +325,7 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   object, `wallbuy_zm_sat_armor_universal`. No map script mentions it.
 - **It sells vest level + 1** (at most 3; 4 = golden with a relic tier).
   Prices are in `level.var_139e91e252a2df0c[ level ].costbase`: level 2 = 4000,
-  level 3 = 10000, **no entry for level 1**.
+  level 3 = 10000, **no entry for level 1**. The mod sets 2500 and 5000 (v0.3).
 - **Look:** part `"wallbuy"` of the object, normally `"universal"`; weapon walls
   use `"green"`, `"blue"`, `"purple"`, `"orange"`, `"base"`. Shared by all players.
 - **Text:** the game's text for level 1 has the level 2 title.
