@@ -5,6 +5,7 @@
 #   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
 # Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
+# Lua files in the game that the repo no longer has are deleted there.
 # The old compiled cache is deleted so Kronos rebuilds the scripts on the
 # next launch.
 param(
@@ -38,6 +39,10 @@ function Copy-Mod([string]$Source, [string]$Id) {
     # UI scripts (Lua)
     if (Test-Path (Join-Path $Source 'lua')) {
         New-Item -ItemType Directory -Force (Join-Path $dst 'lua') | Out-Null
+        # A file that was renamed or removed in the repo would keep running in the game
+        Get-ChildItem (Join-Path $dst "lua") -Filter *.lua |
+            Where-Object { -not (Test-Path (Join-Path (Join-Path $Source "lua") $_.Name)) } |
+            ForEach-Object { Remove-Item $_.FullName -Force; Write-Host "Removed old file $($_.Name)" }
         Copy-Item (Join-Path $Source 'lua\*.lua') (Join-Path $dst 'lua') -Force
     }
     Write-Host "Deployed $Id -> $dst"
