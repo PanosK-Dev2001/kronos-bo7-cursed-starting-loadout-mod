@@ -2,7 +2,7 @@
 
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
-The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest.
+The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
 
 ## Files
 
