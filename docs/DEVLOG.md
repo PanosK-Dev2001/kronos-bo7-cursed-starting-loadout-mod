@@ -255,3 +255,17 @@ the diagnostic, and not checked in-game yet:
 |---|---|
 | The first version changed nothing: the log said `icon: false` | The part with the fitting name, `StatusIconRevive`, isn't built in Zombies. The cross is the `BRHUDPlayerStatusIconRevive` widget. A name in the code is no proof that the mode uses it |
 | The offline test failed though the code was right | The simulated icon compared a fractional size exactly. Allow a small difference |
+
+### Renamed to Cursed Vanilla Plus (2026-12-14, branch `feature/rename-cursed-vanilla-plus`)
+The mod outgrew "starting loadout": it also changes the armor and the HUD. The
+user decided to keep everything in one mod that improves the normal Cursed modes.
+
+| Old | New |
+|---|---|
+| Folder, file names, namespace `cursed_starting_loadout` | `cursed_vanilla_plus` |
+| Prefix `csl_`, log lines `[csl]` | `cvp_`, `[cvp]` |
+| Lua globals `CursedStartingLoadout...` | `CursedVanillaPlus...` |
+| Debug log folder `cod25/kronos/cursed_starting_loadout/` | `cod25/kronos/cursed_vanilla_plus/` |
+
+Older entries in this file keep the old names. To Kronos it is a new mod: turn it
+on again in the launcher, and delete the old folder.

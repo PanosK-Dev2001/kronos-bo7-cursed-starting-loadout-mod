@@ -43,7 +43,7 @@ function Copy-Mod([string]$Source, [string]$Id) {
     Write-Host "Deployed $Id -> $dst"
 }
 
-Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_starting_loadout') 'cursed_starting_loadout'
+Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_vanilla_plus') 'cursed_vanilla_plus'
 if ($Diag) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\starting_loadout_diag') 'starting_loadout_diag'
 }
@@ -52,5 +52,10 @@ if ($MenuDiag) {
 }
 if ($ArmorDiag) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\armor_wallbuy_diag') 'armor_wallbuy_diag'
+}
+# The mod's old name. Both copies on at once would do everything twice.
+$oldCopy = Join-Path $modsDir 'cursed_starting_loadout'
+if (Test-Path $oldCopy) {
+    Write-Warning "The mod is also installed under its old name. Turn it off or delete it: $oldCopy"
 }
 Write-Host "Done. Enable the mod in the Kronos launcher if it is not already on."

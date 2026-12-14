@@ -1,4 +1,4 @@
--- Cursed Starting Loadout: the self-revive icon on the character portrait.
+-- Cursed Vanilla Plus: the self-revive icon on the character portrait.
 --
 -- The game shows the self-revive icon (a cross in a circle) next to the armor
 -- plates. You start without armor, so there would be a gap between your player
@@ -6,7 +6,7 @@
 -- the portrait. The game still decides when it shows; we only change its place
 -- and size.
 --
--- On only in the Cursed modes: our script (scripts/cursed_starting_loadout.gsc)
+-- On only in the Cursed modes: our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
 --
@@ -37,7 +37,7 @@ do
   local PORTRAIT = "0x489f6653667638e3"
   local PORTRAIT_PICTURE = "0xb5a5cf4077b52cb2"     -- the character's picture in the portrait
 
-  local SWITCH_DVAR = "csl_self_revive_icon_on_portrait"
+  local SWITCH_DVAR = "cvp_self_revive_icon_on_portrait"
 
   ---------------------------------------------------------------------------
   -- Timings and limits
@@ -52,7 +52,7 @@ do
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
   ---------------------------------------------------------------------------
-  local previous_copy = rawget(_G, "CursedStartingLoadoutSelfReviveIcon")
+  local previous_copy = rawget(_G, "CursedVanillaPlusSelfReviveIcon")
   if type(previous_copy) == "table" and type(previous_copy.stop) == "function" then
     pcall(previous_copy.stop)
   end
@@ -74,14 +74,14 @@ do
     settled_rectangle = nil,             -- the cross's rectangle once it was in place
     log_lines = 0,
   }
-  rawset(_G, "CursedStartingLoadoutSelfReviveIcon", state)
+  rawset(_G, "CursedVanillaPlusSelfReviveIcon", state)
 
   ---------------------------------------------------------------------------
   -- Small helpers
   ---------------------------------------------------------------------------
   -- The log is a file of its own, which may load after this one.
   local function log_line(message)
-    local menu_log = rawget(_G, "CursedStartingLoadoutMenuLog")
+    local menu_log = rawget(_G, "CursedVanillaPlusMenuLog")
     if menu_log == nil or state.log_lines >= MAX_LOG_LINES then return end
     state.log_lines = state.log_lines + 1
     menu_log.add_line("self-revive icon: " .. message)

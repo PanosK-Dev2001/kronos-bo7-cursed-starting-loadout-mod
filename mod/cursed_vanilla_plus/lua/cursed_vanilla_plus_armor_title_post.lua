@@ -1,8 +1,8 @@
--- Cursed Starting Loadout: the title "Level I Armor Vest".
+-- Cursed Vanilla Plus: the title "Level I Armor Vest".
 --
 -- The game has the titles "Level II Armor Vest" and "Level III Armor Vest", but
 -- no "Level I". While you own no vest, our script (scripts/
--- cursed_starting_loadout_armor.gsc) gives the armor wall buy the text of the
+-- cursed_vanilla_plus_armor.gsc) gives the armor wall buy the text of the
 -- level 1 vest pickup, "Armor Vest: Lv1.". This file then writes the game's own
 -- level 2 title, with "II" changed to "I", on the purchase prompt.
 -- If anything fails, the prompt simply keeps saying "Armor Vest: Lv1.".
@@ -32,7 +32,7 @@ do
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
   ---------------------------------------------------------------------------
-  local previous_copy = rawget(_G, "CursedStartingLoadoutArmorTitle")
+  local previous_copy = rawget(_G, "CursedVanillaPlusArmorTitle")
   if type(previous_copy) == "table" and type(previous_copy.stop) == "function" then
     pcall(previous_copy.stop)
   end
@@ -42,7 +42,7 @@ do
     title_widget = nil,                  -- the title on the newest purchase prompt
     logged = {},                         -- lines we only want once in the log
   }
-  rawset(_G, "CursedStartingLoadoutArmorTitle", state)
+  rawset(_G, "CursedVanillaPlusArmorTitle", state)
 
   ---------------------------------------------------------------------------
   -- Small helpers
@@ -50,7 +50,7 @@ do
   -- The log is a file of its own, which may load after this one.
   local function log_once(message)
     if state.logged[message] then return end
-    local menu_log = rawget(_G, "CursedStartingLoadoutMenuLog")
+    local menu_log = rawget(_G, "CursedVanillaPlusMenuLog")
     if menu_log == nil then return end
     state.logged[message] = true
     menu_log.add_line(message)
