@@ -442,10 +442,12 @@ Still untested: see "Test results (armor and HUD)" below.
 | Map order | Rogue Run | Right order (user) |
 | Hidden operators | Operator select screen | The eight are gone (user, log) |
 | Moved operators | Operator select screen | Cowboy and skeleton officer are blocks 10 and 11 (user, log) |
+| BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
-purchases in Cursed Survival; buying a second self-revive (the icon should come back).
+purchases in Cursed Survival; buying a second self-revive (the icon should come back); the menu
+fixes after a match, and the operator and camo screens outside Zombies.
 
 ## The player card and the self-revive icon
 
@@ -512,6 +514,23 @@ player picks another theme during the match (log, 2026-12-14).
   BlackCell 124811. The full list is in `ate47/bo7-source`,
   `src-2026-10-17/scriptbundle/hudtheme/`.
 - The saved choice is the profile value `appliedhudthemeid`.
+
+## The operator and camo screens
+From the same public copies, checked with the log (2026-12-14).
+
+- **Operators:** `OPERATOR[0xf984b15da88608ac]( controller, options )` returns the sorted list and how
+  many are unlocked. An entry has `lootID`, `ref` and `bundle`. The grid has 13 columns; its first
+  tile is the shuffle tile, so the first operator is the second tile.
+- **Camo categories:** `WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]` fills the list of tiles in
+  `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]`. Only BlackCell has `isPremium` there.
+- **MWII, MWIII, BO6 and BO7 Cut Content are tiles Kronos adds**, in `LUIFPSCounter.lua`
+  ("camo categories: cut content tiles" in the log).
+- **Grids use their widgets again** while scrolling (`virtualizeDataSource`). A widget that changes
+  its look for one tile must change it back for the next; the camo tile doesn't.
+- `ACTIONS[0x52ba1b6fe5fa3c7b]( widget, controller, look )` gives a widget another look;
+  `0x7ad14c6e7156b923` is the normal one.
+- **Watching a value:** `widget:AddDataSourceSubscriber( target, get_value_from_data, on_value )`.
+  It is called again when the widget gets other data.
 
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:

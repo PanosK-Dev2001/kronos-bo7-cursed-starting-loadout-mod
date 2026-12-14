@@ -318,3 +318,14 @@ The code both menu fixes need moved to `menu_fix_runner`.
 |---|---|
 | After a menu reload the runner could keep using the old copy of a fix (found offline) | It looks the fix up on every call |
 | "They still appeared" after the test that only logs | Expected, but say so more clearly before the test |
+
+### The BO6 camo tile (2026-12-14, branch `feature/ui-improvements`)
+The Camos screen seemed to have two BlackCell tiles; the second one was BO6. It took a wrong turn
+to learn that nothing is wrong with BO6 itself: it inherits the look of a widget that was BlackCell.
+All menu fixes were then put together on one branch.
+
+| Pitfall | Fix |
+|---|---|
+| First try changed nothing: we took BO6 for a "premium" category | The log showed that only BlackCell is, and that Kronos adds the BO6 tile itself. Read what draws the tile, not only where its data comes from |
+| The offline test passed all the same | It was built on the same wrong idea. The new one first shows the bug without the fix |
+| The name was back, but yellow | The BlackCell look changes the colour too. Put back everything the look touches |

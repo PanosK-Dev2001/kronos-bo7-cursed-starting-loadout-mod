@@ -5,7 +5,8 @@ the normal Cursed modes: the pistol and melee from the player's normal Zombies
 loadout instead of the forced 1911 + knife, a start without an armor vest, and
 HUD improvements. Everything goes into this one mod, and only the Cursed modes change.
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
-one file per fix) may apply to every Zombies mode.
+one file per fix) may apply to every Zombies mode. They share their hook code:
+`lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
 
 ## Read first
 
