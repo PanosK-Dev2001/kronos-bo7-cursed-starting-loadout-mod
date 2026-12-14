@@ -277,5 +277,12 @@ around it. Going through all parts, instead of a fixed list, can't miss one.
 The first version left the name where it was (confirmed in-game). The second moves
 it up and shows it for 5 seconds after entering an area, the user's idea.
 The third brings back the compass's two HUD theme pictures (the user wanted the purple
-lightning), at 0.75 size and behind the name (first it was under it), instead of the player card's: the compass
-already has its own, and every theme fills it.
+lightning), instead of borrowing the player card's: the compass already has its own, and
+every theme fills it. First it was half as big and under the name; the user preferred it
+behind the name, then bigger (0.75), so long names don't cover all of it.
+
+| Pitfall | Fix |
+|---|---|
+| A retest showed the old behaviour | The game keeps Lua files loaded. Close it completely after every deploy |
+| The text looked a bit too high on the lightning | Measured in a screenshot: 3 units. The line isn't in the middle of its glow, so center on the two together |
+| A bigger effect would have moved it away from the text again | Its middle is now a share of the picture's height, right at every size |

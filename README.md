@@ -51,7 +51,7 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 
 ### HUD
 
-- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
+- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it. Made for the purple lightning theme; the frames of other themes may not line up with the name.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
 ## Install

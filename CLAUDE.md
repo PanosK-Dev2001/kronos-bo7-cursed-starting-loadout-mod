@@ -38,6 +38,7 @@ HUD improvements. Everything goes into this one mod, and only the Cursed modes c
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
    (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`). It clears the compiled
    cache so Kronos recompiles.
+   The game keeps Lua files loaded: it must be closed completely and started again.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).
 4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_vanilla_plus\debug_<mode>.json`.
    Only keys `l000` .. `l<count-1>` belong to the last run; older keys can linger.
@@ -67,6 +68,9 @@ HUD improvements. Everything goes into this one mod, and only the Cursed modes c
 
 ## Tooling notes (this PC)
 
+- Compile check for a script, without the game: copy the `.gsc` to a temp folder and run
+  `"<cod25>\kronos\tools\acts.exe" gscc <name>.gsc -o <name>.out -g bo7 -p bo7 --name custom_scripts/<name>.gsc` there.
+- Files are CRLF in the working copy: scripted edits must handle both line endings.
 - PowerShell 5.1: no `&&`; `robocopy` exit code 1 means success.
 - `git` / `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI`
   (sessions started before install may not have them on PATH).
