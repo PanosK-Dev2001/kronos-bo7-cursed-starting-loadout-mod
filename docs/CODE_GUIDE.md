@@ -304,7 +304,7 @@ the game's animations can show a part again. It moves the name up, shows it for
 name and its color. Settings at the top of the file: `SECONDS_VISIBLE` (0 = always),
 `DISTANCE_FROM_TOP`, `FADE_IN_MS`, `FADE_OUT_MS`.
 The two pictures the HUD theme fills (purple lightning, for example) show and fade
-with the name, smaller and just under it: `THEME_EFFECT_SIZE` (0 = none),
+with the name, smaller and behind it: `THEME_EFFECT_SIZE` (0 = none),
 `THEME_EFFECT_BELOW_NAME`. Nothing is put back when switched off; a new match builds a new
 compass. Log lines: `[cvp] area name: ...`, at most 30 per match.
 

@@ -31,7 +31,9 @@ do
   local FADE_OUT_MS = 600
   -- The compass has an effect of the HUD theme (purple lightning, for example).
   local THEME_EFFECT_SIZE = 0.5          -- 1 = as big as on the compass, 0 = no effect
-  local THEME_EFFECT_BELOW_NAME = 16     -- from the middle of the name to the line of the effect
+  -- From the middle of the name to the line of the effect: 1 = right behind the
+  -- letters, 21 = just under them. The game always draws the name in front.
+  local THEME_EFFECT_BELOW_NAME = 1
 
   ---------------------------------------------------------------------------
   -- Names in the game (hashed, the comment says what we know about them)
@@ -54,7 +56,7 @@ do
   local SMALL_DIFFERENCE = 1.5           -- close enough to the wanted place
   local MAX_CORRECTIONS = 40             -- then we leave the name where it is
   local NEARLY_INVISIBLE = 0.01          -- while we look for the right place
-  local LINE_ABOVE_MIDDLE = 0.15         -- where the line is in a theme picture, as part of its height
+  local LINE_ABOVE_MIDDLE = 0.08         -- where the line is in a theme picture, as part of its height (measured in a screenshot)
   local MAX_PARTS = 100                  -- safety stop when going through the parts
   local MAX_LOG_LINES = 30
 
