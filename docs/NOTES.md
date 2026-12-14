@@ -436,7 +436,8 @@ Still untested: see "Test results (armor and HUD)" below.
 | Self-revive icon on the portrait | Cursed | In place, gone after going down |
 | Renamed mod | Cursed | Pistol and melee swap, no vest, prices and icon work |
 | Area name, purple lightning theme | Cursed | Shows on entering an area, fades after 5 s, lightning behind the text. Size 0.75 chosen |
-| Area name, another HUD theme | Cursed | That theme's compass frame shows behind the name and doesn't line up. Accepted |
+| HUD changes with another theme | Cursed | Off: the normal compass and icon |
+| Changing the theme during a match | Cursed | Live both ways: the 19 hidden parts and the icon go back to the game's values (log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
