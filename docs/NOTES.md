@@ -440,6 +440,7 @@ Still untested: see "Test results (armor and HUD)" below.
 | Changing the theme during a match | Cursed | Live both ways: the 19 hidden parts and the icon go back to the game's values (log) |
 | Map order | Standard, Directed, Cursed, Survival, Cursed Survival | Right order (user, log) |
 | Map order | Rogue Run | Right order (user) |
+| Hidden operators | Operator select screen | The eight are gone (user, log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor

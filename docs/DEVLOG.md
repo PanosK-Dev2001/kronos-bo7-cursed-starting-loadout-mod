@@ -308,3 +308,13 @@ its cards were matched to their names with the log and Kronos's own labels.
 | First test: nothing changed, "map list function was not found" | The game drops a zero at the start when it shows a hash as text. Ask it for the hash (`CLUA.PushXHash`), don't compare text |
 | The offline test passed all the same | It used the same wrong spelling. A simulation only proves what we already know about the game |
 | A renamed Lua file would have stayed in the game and run next to the new one | `deploy.ps1` now deletes Lua files the repo no longer has |
+
+### Hidden operators (2026-12-14, branch `feature/menu-hide-operators`)
+The user picked eight tiles from screenshots. Their places say nothing to the game, so one test only
+logged all 60 operators; the number of skins on every tile matched the log, which gave the loot ids.
+The code both menu fixes need moved to `menu_fix_runner`.
+
+| Pitfall | Fix |
+|---|---|
+| After a menu reload the runner could keep using the old copy of a fix (found offline) | It looks the fix up on every call |
+| "They still appeared" after the test that only logs | Expected, but say so more clearly before the test |

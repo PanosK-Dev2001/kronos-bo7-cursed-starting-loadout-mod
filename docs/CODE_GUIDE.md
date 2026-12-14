@@ -15,6 +15,8 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
@@ -268,6 +270,40 @@ Rules to keep:
    retest the tactical / lethal lock after such a change.
 4. **Never read screen texts to decide something.** They differ per language.
 
+## Functions: `cursed_vanilla_plus_menu_fix_runner_post.lua`
+
+A menu fix changes what one game function answers. Each fix file puts a table in the global
+`CursedVanillaPlusMenuFixes`, under its name: `module_name`, `function_hash` and
+`change_answers( answers, log_line, controller )`. This file hooks them all. So a new menu fix is
+one small file with its settings and its change, and nothing about hooks.
+
+| Function | Does |
+|---|---|
+| `game_hash( kind, name )` | The game's hash of a name: `PushXHash` for functions, `PushXHashAsset` for files. Fixes get it as `fix.game_hash` |
+| `new_log( fix_name )` | A log function that writes each message once; the game asks for its lists many times |
+| `hook_fix( fix_name, fix, log_line )` | Wraps the game function. The fix changes a copy of the answers, so a failing fix changes nothing |
+| `keep_trying_to_hook()` | Tries again until the game's modules exist. Always looks twice: a fix may load after this file |
+| `state.stop()` | Undoes everything when the file is loaded again |
+
+Rules to keep:
+
+1. **Wrap once, never again.** Kronos wraps some of the same functions and goes back on top
+   whenever it sees another wrapper there. Two parts doing that would never stop.
+2. **Look the fix up on every call.** Its file may have been loaded again in the meantime.
+
+## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
+
+The game function `OPERATOR[0xf984b15da88608ac]` returns the operators of the operator select
+screen and how many are unlocked. We leave the hidden ones out and lower that count. With a hidden
+operator equipped, the game puts the focus on the first tile.
+
+| Name | Meaning |
+|---|---|
+| `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
+| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
+| `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
+| `log_operators( operators, log_line, controller )` | Writes that list, once |
+
 ## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
 
 The game function `Lobby[0x0abec982187838da]` builds the rows of the Map Selection screen for
@@ -277,21 +313,14 @@ edit for another order. Log lines: `[cvp] map order: ...`, with the game's list 
 
 | Function | Does |
 |---|---|
-| `log_once( message )` | Writes each message once; the game asks for the list many times |
-| `game_hash( kind, name )` | The game's hash of a name: `PushXHash` for functions, `PushXHashAsset` for files |
 | `read_row_detail( row, detail_name, controller )` | A row's `mapName` or `playMenuRef` (its card) |
 | `place_in_order( order, wanted_name )` | Place of a name in an order list, or nil. Accepts text and hashes |
 | `put_in_order( rows, order, detail_name, controller )` | The rows we know swap places among themselves, the others stay. Nil when fewer than two are known, or when two rows are the same |
 | `describe_rows( rows, controller )` | The list as text, for the log |
-| `change_order`, `change_order_safely` | Tries the card orders, then the map names. Any error: the game's own list |
-| `hook_map_rows`, `keep_trying_to_hook`, `state.stop` | The hook on the game function; tries again until `Lobby` exists; undo |
+| `fix.change_answers( answers, log_line, controller )` | Tries the card orders, then the map names |
 
-Rules to keep:
-
-1. **Only change the order of the rows, never the playlist data under them.** Kronos looks maps
-   up there by position; moving them could start the wrong map. A row carries its own playlist.
-2. **Wrap once, never again.** Kronos wraps the same function and goes back on top whenever it
-   sees another wrapper there. Two parts doing that would never stop.
+Rule to keep: **only change the order of the rows, never the playlist data under them.** Kronos looks maps
+up there by position; moving them could start the wrong map. A row carries its own playlist.
 
 ## Functions: `cursed_vanilla_plus_self_revive_icon_post.lua`
 

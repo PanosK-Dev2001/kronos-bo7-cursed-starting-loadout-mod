@@ -9,7 +9,7 @@ The normal Cursed modes, with a few improvements:
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
 - **A tidier HUD** to go with that.
-- **Map Selection in the right order**, in every Zombies mode.
+- **Tidier menus:** maps in the right order, and no broken or duplicate operators.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -24,7 +24,7 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the order on the Map Selection screen changes (see Menus).
+  matches are untouched; only the menus change (see Menus).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. Everything else (Mystery Box,
@@ -69,6 +69,10 @@ The Map Selection screen lists the maps in this order. Maps that are not named h
 | Standard, Directed, Cursed | Ashes of the Damned, Astra Malorum, then the rest |
 | Survival, Cursed Survival | Vandorn Farm, Exit 115, Zarya Cosmodrome, then the rest |
 | Rogue Run | Endurance, then Kowakujo, Paradox Junction and Astra Malorum, each from Hardcore to Casual, then the rest |
+
+The operator select screen hides eight operators: the empty and magenta placeholder tiles, two
+robots, two soldiers in grey masks, and a monster without a name. They are only hidden, not locked.
+The list is `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua`.
 
 ## Install
 
