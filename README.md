@@ -1,12 +1,16 @@
-# Cursed Starting Loadout
+# Cursed Vanilla Plus
 
 A Black Ops 7 Zombies mod for the [Kronos](https://github.com/Divity/kronos-data) offline client.
 
-The Cursed modes always start you with the 1911 and the knife. This mod lets you
-start with **the pistol and melee weapon from your normal Zombies loadout**
-instead, built with **your saved Zombie Build** (attachments, camo, everything).
+The normal Cursed modes, with a few improvements:
 
-You also **start without an armor vest** and buy your way up from level 1.
+- **Your own starting weapons.** Cursed always starts you with the 1911 and the
+  knife. Here you start with the pistol and melee weapon from your normal Zombies
+  loadout, built with your saved Zombie Build (attachments, camo, everything).
+- **Start without an armor vest** and buy your way up from level 1.
+- **A tidier HUD** to go with that.
+
+Called "Cursed Starting Loadout" up to v0.3.
 
 ## What it does
 
@@ -45,10 +49,18 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 - The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
 - **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
 
+### HUD
+
+- **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it. Made for the purple lightning theme; the frames of other themes may not line up with the name.
+- **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
+
 ## Install
 
-**Manual:** copy `mod/cursed_starting_loadout` into `cod25/kronos/mods/`, then
-enable **Cursed Starting Loadout** in the Kronos launcher.
+**Manual:** copy `mod/cursed_vanilla_plus` into `cod25/kronos/mods/`, then
+enable **Cursed Vanilla Plus** in the Kronos launcher.
+
+**Coming from "Cursed Starting Loadout"?** Same mod, new name. Delete
+`cod25/kronos/mods/cursed_starting_loadout`, so the two never run together.
 
 **From this repo (PowerShell):** `deploy.ps1` copies the latest version from the
 repo into the game. Run it from the repo folder:
@@ -59,10 +71,11 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 
 What it does:
 
-- Copies `mod/cursed_starting_loadout/mod.json`, `scripts/*.gsc` and `lua/*.lua` into
-  `cod25/kronos/mods/cursed_starting_loadout/`.
+- Copies `mod/cursed_vanilla_plus/mod.json`, `scripts/*.gsc` and `lua/*.lua` into
+  `cod25/kronos/mods/cursed_vanilla_plus/`.
 - Deletes the old compiled cache (`scripts/compiled/*.gscc`), so Kronos
   rebuilds the scripts on the next launch instead of running an outdated copy.
+- Warns you if the mod is still installed under its old name as well.
 - Touches nothing else in the game folder.
 
 Options:
@@ -80,24 +93,29 @@ allowed local scripts (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`),
 plain `.\deploy.ps1` works too.
 
 **Development loop:** edit in the repo → run `deploy.ps1` → start a Cursed match
-→ check `cod25/kronos/cursed_starting_loadout/debug_<mode>.json`.
+→ check `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json`.
 
 ## Settings
 
-Four settings, each at the top of its file:
+Nine settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
-| `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
-| `level.csl_level_1_vest_price` in `scripts/cursed_starting_loadout_armor.gsc` | `2500` | Price of the level 1 vest |
-| `level.csl_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
-| `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |
+| `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
+| `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
+| `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
+| `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
+| `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
+| `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
+| `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
+| `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |
+| `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes a few `[cvp]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
 ## Repository layout
 
 | Path | What |
 |---|---|
-| `mod/cursed_starting_loadout/` | The mod |
+| `mod/cursed_vanilla_plus/` | The mod |
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |

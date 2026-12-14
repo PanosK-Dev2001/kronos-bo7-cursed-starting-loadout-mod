@@ -249,3 +249,40 @@ the diagnostic, and not checked in-game yet:
 - Wraps the text function each wall has (the diagnostic asked the game for it).
 - The title part only catches the prompt when it is built. The slower search
   through the screen is gone; the logs never needed it.
+
+### Self-revive icon on the portrait (2026-12-14, branch `feature/self-revive-icon`)
+| Pitfall | Fix |
+|---|---|
+| The first version changed nothing: the log said `icon: false` | The part with the fitting name, `StatusIconRevive`, isn't built in Zombies. The cross is the `BRHUDPlayerStatusIconRevive` widget. A name in the code is no proof that the mode uses it |
+| The offline test failed though the code was right | The simulated icon compared a fractional size exactly. Allow a small difference |
+
+### Renamed to Cursed Vanilla Plus (2026-12-14, branch `feature/rename-cursed-vanilla-plus`)
+The mod outgrew "starting loadout": it also changes the armor and the HUD. The
+user decided to keep everything in one mod that improves the normal Cursed modes.
+
+| Old | New |
+|---|---|
+| Folder, file names, namespace `cursed_starting_loadout` | `cursed_vanilla_plus` |
+| Prefix `csl_`, log lines `[csl]` | `cvp_`, `[cvp]` |
+| Lua globals `CursedStartingLoadout...` | `CursedVanillaPlus...` |
+| Debug log folder `cod25/kronos/cursed_starting_loadout/` | `cod25/kronos/cursed_vanilla_plus/` |
+
+Older entries in this file keep the old names. To Kronos it is a new mod: turn it
+on again in the launcher, and delete the old folder.
+
+### Only the area name, no compass (2026-12-14, branch `feature/area-name-without-compass`)
+The user wanted the compass gone but the area name kept. The name is inside the
+compass, so hiding the compass as a whole would hide it too: we hide the parts
+around it. Going through all parts, instead of a fixed list, can't miss one.
+The first version left the name where it was (confirmed in-game). The second moves
+it up and shows it for 5 seconds after entering an area, the user's idea.
+The third brings back the compass's two HUD theme pictures (the user wanted the purple
+lightning), instead of borrowing the player card's: the compass already has its own, and
+every theme fills it. First it was half as big and under the name; the user preferred it
+behind the name, then bigger (0.75), so long names don't cover all of it.
+
+| Pitfall | Fix |
+|---|---|
+| A retest showed the old behaviour | The game keeps Lua files loaded. Close it completely after every deploy |
+| The text looked a bit too high on the lightning | Measured in a screenshot: 3 units. The line isn't in the middle of its glow, so center on the two together |
+| A bigger effect would have moved it away from the text again | Its middle is now a share of the picture's height, right at every size |

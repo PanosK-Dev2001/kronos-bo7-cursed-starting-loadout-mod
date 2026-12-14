@@ -1,8 +1,9 @@
-# Cursed Starting Loadout: project guide
+# Cursed Vanilla Plus: project guide
 
-Black Ops 7 Zombies mod (GSC, plus Lua for the menus) for the Kronos offline client. In the Cursed modes
-it replaces the forced 1911 + knife with the pistol and melee from the player's
-normal Zombies loadout, using their full Zombie Build.
+Black Ops 7 Zombies mod (GSC, plus Lua for the menus) for the Kronos offline client. It improves
+the normal Cursed modes: the pistol and melee from the player's normal Zombies
+loadout instead of the forced 1911 + knife, a start without an armor vest, and
+HUD improvements. Everything goes into this one mod, and only the Cursed modes change.
 
 ## Read first
 
@@ -33,21 +34,22 @@ normal Zombies loadout, using their full Zombie Build.
 
 ## Workflow
 
-1. Edit in this repo (`mod/cursed_starting_loadout/`).
+1. Edit in this repo (`mod/cursed_vanilla_plus/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
    (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`). It clears the compiled
    cache so Kronos recompiles.
+   The game keeps Lua files loaded: it must be closed completely and started again.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).
-4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_starting_loadout\debug_<mode>.json`.
+4. Read `D:\Games\Kronos BO7\cod25\kronos\cursed_vanilla_plus\debug_<mode>.json`.
    Only keys `l000` .. `l<count-1>` belong to the last run; older keys can linger.
-   Menu part: lines with `[csl]` in `cod25\poi_reg.log` (rewritten at every game start).
+   Menu part: lines with `[cvp]` in `cod25\poi_reg.log` (rewritten at every game start).
 5. Commit; push only when the user says so.
 
 ## Paths
 
 - Game: `D:\Games\Kronos BO7\cod25\kronos\` (mods in `mods\`, enabled state in `mods.json`).
-- Installed mod id (folder name): `cursed_starting_loadout` (renamed from
-  `cursed_start_loadout` on 2026-12-10). Kronos keys the enabled state on it, so
+- Installed mod id (folder name): `cursed_vanilla_plus` (before
+  2026-12-14 `cursed_starting_loadout`, before 2026-12-10 `cursed_start_loadout`). Kronos keys the enabled state on it, so
   a rename means re-enabling the mod in the launcher. Avoid renaming once
   other people have it installed.
 - Reference mods (read-only, learning only, no license): `mods\cursed_reimagined\`,
@@ -66,6 +68,9 @@ normal Zombies loadout, using their full Zombie Build.
 
 ## Tooling notes (this PC)
 
+- Compile check for a script, without the game: copy the `.gsc` to a temp folder and run
+  `"<cod25>\kronos\tools\acts.exe" gscc <name>.gsc -o <name>.out -g bo7 -p bo7 --name custom_scripts/<name>.gsc` there.
+- Files are CRLF in the working copy: scripted edits must handle both line endings.
 - PowerShell 5.1: no `&&`; `robocopy` exit code 1 means success.
 - `git` / `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI`
   (sessions started before install may not have them on PATH).

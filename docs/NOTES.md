@@ -423,5 +423,74 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 | any | off | AR (default 1911 build) | 1911 with Zombie Build |
 | any | off | Going down | Keeps the swapped pistol and melee |
 
-Not tested yet: co-op (2+ players); Cursed Reimagined on with a non-pistol
-starting weapon; the version without settings switches (same logic).
+Still untested: see "Test results (armor and HUD)" below.
+
+## Test results (armor and HUD)
+
+2026-12-14, only this mod on, unless the row says otherwise:
+
+| What | Mode | Result |
+|---|---|---|
+| Levels I to III | Cursed | Bought for 2500, 5000, 10000; wall blue, purple, orange |
+| Gold after level III, gold-only relic | Cursed | Works in diagnostic 1.3 (same code), not tried with the mod itself |
+| Self-revive icon on the portrait | Cursed | In place, gone after going down |
+| Renamed mod | Cursed | Pistol and melee swap, no vest, prices and icon work |
+| Area name, purple lightning theme | Cursed | Shows on entering an area, fades after 5 s, lightning behind the text. Size 0.75 chosen |
+| Area name, another HUD theme | Cursed | That theme's compass frame shows behind the name and doesn't line up. Accepted |
+
+**Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
+weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
+purchases in Cursed Survival; buying a second self-revive (the icon should come back).
+
+## The player card and the self-revive icon
+
+From the public dump of the game's screen files (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`,
+folder `Sourcecode/SAT_S6_Last`, facts only, no license). The icon's new place is confirmed in-game.
+
+- **Card:** widget type `0xD30BF3E68FB029BB` (`BRHUDHealthAndArmorContainer`).
+  Its parts are fields of it, by hash.
+- **Armor plates:** field `0xA515856DFE7F1A41` (`BRHealthEquipment`).
+- **Self-revive icon:** field `0xD33144CE9E24A5BB` (`BRHUDPlayerStatusIconRevive`),
+  30 x 60; the cross is the picture `0xDD40200319D54E84` in it. The game's
+  animations set the icon's position. Not `0xC1507E7953500A40`
+  (`StatusIconRevive`): that one is never built in Zombies (log).
+- **Teammate's card:** type `0xE54B4026FF46FE99` (`BRHealthAndArmorBarsPartyMember`),
+  with the same icon and portrait fields. Where its cross ends up is in animation
+  data the dump doesn't have, so the icon part logs it when such a card exists.
+- **Portrait:** field `0x0CD5C9989138A349` (health bars), in it
+  `0x489F6653667638E3` (`ZMOperatorPortrait`), in it the picture `0xB5A5CF4077B52CB2`.
+- **Position:** `getCurrentGlobalRect()` gives a widget's place on the screen,
+  `SetAnchorsAndPosition( 0, 1, 0, 1, left, right, top, bottom )` moves it, counted
+  from its parent's top left corner.
+- **Script to screen:** a dvar set with `setdvar( "name", "1" )` can be read in Lua
+  with `Dvar.GetDvarString( xhashdvar( "name" ) )`.
+
+## The compass and the area name
+From a public copy of the HUD files. Checked in-game: hiding the parts (12 in the
+compass, 9 in the heading) leaves only the area name.
+
+- **Compass:** widget type `0x56CD14A086232B2F` (`Compass`), also a field of the Zombies HUD.
+  Holds the bar, its glow and letters, and the heading.
+- **Heading:** `0xDD1A75B992B1FD93` (`CompassDegree`), a field of the compass. Holds the
+  degrees (`0x44577C32585CA330`, or `0x0996E7B69336EEDA` for N, E, S, W) and the area name.
+- **Area name:** text `0x02BB694A8A1C1C5E` (the game's name: `LocationCallout`) in the heading.
+  The game sets its text and color (the same color value as the degrees). In the
+  game's own place it is at 912,62 to 1108,88 on a screen 1080 high.
+- **Theme pictures:** fields `0xCA703C78CC727608` and `0x0865D1A8DDA4CC63` of the compass,
+  912 x 128. The HUD theme fills them, so each theme has its own effect there. We show both:
+  which of the two is the lightning of the purple theme was never checked.
+  In that theme the line is about 5 percent of the picture's height above its middle,
+  the middle of the glow about 3 percent (measured in screenshots). The heading is added
+  after the pictures, so the area name is drawn in front.
+- **Where the theme's pictures come from:** data source `0x3CFFC2429205C95E`, in it
+  `0x83E039FF48C2E0BD` (the applied HUD theme), values `0xB6EEEB97D2C624F1` (first
+  picture) and `0x1174F2879E9DB84A` (second). The compass only builds the two parts when
+  `HUDEDITOR[ 0x21C0204DBBC3B668 ]()` is true. The player card has theme pictures too.
+- **Files in the dump:** compass `hash_5c11773c444b9cf0.lua`, heading
+  `hash_679627ad0bca0f28.lua`, HUD themes `hash_7ea203a34f74282e.lua` and
+  `hash_4cb6a136fdecc4c7.lua`, player card `hash_13340336b3064395.lua`.
+- **No way to read a widget's alpha** was found in the game's Lua, so we keep track of
+  what we set ourselves.
+- Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
+- Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
+  `getNextSibling` go through the parts of a widget. `SetAlpha( 0, 0 )` hides one at once.

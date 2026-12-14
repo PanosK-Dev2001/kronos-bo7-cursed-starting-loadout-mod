@@ -1,4 +1,4 @@
--- Cursed Starting Loadout: the menu part.
+-- Cursed Vanilla Plus: the menu part.
 --
 -- Before a Cursed match, the Confirm Loadout (Ready Up) and Edit Loadout
 -- screens lock every slot. This file changes that, in Cursed modes only:
@@ -7,7 +7,7 @@
 --   3. The primary slot's weapon picker offers pistols only, also when
 --      something else is equipped.
 -- The scripts folder then gives the player those weapons in the match.
--- The debug log is in cursed_starting_loadout_menu_debug_log_post.lua.
+-- The debug log is in cursed_vanilla_plus_menu_debug_log_post.lua.
 --
 -- Words used here:
 --   widget   one piece of a menu: a button, a text, an image...
@@ -82,7 +82,7 @@ do
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
   ---------------------------------------------------------------------------
-  local previous_copy = rawget(_G, "CursedStartingLoadoutMenu")
+  local previous_copy = rawget(_G, "CursedVanillaPlusMenu")
   if type(previous_copy) == "table" and type(previous_copy.stop) == "function" then
     pcall(previous_copy.stop)
   end
@@ -95,7 +95,7 @@ do
     is_cursed = false,                   -- the game said "locked" on the latest loadout screen
     picker_open = false,                 -- the weapon picker is open, in Cursed
   }
-  rawset(_G, "CursedStartingLoadoutMenu", state)
+  rawset(_G, "CursedVanillaPlusMenu", state)
 
   ---------------------------------------------------------------------------
   -- Small helpers. Reading a field a game object does not have can throw an
@@ -104,7 +104,7 @@ do
   -- The log is a file of its own, which may load after this one, so look it
   -- up every time.
   local function log_line(message)
-    local menu_log = rawget(_G, "CursedStartingLoadoutMenuLog")
+    local menu_log = rawget(_G, "CursedVanillaPlusMenuLog")
     if menu_log ~= nil then menu_log.add_line(message) end
   end
 

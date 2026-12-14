@@ -1,4 +1,4 @@
-// Cursed Starting Loadout
+// Cursed Vanilla Plus (up to v0.3: Cursed Starting Loadout)
 // In Cursed, Cursed Survival and Mister Peeks Mayhem the game forces the 1911
 // and the knife. This mod hands out the pistol and melee picked in the pregame
 // Zombies loadout instead, with the player's full Zombie Build (all
@@ -15,11 +15,11 @@
 //     first and returns the picked weapon (with its Zombie Build) instead.
 //  3. Nothing found / anything fails: the request continues down the chain
 //     unchanged, so the worst case is the normal 1911 / knife.
-// Debug log: cod25/kronos/cursed_starting_loadout/debug_<mode>.json, written
-// by the second file, cursed_starting_loadout_debug_log.gsc.
+// Debug log: cod25/kronos/cursed_vanilla_plus/debug_<mode>.json, written
+// by the second file, cursed_vanilla_plus_debug_log.gsc.
 //
-// Naming: everything this mod adds starts with csl_ (Cursed Starting Loadout)
-// so it never clashes with the game or other mods. Names without csl_ belong
+// Naming: everything this mod adds starts with cvp_ (Cursed Vanilla Plus)
+// so it never clashes with the game or other mods. Names without cvp_ belong
 // to the game, Kronos or Cursed Reimagined and are explained where used.
 
 #using scripts\common\callbacks;
@@ -27,90 +27,98 @@
 #using scripts\common\utility;
 #using scripts\mp\common\utility\game_utility;
 #using scripts\mp\weaponmetadata;
-#using custom_scripts\cursed_starting_loadout_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
-#using custom_scripts\cursed_starting_loadout_armor;        // our third file: start without an armor vest
+#using custom_scripts\cursed_vanilla_plus_debug_log;    // our second file (Kronos names every mod script custom_scripts\<file>)
+#using custom_scripts\cursed_vanilla_plus_armor;        // our third file: start without an armor vest
 
-#namespace cursed_starting_loadout;
+#namespace cursed_vanilla_plus;
 
 function private autoexec __init__system__()
 {
-    system::register( #"cursed_starting_loadout", undefined, &init, undefined );
+    system::register( #"cursed_vanilla_plus", undefined, &init, undefined );
 }
 
 function init()
 {
     // SETTINGS
-    level.csl_debug = 1;    // 1 = write cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+    level.cvp_debug = 1;    // 1 = write cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
+    level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
+    level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
-    level.csl_mode_cursed = "zm_rb_r_mod";
-    level.csl_mode_cursed_survival = "zm_rb_r_mod_survival";
-    level.csl_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
+    level.cvp_mode_cursed = "zm_rb_r_mod";
+    level.cvp_mode_cursed_survival = "zm_rb_r_mod_survival";
+    level.cvp_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
 
     // The weapons the Cursed modes force at spawn.
-    level.csl_weapon_1911 = "sat_pi_alcor";
-    level.csl_weapon_knife = "sat_me_knife";
+    level.cvp_weapon_1911 = "sat_pi_alcor";
+    level.cvp_weapon_knife = "sat_me_knife";
 
     // Weapon name prefixes: BO7 weapons start with sat_, BO6 weapons with t10_.
-    level.csl_pistol_prefix_bo7 = "sat_pi_";
-    level.csl_pistol_prefix_bo6 = "t10_pi_";
-    level.csl_melee_prefix_bo7 = "sat_me_";
-    level.csl_melee_prefix_bo6 = "t10_me_";
-    level.csl_not_a_pistol = "raygun";    // the Ray Gun is a Wonder Weapon, not a pistol pick
-    level.csl_not_a_melee = "fists";      // bare fists are not a melee pick
+    level.cvp_pistol_prefix_bo7 = "sat_pi_";
+    level.cvp_pistol_prefix_bo6 = "t10_pi_";
+    level.cvp_melee_prefix_bo7 = "sat_me_";
+    level.cvp_melee_prefix_bo6 = "t10_me_";
+    level.cvp_not_a_pistol = "raygun";    // the Ray Gun is a Wonder Weapon, not a pistol pick
+    level.cvp_not_a_melee = "fists";      // bare fists are not a melee pick
 
     // Timings.
-    level.csl_swap_window_seconds = 5;                       // only the first 1911 / knife within 5 s of spawning is swapped
-    level.csl_max_frames_waiting_for_game_hook = 600;        // how long to wait for the game's add base attachments hook to exist
-    level.csl_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
+    level.cvp_swap_window_seconds = 5;                       // only the first 1911 / knife within 5 s of spawning is swapped
+    level.cvp_max_frames_waiting_for_game_hook = 600;        // how long to wait for the game's add base attachments hook to exist
+    level.cvp_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
 
-    level.csl_gametype = game_utility::getgametype();
-    if ( !csl_is_cursed_mode() )
+    level.cvp_gametype = game_utility::getgametype();
+    // The screen parts read these values (dvars: values scripts and screen share).
+    // Off first, so no other mode keeps the 1 of an earlier match.
+    setdvar( "cvp_self_revive_icon_on_portrait", "0" );
+    setdvar( "cvp_show_only_area_name", "0" );
+    if ( !cvp_is_cursed_mode() )
     {
         return;
     }
-    // The debug log lives in its own file: cursed_starting_loadout_debug_log.gsc.
-    csl_debug_log::start_if_enabled();
-    csl_debug_log::add_line( "INIT mode=" + level.csl_gametype );
+    setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
+    setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
+    // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
+    cvp_debug_log::start_if_enabled();
+    cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
 
-    level callback::add( #"player_spawned", &csl_on_player_spawned );
-    level thread csl_hook_loadout_built_callback();
-    level thread csl_hook_add_base_attachments();
+    level callback::add( #"player_spawned", &cvp_on_player_spawned );
+    level thread cvp_hook_loadout_built_callback();
+    level thread cvp_hook_add_base_attachments();
 
-    // Start without an armor vest: cursed_starting_loadout_armor.gsc.
-    csl_armor::start();
+    // Start without an armor vest: cursed_vanilla_plus_armor.gsc.
+    cvp_armor::start();
 }
 
-function private csl_is_cursed_mode()
+function private cvp_is_cursed_mode()
 {
-    mode = level.csl_gametype;
-    return mode == level.csl_mode_cursed
-        || mode == level.csl_mode_cursed_survival
-        || mode == level.csl_mode_mister_peeks_mayhem;
+    mode = level.cvp_gametype;
+    return mode == level.cvp_mode_cursed
+        || mode == level.cvp_mode_cursed_survival
+        || mode == level.cvp_mode_mister_peeks_mayhem;
 }
 
-function private csl_is_pistol( weapon_name )
+function private cvp_is_pistol( weapon_name )
 {
-    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.csl_not_a_pistol ) )
+    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.cvp_not_a_pistol ) )
     {
         return 0;
     }
-    return issubstr( weapon_name, level.csl_pistol_prefix_bo7 ) || issubstr( weapon_name, level.csl_pistol_prefix_bo6 );
+    return issubstr( weapon_name, level.cvp_pistol_prefix_bo7 ) || issubstr( weapon_name, level.cvp_pistol_prefix_bo6 );
 }
 
-function private csl_is_melee( weapon_name )
+function private cvp_is_melee( weapon_name )
 {
-    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.csl_not_a_melee ) )
+    if ( !isstring( weapon_name ) || issubstr( weapon_name, level.cvp_not_a_melee ) )
     {
         return 0;
     }
-    return issubstr( weapon_name, level.csl_melee_prefix_bo7 ) || issubstr( weapon_name, level.csl_melee_prefix_bo6 );
+    return issubstr( weapon_name, level.cvp_melee_prefix_bo7 ) || issubstr( weapon_name, level.cvp_melee_prefix_bo6 );
 }
 
 // Built weapons and Zombie Build lookups use the weapon name with "_mp" added
 // ("sat_pi_alcor" -> "sat_pi_alcor_mp"); the loadout gives names without it.
-function private csl_mp_name( weapon_name )
+function private cvp_mp_name( weapon_name )
 {
     return weapon_name + "_mp";
 }
@@ -123,13 +131,13 @@ function private csl_mp_name( weapon_name )
 // the real one is unknown). Called at spawn with self = the player and the
 // player's loadout as its argument. Kronos's BO6 loadout script already uses
 // it, so we wrap it: keep the previous function and call it first.
-function private csl_hook_loadout_built_callback()
+function private cvp_hook_loadout_built_callback()
 {
     // Kronos sets the callback from an autoexec: wait so we wrap its function.
     waitframe();
     waitframe();
-    level.csl_previous_loadout_built_callback = level.var_1f72e89d9af3c430;
-    level.var_1f72e89d9af3c430 = &csl_on_loadout_built;
+    level.cvp_previous_loadout_built_callback = level.var_1f72e89d9af3c430;
+    level.var_1f72e89d9af3c430 = &cvp_on_loadout_built;
 }
 
 // Loadout fields used (the game's names):
@@ -137,9 +145,9 @@ function private csl_hook_loadout_built_callback()
 //   loadoutTertiary        melee weapon name, e.g. "sat_me_ballisticknife"
 //   var_94d0f8ea18599de3   the starting weapon, already built (hashed name)
 //   var_9dcef9a8722c3abb   the melee weapon, already built (hashed name)
-function private csl_on_loadout_built( loadout_struct )
+function private cvp_on_loadout_built( loadout_struct )
 {
-    previous_callback = level.csl_previous_loadout_built_callback;
+    previous_callback = level.cvp_previous_loadout_built_callback;
     if ( isfunction( previous_callback ) )
     {
         self [[ previous_callback ]]( loadout_struct );
@@ -149,95 +157,95 @@ function private csl_on_loadout_built( loadout_struct )
         return;
     }
 
-    self.csl_pistol_name = undefined;
-    self.csl_pistol_loadout_weapon = undefined;
-    self.csl_melee_name = undefined;
-    self.csl_melee_loadout_weapon = undefined;
-    if ( csl_is_pistol( loadout_struct.loadoutPrimary ) )
+    self.cvp_pistol_name = undefined;
+    self.cvp_pistol_loadout_weapon = undefined;
+    self.cvp_melee_name = undefined;
+    self.cvp_melee_loadout_weapon = undefined;
+    if ( cvp_is_pistol( loadout_struct.loadoutPrimary ) )
     {
-        self.csl_pistol_name = loadout_struct.loadoutPrimary;
-        self.csl_pistol_loadout_weapon = loadout_struct.var_94d0f8ea18599de3;
+        self.cvp_pistol_name = loadout_struct.loadoutPrimary;
+        self.cvp_pistol_loadout_weapon = loadout_struct.var_94d0f8ea18599de3;
     }
     else
     {
         // Starting weapon is not a pistol: keep the 1911, but with this
         // player's own 1911 Zombie Build (plain 1911 if there is none).
-        self.csl_pistol_name = level.csl_weapon_1911;
+        self.cvp_pistol_name = level.cvp_weapon_1911;
     }
-    if ( csl_is_melee( loadout_struct.loadoutTertiary ) )
+    if ( cvp_is_melee( loadout_struct.loadoutTertiary ) )
     {
-        self.csl_melee_name = loadout_struct.loadoutTertiary;
-        self.csl_melee_loadout_weapon = loadout_struct.var_9dcef9a8722c3abb;
+        self.cvp_melee_name = loadout_struct.loadoutTertiary;
+        self.cvp_melee_loadout_weapon = loadout_struct.var_9dcef9a8722c3abb;
     }
     else
     {
         // No melee pick: keep the knife, with the knife Zombie Build.
-        self.csl_melee_name = level.csl_weapon_knife;
+        self.cvp_melee_name = level.cvp_weapon_knife;
     }
-    csl_debug_log::add_line( "LOADOUT " + csl_debug_log::to_text( self.name ) + " primary=" + csl_debug_log::to_text( loadout_struct.loadoutPrimary ) + " tertiary=" + csl_debug_log::to_text( loadout_struct.loadoutTertiary ) + " -> pistol=" + csl_debug_log::to_text( self.csl_pistol_name ) + " melee=" + csl_debug_log::to_text( self.csl_melee_name ) );
+    cvp_debug_log::add_line( "LOADOUT " + cvp_debug_log::to_text( self.name ) + " primary=" + cvp_debug_log::to_text( loadout_struct.loadoutPrimary ) + " tertiary=" + cvp_debug_log::to_text( loadout_struct.loadoutTertiary ) + " -> pistol=" + cvp_debug_log::to_text( self.cvp_pistol_name ) + " melee=" + cvp_debug_log::to_text( self.cvp_melee_name ) );
 }
 
 // ---------------------------------------------------------------------
 // 2. At spawn, arm a one-time swap (same conditions as Cursed's 1911 build)
 // ---------------------------------------------------------------------
-function private csl_on_player_spawned( params )
+function private cvp_on_player_spawned( params )
 {
     if ( !isplayer( self ) )
     {
         return;
     }
-    self.csl_pistol_swap_pending = undefined;
-    self.csl_melee_swap_pending = undefined;
-    if ( !csl_mode_forces_starting_weapons() )
+    self.cvp_pistol_swap_pending = undefined;
+    self.cvp_melee_swap_pending = undefined;
+    if ( !cvp_mode_forces_starting_weapons() )
     {
-        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " no starting override, nothing to do" );
+        cvp_debug_log::add_line( "SPAWN " + cvp_debug_log::to_text( self.name ) + " no starting override, nothing to do" );
         return;
     }
-    if ( csl_is_loading_saved_round() )
+    if ( cvp_is_loading_saved_round() )
     {
-        csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " saved round load, nothing to do" );
+        cvp_debug_log::add_line( "SPAWN " + cvp_debug_log::to_text( self.name ) + " saved round load, nothing to do" );
         return;
     }
-    if ( isdefined( self.csl_pistol_name ) )
+    if ( isdefined( self.cvp_pistol_name ) )
     {
-        self.csl_pistol_swap_pending = 1;
+        self.cvp_pistol_swap_pending = 1;
     }
-    if ( isdefined( self.csl_melee_name ) )
+    if ( isdefined( self.cvp_melee_name ) )
     {
-        self.csl_melee_swap_pending = 1;
+        self.cvp_melee_swap_pending = 1;
     }
-    csl_debug_log::add_line( "SPAWN " + csl_debug_log::to_text( self.name ) + " armed pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) );
-    self thread csl_cancel_swap_after_window();
+    cvp_debug_log::add_line( "SPAWN " + cvp_debug_log::to_text( self.name ) + " armed pistol=" + istrue( self.cvp_pistol_swap_pending ) + " melee=" + istrue( self.cvp_melee_swap_pending ) );
+    self thread cvp_cancel_swap_after_window();
 }
 
 // level.zm_mode_modifiers.var_a551bdc7e905a4fd (hashed name): true when the
 // mode replaces the loadout with forced starting weapons (the 1911 + knife).
-function private csl_mode_forces_starting_weapons()
+function private cvp_mode_forces_starting_weapons()
 {
     return isdefined( level.zm_mode_modifiers ) && istrue( level.zm_mode_modifiers.var_a551bdc7e905a4fd );
 }
 
 // True while a saved game is being loaded (the player gets their saved
 // weapons back, so there is nothing to swap).
-function private csl_is_loading_saved_round()
+function private cvp_is_loading_saved_round()
 {
     return utility::issharedfuncdefined( #"zombie", #"is_loading_saved_round" ) && istrue( utility::callsharedfunc( #"zombie", #"is_loading_saved_round" ) );
 }
 
 // If the game's 1911 / knife hand-out never comes, cancel the swap, so a
 // later 1911 / knife (Mystery Box, wall-buy) is never touched.
-function private csl_cancel_swap_after_window()
+function private cvp_cancel_swap_after_window()
 {
-    self notify( #"csl_cancel_swap_after_window" );    // stop the timer of an earlier spawn
-    self endon( #"csl_cancel_swap_after_window" );
+    self notify( #"cvp_cancel_swap_after_window" );    // stop the timer of an earlier spawn
+    self endon( #"cvp_cancel_swap_after_window" );
     self endon( #"disconnect" );
-    wait level.csl_swap_window_seconds;
-    if ( istrue( self.csl_pistol_swap_pending ) || istrue( self.csl_melee_swap_pending ) )
+    wait level.cvp_swap_window_seconds;
+    if ( istrue( self.cvp_pistol_swap_pending ) || istrue( self.cvp_melee_swap_pending ) )
     {
-        csl_debug_log::add_line( "EXPIRE " + csl_debug_log::to_text( self.name ) + " hand-out not seen (pistol=" + istrue( self.csl_pistol_swap_pending ) + " melee=" + istrue( self.csl_melee_swap_pending ) + ")" );
+        cvp_debug_log::add_line( "EXPIRE " + cvp_debug_log::to_text( self.name ) + " hand-out not seen (pistol=" + istrue( self.cvp_pistol_swap_pending ) + " melee=" + istrue( self.cvp_melee_swap_pending ) + ")" );
     }
-    self.csl_pistol_swap_pending = undefined;
-    self.csl_melee_swap_pending = undefined;
+    self.cvp_pistol_swap_pending = undefined;
+    self.cvp_melee_swap_pending = undefined;
 }
 
 // ---------------------------------------------------------------------
@@ -248,49 +256,49 @@ function private csl_cancel_swap_after_window()
 // every time a weapon is built (self = whoever it is for), it returns the
 // weapon to use. Cursed Reimagined wraps it to give the 1911 / knife their
 // Zombie Builds; we wrap it on top of that so we see those requests first.
-function private csl_hook_add_base_attachments()
+function private cvp_hook_add_base_attachments()
 {
     level endon( #"game_ended" );
-    for ( frame = 0; frame < level.csl_max_frames_waiting_for_game_hook && !isdefined( level.addbaseattachments ); frame++ )
+    for ( frame = 0; frame < level.cvp_max_frames_waiting_for_game_hook && !isdefined( level.addbaseattachments ); frame++ )
     {
         waitframe();
     }
     if ( !isdefined( level.addbaseattachments ) )
     {
-        csl_debug_log::add_line( "HOOK addbaseattachments never defined, mod inactive" );
+        cvp_debug_log::add_line( "HOOK addbaseattachments never defined, mod inactive" );
         return;
     }
     // level.cursed_1911_build_hooked: set by Cursed Reimagined once its own
     // wrapper is in. It wraps within a couple of frames; then we go on top.
-    for ( frame = 0; frame < level.csl_max_frames_waiting_for_cursed_reimagined && !istrue( level.cursed_1911_build_hooked ); frame++ )
+    for ( frame = 0; frame < level.cvp_max_frames_waiting_for_cursed_reimagined && !istrue( level.cursed_1911_build_hooked ); frame++ )
     {
         waitframe();
     }
-    level.csl_previous_add_base_attachments = level.addbaseattachments;
-    level.addbaseattachments = &csl_on_add_base_attachments;
-    csl_debug_log::add_line( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
+    level.cvp_previous_add_base_attachments = level.addbaseattachments;
+    level.addbaseattachments = &cvp_on_add_base_attachments;
+    cvp_debug_log::add_line( "HOOK installed, on top of Cursed Reimagined=" + istrue( level.cursed_1911_build_hooked ) );
 }
 
 // Our add base attachments hook. Same calling convention as the game's:
 // self = the caller's self, returns the weapon to use.
-function private csl_on_add_base_attachments( requested_weapon )
+function private cvp_on_add_base_attachments( requested_weapon )
 {
     if ( isdefined( self ) && isplayer( self ) && isweapon( requested_weapon ) )
     {
-        if ( istrue( self.csl_pistol_swap_pending ) && requested_weapon.basename == csl_mp_name( level.csl_weapon_1911 ) )
+        if ( istrue( self.cvp_pistol_swap_pending ) && requested_weapon.basename == cvp_mp_name( level.cvp_weapon_1911 ) )
         {
             // Cancel FIRST: building the replacement calls this hook again.
-            self.csl_pistol_swap_pending = undefined;
-            swapped_weapon = self csl_swap_weapon( "pistol", self.csl_pistol_name, self.csl_pistol_loadout_weapon );
+            self.cvp_pistol_swap_pending = undefined;
+            swapped_weapon = self cvp_swap_weapon( "pistol", self.cvp_pistol_name, self.cvp_pistol_loadout_weapon );
             if ( isdefined( swapped_weapon ) )
             {
                 return swapped_weapon;
             }
         }
-        else if ( istrue( self.csl_melee_swap_pending ) && requested_weapon.basename == csl_mp_name( level.csl_weapon_knife ) )
+        else if ( istrue( self.cvp_melee_swap_pending ) && requested_weapon.basename == cvp_mp_name( level.cvp_weapon_knife ) )
         {
-            self.csl_melee_swap_pending = undefined;
-            swapped_weapon = self csl_swap_weapon( "melee", self.csl_melee_name, self.csl_melee_loadout_weapon );
+            self.cvp_melee_swap_pending = undefined;
+            swapped_weapon = self cvp_swap_weapon( "melee", self.cvp_melee_name, self.cvp_melee_loadout_weapon );
             if ( isdefined( swapped_weapon ) )
             {
                 return swapped_weapon;
@@ -299,7 +307,7 @@ function private csl_on_add_base_attachments( requested_weapon )
     }
 
     // Not ours (or the swap failed): pass the request down the chain unchanged.
-    previous_hook = level.csl_previous_add_base_attachments;
+    previous_hook = level.cvp_previous_add_base_attachments;
     if ( isfunction( previous_hook ) )
     {
         return self [[ previous_hook ]]( requested_weapon );
@@ -309,9 +317,9 @@ function private csl_on_add_base_attachments( requested_weapon )
 
 // Returns the weapon to hand out instead of the 1911 / knife, or undefined to
 // let the 1911 / knife through. slot is "pistol" or "melee".
-function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
+function private cvp_swap_weapon( slot, weapon_name, loadout_weapon )
 {
-    weapon_mp_name = csl_mp_name( weapon_name );
+    weapon_mp_name = cvp_mp_name( weapon_name );
 
     // Cursed Reimagined's one-time "give the 1911 / knife its Zombie Build"
     // flags. Turned off while we build, so a nested call for the same weapon
@@ -330,12 +338,12 @@ function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
 
     // First choice: the player's Zombie Build. Second: the weapon the loadout
     // already built (BO6 builds arrive too late, and some weapons have no build).
-    swapped_weapon = self csl_build_with_zombie_build( weapon_mp_name );
+    swapped_weapon = self cvp_build_with_zombie_build( weapon_mp_name );
     source = "zombie build";
-    if ( !csl_is_usable_weapon( swapped_weapon ) )
+    if ( !cvp_is_usable_weapon( swapped_weapon ) )
     {
         swapped_weapon = undefined;
-        if ( csl_is_usable_weapon( loadout_weapon ) && loadout_weapon.basename == weapon_mp_name )
+        if ( cvp_is_usable_weapon( loadout_weapon ) && loadout_weapon.basename == weapon_mp_name )
         {
             swapped_weapon = loadout_weapon;
             source = "loadout weapon";
@@ -346,10 +354,10 @@ function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
     {
         self.cursed_1911_build_pending = cursed_1911_build_pending_before;
         self.cursed_knife_build_pending = cursed_knife_build_pending_before;
-        csl_debug_log::add_line( "SWAP " + slot + " " + weapon_mp_name + " failed, keeping the default" );
+        cvp_debug_log::add_line( "SWAP " + slot + " " + weapon_mp_name + " failed, keeping the default" );
         return undefined;
     }
-    csl_debug_log::add_line( "SWAP " + slot + " -> " + csl_debug_log::to_text( swapped_weapon.basename ) + " (" + source + ")" );
+    cvp_debug_log::add_line( "SWAP " + slot + " -> " + cvp_debug_log::to_text( swapped_weapon.basename ) + " (" + source + ")" );
     return swapped_weapon;
 }
 
@@ -361,7 +369,7 @@ function private csl_swap_weapon( slot, weapon_name, loadout_weapon )
 // into builds_pap_att / builds_pap_ids until Pack-a-Punch. We put them back
 // for this one build call only and restore them right after (no wait in
 // between), so the Mystery Box, wall-buys and PaP keep Cursed's behaviour.
-function private csl_build_with_zombie_build( weapon_mp_name )
+function private cvp_build_with_zombie_build( weapon_mp_name )
 {
     zombie_build = undefined;
     if ( isdefined( self.favoriteweapons ) && isarray( self.favoriteweapons ) )
@@ -394,7 +402,7 @@ function private csl_build_with_zombie_build( weapon_mp_name )
 }
 
 // Defined, really a weapon, and not the game's "no weapon" placeholder.
-function private csl_is_usable_weapon( candidate_weapon )
+function private cvp_is_usable_weapon( candidate_weapon )
 {
     return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
 }

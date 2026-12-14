@@ -1,26 +1,26 @@
-// Cursed Starting Loadout: DEBUG LOG
+// Cursed Vanilla Plus: DEBUG LOG
 // Everything in this file only writes the debug log. Nothing here changes the
-// game: with level.csl_debug = 0 (set in cursed_starting_loadout.gsc) the
+// game: with level.cvp_debug = 0 (set in cursed_vanilla_plus.gsc) the
 // log stays off and none of this runs.
-// Output: cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+// Output: cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
 //   keys l000, l001, ... in order; "count" = how many belong to the last run.
 //
-// The main file calls in here as csl_debug_log::<function>( ... ).
+// The main file calls in here as cvp_debug_log::<function>( ... ).
 
 #using scripts\common\callbacks;
 
-#namespace csl_debug_log;
+#namespace cvp_debug_log;
 
 // Called once by the main file's init(), only in the Cursed modes.
 function start_if_enabled()
 {
     // CONSTANTS
-    level.csl_debug_store = "cursed_starting_loadout";    // folder under cod25/kronos/
-    level.csl_debug_max_lines = 200;
+    level.cvp_debug_store = "cursed_vanilla_plus";    // folder under cod25/kronos/
+    level.cvp_debug_max_lines = 200;
 
-    level.csl_log_lines = [];
-    level.csl_log_has_unsaved_lines = 0;
-    if ( !istrue( level.csl_debug ) )
+    level.cvp_log_lines = [];
+    level.cvp_log_has_unsaved_lines = 0;
+    if ( !istrue( level.cvp_debug ) )
     {
         return;
     }
@@ -32,12 +32,12 @@ function start_if_enabled()
 // Adds one line ("t<milliseconds> <message>") to the debug log.
 function add_line( message )
 {
-    if ( !istrue( level.csl_debug ) || !isdefined( level.csl_log_lines ) || level.csl_log_lines.size >= level.csl_debug_max_lines )
+    if ( !istrue( level.cvp_debug ) || !isdefined( level.cvp_log_lines ) || level.cvp_log_lines.size >= level.cvp_debug_max_lines )
     {
         return;
     }
-    level.csl_log_lines[ level.csl_log_lines.size ] = "t" + gettime() + " " + message;
-    level.csl_log_has_unsaved_lines = 1;
+    level.cvp_log_lines[ level.cvp_log_lines.size ] = "t" + gettime() + " " + message;
+    level.cvp_log_has_unsaved_lines = 1;
 }
 
 // ---------------------------------------------------------------------
@@ -71,18 +71,18 @@ function private save_every_second()
     for ( ;; )
     {
         wait 1;
-        if ( !level.csl_log_has_unsaved_lines )
+        if ( !level.cvp_log_has_unsaved_lines )
         {
             continue;
         }
-        level.csl_log_has_unsaved_lines = 0;
-        nengine_store_set( level.csl_debug_store, "count", level.csl_log_lines.size );
-        for ( line_number = 0; line_number < level.csl_log_lines.size; line_number++ )
+        level.cvp_log_has_unsaved_lines = 0;
+        nengine_store_set( level.cvp_debug_store, "count", level.cvp_log_lines.size );
+        for ( line_number = 0; line_number < level.cvp_log_lines.size; line_number++ )
         {
-            nengine_store_set( level.csl_debug_store, "l" + pad_to_three_digits( line_number ), level.csl_log_lines[ line_number ] );
+            nengine_store_set( level.cvp_debug_store, "l" + pad_to_three_digits( line_number ), level.cvp_log_lines[ line_number ] );
         }
         // One file per mode (debug_zm_rb_r_mod.json, ...), so test runs in different modes don't overwrite each other.
-        nengine_store_save( level.csl_debug_store, "debug_" + level.csl_gametype );
+        nengine_store_save( level.cvp_debug_store, "debug_" + level.cvp_gametype );
     }
 }
 
