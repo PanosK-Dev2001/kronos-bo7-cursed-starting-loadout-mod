@@ -325,10 +325,12 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   object, `wallbuy_zm_sat_armor_universal`. No map script mentions it.
 - **It sells vest level + 1** (at most 3; 4 = golden with a relic tier).
   Prices are in `level.var_139e91e252a2df0c[ level ].costbase`: level 2 = 4000,
-  level 3 = 10000, **no entry for level 1**. The mod sets 2500 and 5000 (v0.3).
+  level 3 = 10000, **no entry for level 1**. The mod sets 2500 and 5000 (v0.3), and 2000 / 4000 / 8000 with Mister Peeks Mayhem.
 - **Look:** part `"wallbuy"` of the object, normally `"universal"`; weapon walls
   use `"green"`, `"blue"`, `"purple"`, `"orange"`, `"base"`. Shared by all players.
 - **Text:** the game's text for level 1 has the level 2 title.
+- **New walls:** `wallbuy.gsc` takes the text function of every armor wall from the shared function
+  `"wallbuy_armor"` / `"hash_eb2053cea864e5ab"`, and then runs the callback `"on_variant_wallbuy_spawn"` on the wall.
 - **Plates without a vest** can be carried but not used: the game sees 0 of 0
   points as "armor full".
 - The game's "no armor" mode (`zmmodenoarmor`) also changes what the wall buy
@@ -409,6 +411,52 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 - The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
   `ens_ingame_zm.json`). Look there before guessing a text name.
 
+## Prices in the Cursed modes
+
+Read in the decompiled scripts and data (`ammo_cache.gsc`, `wallbuy.gsc`, `gametypebundle`, version
+2026-10-17), not all seen in-game:
+
+- **Each mode names its own price lists.** Mister Peeks Mayhem has another ammo crate list
+  (`zm_sat_ammo_cache_mpm_mod`) than Cursed and Cursed Survival (`zm_sat_ammo_cache_r_mod`), and
+  another Pack-a-Punch list. That is the "discount".
+- **Armor has no discount.** All three modes use the same list, `zm_sat_wallbuys_r_mod`. The log agrees:
+  in Mister Peeks Mayhem level 2 was 4000 before our change and level 3 sold for 10000. Gold is 45000 in
+  the only gold entry there is, for every mode.
+- **Ammo crate:** Cursed has 500 / 1500 / 3500 / 7500 / 10000 (not upgraded, then Pack-a-Punch 1 to 4),
+  Mister Peeks Mayhem 250 / 1250 / 3000 / 6000 / 8000, both with 10000 for Wonder Weapons (both seen in the debug log).
+  In a match they are fields of `level._ammo_cache_info`. The crate asks the game whether a weapon is a
+  Wonder Weapon, so no list of ours is needed.
+- **Ammo from a weapon on the wall** has prices of its own (`level.var_a1e014d3b627d368`), from the
+  wall list, so the same in all three modes. Not changed by us.
+- **"Family Discount"**, an augment of the Mister Peeks field upgrade, makes ammo cheaper near the
+  placed Mister Peeks, at the crate and the wall. It comes on top of our prices. The armor wall has no such code.
+
+### Mister Peeks Mayhem in Survival
+
+The mode name stays `zm_rb_r_mod_survival`; there is no Survival version of `zm_rb_rh_mod`. Only the rules
+(`level.gametypebundle`) change. Seen in the log of one match: the crate had the Mayhem prices, and each
+upgrade ran the Pack-a-Punch code twice, which happens when the machine takes your gun. That rule is
+`var_2a42ba6a1a4e260d`: on in Mayhem, off in Cursed Survival (from the data).
+
+### Alternate weapons at the Pack-a-Punch machine
+
+A weapon can have an alternate version (a launcher under a rifle; akimbo pistols held as one, by select
+fire). `weapon getnoaltweapon()` gives the normal version. The `inventorytype` of an alternate one is "altmode", not "primary", and
+`item_weapon::items_weapon_removeweapon` returns without doing anything for such a weapon.
+`hasweapon( held_gun getnoaltweapon() )` was false although the weapon list had both versions of the 1911, and
+`items_weapon_removeweapon` with that same weapon did nothing (logs, 2026-12-15). So the weapon we worked out is
+probably not quite the one in the list. `takeweapon()` with the gun taken from `getweaponslistall()` works, and takes both versions.
+
+### White loot outlines in Cursed Survival (open, low priority)
+
+Seen by the user on 2026-12-15 (Survival with Mister Peeks Mayhem): loot and mystery box items have a white outline
+instead of their rarity color. Quick look, cause not found:
+- Our mod sets no outline and no rarity.
+- `common_item.gsc` picks a dropped item's state from `level.commonitem.raritydefs`. That list is loaded for every mode
+  with an item list, and the Zombies modes in the game data that have one share the same one. So no difference per mode there.
+- `..._magic_box_bunny_rarity_white` in the Mayhem scripts is only a smoke effect.
+- Next step: compare with normal Survival, and with Cursed Survival without any mod.
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |
@@ -442,6 +490,7 @@ Still untested: see "Test results (armor and HUD)" below.
 | Map order | Rogue Run | Right order (user) |
 | Hidden operators | Operator select screen | The eight are gone (user, log) |
 | Moved operators | Operator select screen | Cowboy and skeleton officer are blocks 10 and 11 (user, log) |
+| Sorted operators | Operator select screen | 11 fixed, 41 by name, the 4 BlackCell ones last: Catalyst, Cipher, Revenant, Valkyrie (log) |
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
@@ -521,6 +570,10 @@ From the same public copies, checked with the log (2026-12-14).
 - **Operators:** `OPERATOR[0xf984b15da88608ac]( controller, options )` returns the sorted list and how
   many are unlocked. An entry has `lootID`, `ref` and `bundle`. The grid has 13 columns; its first
   tile is the shuffle tile, so the first operator is the second tile.
+- **The game's own order** is by side (`superFaction`), then by a number stored with each operator
+  (`displayOrder`). So there is no better default to fall back on: this is the order that looks random.
+- **Is it a BlackCell operator?** `OPERATOR[0x8c28fc94b77fed2a]( ref, season )`, with the season from the
+  operator's details, field `0x28dfd5e2759ba3f8`. The tile asks the same for its colour.
 - **Camo categories:** `WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]` fills the list of tiles in
   `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]`. Only BlackCell has `isPremium` there.
 - **MWII, MWIII, BO6 and BO7 Cut Content are tiles Kronos adds**, in `LUIFPSCounter.lua`

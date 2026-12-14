@@ -319,6 +319,11 @@ The code both menu fixes need moved to `menu_fix_runner`.
 | After a menu reload the runner could keep using the old copy of a fix (found offline) | It looks the fix up on every call |
 | "They still appeared" after the test that only logs | Expected, but say so more clearly before the test |
 
+### Sorted operators (2026-12-15)
+The user wanted the blonde woman in 8th place, and the operators after the first eleven in some order,
+the game's own one if it has any. It has: a number stored with each operator, and that is the order we
+saw all the time. So we sort by name and put BlackCell last. Offline test passed; the log of the first start shows the right order.
+
 ### The BO6 camo tile (2026-12-14, branch `feature/ui-improvements`)
 The Camos screen seemed to have two BlackCell tiles; the second one was BO6. It took a wrong turn
 to learn that nothing is wrong with BO6 itself: it inherits the look of a widget that was BlackCell.
@@ -329,3 +334,28 @@ All menu fixes were then put together on one branch.
 | First try changed nothing: we took BO6 for a "premium" category | The log showed that only BlackCell is, and that Kronos adds the BO6 tile itself. Read what draws the tile, not only where its data comes from |
 | The offline test passed all the same | It was built on the same wrong idea. The new one first shows the bug without the fix |
 | The name was back, but yellow | The BlackCell look changes the colour too. Put back everything the look touches |
+
+### "Level II" on a wall that sells level 1 (2026-12-14)
+Found by the user in Mister Peeks Mayhem. The log had 2 lines "wall text wrapped", but 3 walls got
+the orange look. The older diagnostic logs show the same in all three Cursed modes: 3 wrapped, 4 orange.
+So on one wall the game's own text stayed, and that says "Level II" for level 1.
+
+| Pitfall | Fix |
+|---|---|
+| The loop that looks for new walls every 5 s never reached the last one. First try: moved its `foreach` to a function of its own | Did not help. In Kowakujo one of the two walls was still wrong, and all logs show text lines from the first check only. The cause is still not known |
+| Second try: search every 0.25 s, each check in a thread of its own | Did not help either (Kowakujo, log of 2026-12-15): the first check found 2 walls, no later check reported a third, yet after the purchases 3 walls got the orange look. In the user's screenshot the wrong wall also seems to have the outline for "no vest", so we probably did not know that wall at all. Why is still not known |
+| We kept searching for walls that the game had already made | Third try: be there first. Each new wall takes its text function from one shared place; ours is put there when the match loads, and the game's callback for a new wall fills our list. The log names each wall and how we found it. **Works** (user and logs, 2026-12-15): 3 walls in Kowakujo and 5 in Survival, all with our text from the start. The missed wall was the first one the game makes, in both maps; why the search skipped it is still not known |
+| The counts were in the logs since the diagnostic, and nobody compared them | Compare how many walls each step reached |
+
+### Survival with Mister Peeks Mayhem had the wrong ammo prices (2026-12-14)
+| Pitfall | Fix |
+|---|---|
+| We knew Mister Peeks Mayhem by its mode name, `zm_rb_rh_mod` | In Survival the name stays `zm_rb_r_mod_survival`. The log showed it: the game's own prices were those of Mayhem, and each upgrade wrote two Pack-a-Punch lines instead of one, as in Mayhem. We now read the rule behind that. The log of 2026-12-15 shows the right prices in Survival with Mister Peeks Mayhem |
+
+### Two guns from the Pack-a-Punch machine (2026-12-14)
+Found by the user: akimbo 1911, held as one pistol (select fire), gave a second gun. Akimbo in both hands was fine.
+
+| Pitfall | Fix |
+|---|---|
+| It looked like our swapped 1911 | Read in the game's script: "one pistol out" is an alternate version of the weapon, and `items_weapon_removeweapon` ignores every weapon that is not "primary". So it is a bug of the game, for any such weapon, and only where the machine takes your gun. We call that function again with the normal version. Did not work, see the next line |
+| The fix first asked `hasweapon( normal version )` and stopped: "the old gun was already gone" (log of 2026-12-15), while the user still had it | The game says no while the player holds the alternate version. We now look through the weapon list, and take the gun directly if the game's function doesn't. **Works** (user and logs, 2026-12-15, Mister Peeks Mayhem and Survival with it). The game's function did nothing both times, `takeweapon()` with the gun from the list took both versions at once |
