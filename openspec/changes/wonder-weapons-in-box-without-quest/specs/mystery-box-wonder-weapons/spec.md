@@ -1,0 +1,39 @@
+# Spec Delta
+
+## Purpose
+
+Defines which Wonder Weapons the Mystery Box can give in the Cursed modes, so that a map's own Wonder Weapon does not depend on its quest.
+
+## ADDED Requirements
+
+### Requirement: The map's Wonder Weapon is in the box from the start
+In the Cursed modes, on every map with its own Wonder Weapon, the Mystery Box SHALL be able to give that weapon without the Wonder Weapon quest being completed.
+
+#### Scenario: Quest not done
+- **WHEN** nobody has completed the Wonder Weapon quest and the box picks a Wonder Weapon
+- **THEN** the map's own Wonder Weapon is one of the possible results
+
+#### Scenario: Quest done
+- **WHEN** the Wonder Weapon quest is completed
+- **THEN** the box can still give the map's own Wonder Weapon
+
+### Requirement: The chance stays the same
+The mod SHALL NOT change how often the Mystery Box gives a Wonder Weapon.
+
+#### Scenario: Chance per round
+- **WHEN** a player uses the box in a round
+- **THEN** the chance for any Wonder Weapon is the one the game has for that round
+
+### Requirement: The quest stays playable
+Getting the Wonder Weapon from the box SHALL NOT stop the players from finishing the Wonder Weapon quest and getting its reward.
+
+#### Scenario: Weapon from the box first
+- **WHEN** a player has the map's Wonder Weapon from the box and then completes the quest
+- **THEN** the quest finishes and gives its reward as usual
+
+### Requirement: Only the Cursed modes change
+Outside the Cursed modes the mod SHALL NOT change what the Mystery Box gives.
+
+#### Scenario: Standard mode
+- **WHEN** the quest is not done in a standard match
+- **THEN** the box does not give the map's own Wonder Weapon
