@@ -5,6 +5,7 @@
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
+After v0.4 came the menu fixes, the only part that also works outside the Cursed modes.
 
 ## Files
 
@@ -13,7 +14,11 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `scripts/cursed_vanilla_plus.gsc` | The mod: settings, constants, remembering the picks, the swap |
 | `scripts/cursed_vanilla_plus_armor.gsc` | The start without an armor vest (namespace `cvp_armor`), started by `init()` as `cvp_armor::start()` |
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
-| `lua/cursed_vanilla_plus_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
+| `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
+| `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and moves operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
+| `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
@@ -207,7 +212,7 @@ only used inside this file.
 | `to_text( value )` | 108 | Any value → text (`undefined`, `[array n]`) |
 | `list_to_text( list )` | 122 | Array → `"a,b,c,"`, skipping `"none"` |
 
-## Functions: `cursed_vanilla_plus_menu_post.lua`
+## Functions: `cursed_vanilla_plus_menu_loadout_post.lua`
 
 Runs in the menus, before the match. Independent of the scripts: it only lets
 the player edit the normal Zombies loadout, which the scripts read later.
@@ -266,6 +271,100 @@ Rules to keep:
    call between it and the wrapper (also `return f()`) shifts that number, so
    retest the tactical / lethal lock after such a change.
 4. **Never read screen texts to decide something.** They differ per language.
+
+## Functions: `cursed_vanilla_plus_menu_fix_runner_post.lua`
+
+A menu fix changes what one game function answers. Each fix file puts a table in the global
+`CursedVanillaPlusMenuFixes`, under its name. This file hooks them all. So a new menu fix is
+one small file with its settings and its change, and nothing about hooks.
+
+It does not run the fixes one after the other. At game start it connects each fix to its own game
+function, and from then on a fix only runs when the game calls that function:
+
+```
+game start   the fix files put themselves in CursedVanillaPlusMenuFixes
+             the runner wraps the game function of each one ("ready" in the log)
+later        you open Map Selection     -> the game asks for its maps      -> map order
+             you open the operators     -> the game asks for its operators -> operators
+             you open Camos             -> the game builds its tiles       -> camo categories
+```
+
+| Field of a fix | Meaning |
+|---|---|
+| `module_name` | The game module the function is in, such as `Lobby` |
+| `function_hash` or `function_name` | The name of the function: as a hash, or as text for the few that have one |
+| `only_for` | Optional hash. Calls with another first argument are left alone; needed for functions the game uses everywhere |
+| `change_answers( answers, log_line, ... )` | Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
+| `game_hash` | Filled in by the runner, see below |
+
+| Function | Does |
+|---|---|
+| `game_hash( kind, name )` | The game's hash of a name: `PushXHash` for functions, `PushXHashAsset` for files. Fixes get it as `fix.game_hash` |
+| `new_log( fix_name )` | A log function that writes each message once; the game asks for its lists many times |
+| `hook_fix( fix_name, fix, log_line )` | Wraps the game function. The fix changes a copy of the answers, so a failing fix changes nothing |
+| `keep_trying_to_hook()` | Tries again until the game's modules exist. Always looks twice: a fix may load after this file |
+| `state.stop()` | Undoes everything when the file is loaded again |
+
+Rules to keep:
+
+1. **Wrap once, never again.** Kronos wraps some of the same functions and goes back on top
+   whenever it sees another wrapper there. Two parts doing that would never stop.
+2. **Look the fix up on every call.** Its file may have been loaded again in the meantime.
+3. **Step aside.** An error in a fix, or a game function that is gone, means the game's own answer.
+   The function is looked for during 2 minutes; then the log says "gave up" and what was missing.
+
+## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
+
+The game function `OPERATOR[0xf984b15da88608ac]` returns the operators of the operator select
+screen and how many are unlocked. We leave the hidden ones out, lower that count, and give the
+moved ones their new place. With a hidden operator equipped, the game should put the focus on the
+first tile (read in the code, not tried).
+
+| Name | Meaning |
+|---|---|
+| `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
+| `MOVED_OPERATORS`, `MOVE_AFTER_OPERATOR` | Settings. The loot ids to move, in order, and the one they go right after |
+| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
+| `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
+| `log_operators( operators, log_line, controller )` | Writes that list, once |
+| `leave_out_hidden( operators )` | The list without the hidden ones, and how many of those were unlocked |
+| `put_in_new_place( operators )` | The list with the moved ones in place. If the one they go after is missing, nothing moves |
+
+## Functions: `cursed_vanilla_plus_menu_camo_categories_post.lua`
+
+The Camos screen uses its tile widgets again while you scroll. The BlackCell look hides the name,
+paints it yellow, shows the logo and changes the frame, and the game never undoes that when the
+widget gets a normal tile. BO6 was the one that got the old BlackCell widget. We add a watcher to
+every camo tile the game builds (`MenuBuilder.BuildRegisteredType`, only for that widget).
+
+| Function | Does |
+|---|---|
+| `key( hash )` | The game's hash of a function or field name |
+| `undo_premium_look( tile, controller )` | Name visible and in its normal colour, logo hidden, frame normal |
+| `tile_name( tile, controller )` | The name the tile shows, for the log |
+| `on_new_tile( is_premium )` | The watcher. Undoes the look when a normal tile follows a premium one (or the first time, when we can't know) |
+
+Rule to keep: **don't hook the function that builds the list of tiles**
+(`WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]`). Kronos wraps it to add its own tiles, and does it again
+when it finds another wrapper on top: its tiles could then be there twice.
+
+## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
+
+The game function `Lobby[0x0abec982187838da]` builds the rows of the Map Selection screen for
+the mode you picked. We wrap it and change the order of the rows it returns. The order lists at
+the top (`MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER`) are the only thing to
+edit for another order. Log lines: `[cvp] map order: ...`, with the game's list and ours.
+
+| Function | Does |
+|---|---|
+| `read_row_detail( row, detail_name, controller )` | A row's `mapName` or `playMenuRef` (its card) |
+| `place_in_order( order, wanted_name )` | Place of a name in an order list, or nil. Accepts text and hashes |
+| `put_in_order( rows, order, detail_name, controller )` | The rows we know swap places among themselves, the others stay. Nil when fewer than two are known, or when two rows are the same |
+| `describe_rows( rows, controller )` | The list as text, for the log |
+| `fix.change_answers( answers, log_line, controller )` | Tries the card orders, then the map names |
+
+Rule to keep: **only change the order of the rows, never the playlist data under them.** Kronos
+looks maps up there by position; moving them could start the wrong map. A row carries its own playlist.
 
 ## Functions: `cursed_vanilla_plus_self_revive_icon_post.lua`
 
@@ -439,7 +538,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
    swapped, and never after 5 s.
 8. **Fail safe.** Any failure returns `undefined` → the request continues
    unchanged, so the worst case is the normal 1911 / knife.
-9. **Mode gate.** Nothing is installed outside the three Cursed modes.
+9. **Mode gate.** Nothing is installed outside the three Cursed modes. The menu fixes are the
+   exception: they only touch menus, and work everywhere.
 
 ## Debug log format
 

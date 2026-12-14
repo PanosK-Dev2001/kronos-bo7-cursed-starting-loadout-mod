@@ -296,3 +296,36 @@ the area name now ask a small file of its own which theme is on.
 | Pitfall | Fix |
 |---|---|
 | The icon could act on an old answer for up to a second, and then stay moved all match (found offline) | Check the switch and the theme right away for every new player card |
+
+### Map Selection order (2026-12-14, branch `feature/menu-map-order`)
+The user wanted the maps in their right order in every mode: the first menu fix, and the first
+change outside Cursed. Menu fixes get one file each, all named `cursed_vanilla_plus_menu_<what>_post.lua`,
+so the old `menu_post` became `menu_loadout_post`. Rogue Run followed after the first working test;
+its cards were matched to their names with the log and Kronos's own labels.
+
+| Pitfall | Fix |
+|---|---|
+| First test: nothing changed, "map list function was not found" | The game drops a zero at the start when it shows a hash as text. Ask it for the hash (`CLUA.PushXHash`), don't compare text |
+| The offline test passed all the same | It used the same wrong spelling. A simulation only proves what we already know about the game |
+| A renamed Lua file would have stayed in the game and run next to the new one | `deploy.ps1` now deletes Lua files the repo no longer has |
+
+### Hidden operators (2026-12-14, branch `feature/menu-hide-operators`)
+The user picked eight tiles from screenshots. Their places say nothing to the game, so one test only
+logged all 60 operators; the number of skins on every tile matched the log, which gave the loot ids.
+The code both menu fixes need moved to `menu_fix_runner`.
+
+| Pitfall | Fix |
+|---|---|
+| After a menu reload the runner could keep using the old copy of a fix (found offline) | It looks the fix up on every call |
+| "They still appeared" after the test that only logs | Expected, but say so more clearly before the test |
+
+### The BO6 camo tile (2026-12-14, branch `feature/ui-improvements`)
+The Camos screen seemed to have two BlackCell tiles; the second one was BO6. It took a wrong turn
+to learn that nothing is wrong with BO6 itself: it inherits the look of a widget that was BlackCell.
+All menu fixes were then put together on one branch.
+
+| Pitfall | Fix |
+|---|---|
+| First try changed nothing: we took BO6 for a "premium" category | The log showed that only BlackCell is, and that Kronos adds the BO6 tile itself. Read what draws the tile, not only where its data comes from |
+| The offline test passed all the same | It was built on the same wrong idea. The new one first shows the bug without the fix |
+| The name was back, but yellow | The BlackCell look changes the colour too. Put back everything the look touches |
