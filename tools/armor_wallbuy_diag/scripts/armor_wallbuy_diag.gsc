@@ -14,7 +14,7 @@
 //  Q5. Can the real wall be blue, then purple, then orange?
 //  Q6. Which blue drawing is the one of a normal match, and can we show it
 //      while you own no vest?
-//  Q7. Which look is the real gold, when the wall sells the gold vest?
+//  Q7. Does the wall show gold when it sells gold, and after you bought it?
 //  Q8. Can we hide the armor plates on the HUD while you own no vest?
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
@@ -50,8 +50,7 @@ function init()
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
     level.awd_near_wall_distance = 1000;    // about 25 m
-    level.awd_seconds_per_look = 7;
-    level.awd_side_chalk_distance = 70;
+    level.awd_max_looks_per_wall = 30;      // stop sending looks to a wall after this many
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
     level.awd_report_store = "armor_diag";  // folder under cod25/kronos/
@@ -71,7 +70,7 @@ function init()
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
     level thread awd_add_level_1_price();
     level thread awd_use_our_hint_on_all_walls();
-    level thread awd_choose_wall_look();
+    level thread awd_keep_wall_look_right();
 }
 
 function private awd_is_cursed_mode()
@@ -244,7 +243,8 @@ function private awd_armor_wall_hint( armor_wall, player )
 //   level 1 vest, selling level 2   number 2, purple
 //   level 2 vest, selling level 3   no number for orange is known, so switch the
 //                                   wall itself to its own "orange" look
-//   gold for sale                   not settled, see "The gold look" below
+//   gold for sale, or owned         number 3 with the normal look draws gold
+//                                   (settled by 1.2, the user's pick)
 // The number also feeds the armor on the HUD, so away from the walls the player
 // gets the real one back.
 // Rejected: a vest model with a green outline (0.5) and the older chalk vests
@@ -277,15 +277,15 @@ function private awd_send_number_for_wall()
 
 function private awd_number_near_wall()
 {
-    if ( self awd_can_buy_gold() )
+    if ( awd_is_gold_only_relic_on() )
     {
-        return level.awd_gold_number;
+        return 3;    // with the normal look this draws gold
     }
-    if ( self.platecarrierlevel < 2 && !awd_is_gold_only_relic_on() )
+    if ( self.platecarrierlevel < 2 )
     {
         return self.platecarrierlevel + 1;
     }
-    return self awd_real_number();
+    return self.platecarrierlevel;
 }
 
 // What the game itself would send. The gold-only relic sends 0 until you own
@@ -299,132 +299,67 @@ function private awd_real_number()
     return self.platecarrierlevel;
 }
 
-// The wall's look is the same for all players, so it turns orange only when
-// nobody needs level 1 or 2 anymore.
-function private awd_choose_wall_look()
+// "universal" is the wall's normal look, where the game picks the drawing.
+function private awd_keep_wall_look_right()
 {
     level endon( #"game_ended" );
-    level.awd_wall_look = "universal";    // what the game starts with
-    level.awd_gold_number = 3;
     level utility::flag_wait( "begin_round_logic" );
     wait 2;
     for ( ;; )
     {
-        if ( awd_everybody_is_ready_for_gold() )
-        {
-            awd_show_gold_looks();    // takes a while, stops when gold is bought
-            continue;
-        }
-        awd_set_wall_look( awd_everybody_has_vest_level_2() ? "orange" : "universal" );
+        awd_set_wall_look( awd_is_orange_needed() ? "orange" : "universal" );
         wait 0.25;
     }
 }
 
+// The wall's look is the same for all players. Orange only while the wall sells
+// level 3, or after level 3 in a match without gold. As soon as gold is for sale,
+// and after buying it, the normal look is right: it draws the real gold (the
+// user's pick in 1.2).
+function private awd_is_orange_needed()
+{
+    if ( awd_is_gold_only_relic_on() || !awd_everybody_has_vest_level( 2 ) )
+    {
+        return false;
+    }
+    // level.zm_relic_tier: 0 without relics. From 1 on the wall sells gold after level 3.
+    return ( level.zm_relic_tier ?? 0 ) < 1 || !awd_everybody_has_vest_level( 3 );
+}
+
+// Reads what the wall shows now instead of remembering what we sent: the
+// gold-only relic sets "orange" by itself.
 function private awd_set_wall_look( look )
 {
-    if ( level.awd_wall_look == look )
-    {
-        return;
-    }
-    awd_log_and_save( "COLOR wall look " + look );
     foreach ( armor_wall in awd_find_armor_walls() )
     {
+        if ( armor_wall getscriptablepartstate( "wallbuy" ) == look )
+        {
+            continue;
+        }
+        // A stop, in case reading the look ever fails: never send endlessly.
+        armor_wall.awd_looks_sent = ( armor_wall.awd_looks_sent ?? 0 ) + 1;
+        if ( armor_wall.awd_looks_sent > level.awd_max_looks_per_wall )
+        {
+            continue;
+        }
+        awd_log_and_save( "COLOR wall look " + look + ", time " + armor_wall.awd_looks_sent + " for this wall" );
         armor_wall setscriptablepartstate( "wallbuy", look );
     }
-    level.awd_wall_look = look;
-    awd_log_and_save( "COLOR wall look set" );
 }
 
 // 0.8 calculated the lowest vest level in a local variable inside the loop, and
 // the orange step never ran: such variables can come back undefined (also seen
 // in 0.1). So no local variable here, only "return" from inside the loop.
-function private awd_everybody_has_vest_level_2()
+function private awd_everybody_has_vest_level( vest_level )
 {
     foreach ( player in level.players )
     {
-        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) < 2 )
+        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) < vest_level )
         {
             return false;
         }
     }
     return level.players.size > 0;
-}
-
-// ---------------------------------------------------------------------
-// The gold look
-// ---------------------------------------------------------------------
-
-// Gold is for sale after level 3 when the relic tier is 1 or higher, and as the
-// only vest while the gold-only relic is on.
-// Until 1.1 our "orange" stayed on the wall and hid whatever the game draws for
-// gold. We don't know yet which look is the real gold, so show all candidates
-// in turn until gold is bought:
-//   1  the normal look with number 3: what an unmodded match should show
-//   2  the normal look with number 4, the highest number the game allows
-//   3  the wall's own "orange" look: what the game sets for the gold-only relic
-//   4  the game's separate gold vest, hung on both sides of the wall
-function private awd_show_gold_looks()
-{
-    awd_show_gold( "GOLD 1 of 4: normal look, number 3", "universal", 3 );
-    awd_show_gold( "GOLD 2 of 4: normal look, number 4", "universal", 4 );
-    awd_show_gold( "GOLD 3 of 4: orange look", "orange", 3 );
-    if ( awd_everybody_is_ready_for_gold() )
-    {
-        awd_hang_side_chalks();
-        awd_show_gold( "GOLD 4 of 4: the two vests BESIDE the real wall", "orange", 3 );
-        awd_remove_side_chalks();
-    }
-    level.awd_gold_number = 3;
-}
-
-// Shows one look for a few seconds, or until somebody buys gold.
-function private awd_show_gold( label, look, hud_vest_number )
-{
-    if ( !awd_everybody_is_ready_for_gold() )
-    {
-        return;
-    }
-    awd_log_and_save( label );
-    awd_set_wall_look( look );
-    level.awd_gold_number = hud_vest_number;    // awd_send_number_for_wall() sends it
-    foreach ( player in level.players )
-    {
-        if ( isdefined( player ) )
-        {
-            player iprintlnbold( "[ARMOR TEST] " + label );
-        }
-    }
-    level.awd_look_ends_at = gettime() + level.awd_seconds_per_look * 1000;
-    while ( gettime() < level.awd_look_ends_at && awd_everybody_is_ready_for_gold() )
-    {
-        wait 0.1;
-    }
-}
-
-function private awd_everybody_is_ready_for_gold()
-{
-    foreach ( player in level.players )
-    {
-        if ( isdefined( player ) && !player awd_can_buy_gold() )
-        {
-            return false;
-        }
-    }
-    return level.players.size > 0;
-}
-
-// self = player. level.zm_relic_tier: 0 without relics.
-function private awd_can_buy_gold()
-{
-    if ( self awd_has_gold() )
-    {
-        return false;
-    }
-    if ( awd_is_gold_only_relic_on() )
-    {
-        return true;
-    }
-    return ( level.zm_relic_tier ?? 0 ) >= 1 && ( self.platecarrierlevel ?? 0 ) >= 3;
 }
 
 // player.var_a1faa64d8c07872e (hashed name): true while the player owns gold.
@@ -438,40 +373,6 @@ function private awd_has_gold()
 function private awd_is_gold_only_relic_on()
 {
     return isdefined( level.zm_mode_modifiers ) && istrue( level.zm_mode_modifiers.var_2dc492758425fa76 );
-}
-
-function private awd_hang_side_chalks()
-{
-    awd_log_and_save( "GOLD hanging the side vests" );
-    level.awd_side_chalks = [];
-    foreach ( armor_wall in awd_find_armor_walls() )
-    {
-        awd_hang_side_chalk( armor_wall, 1 );
-        awd_hang_side_chalk( armor_wall, -1 );
-    }
-    awd_log_and_save( "GOLD side vests=" + level.awd_side_chalks.size );
-}
-
-// side: 1 or -1, the two sides of the wall buy. You can't buy from these.
-function private awd_hang_side_chalk( armor_wall, side )
-{
-    out_of_wall = anglestoright( armor_wall.angles );
-    along_wall = ( out_of_wall[ 1 ], 0 - out_of_wall[ 0 ], 0 );    // the same direction, turned 90 degrees
-    level.awd_new_chalk = spawnscriptable( "wallbuy_zm_sat_armor_legendary", armor_wall.origin + along_wall * ( side * level.awd_side_chalk_distance ), armor_wall.angles );
-    if ( isdefined( level.awd_new_chalk ) )
-    {
-        level.awd_new_chalk setscriptablepartstate( "wallbuy", "base" );
-        level.awd_side_chalks[ level.awd_side_chalks.size ] = level.awd_new_chalk;
-    }
-}
-
-function private awd_remove_side_chalks()
-{
-    foreach ( side_chalk in level.awd_side_chalks )
-    {
-        side_chalk freescriptable();
-    }
-    level.awd_side_chalks = [];
 }
 
 // ---------------------------------------------------------------------

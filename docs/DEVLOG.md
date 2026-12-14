@@ -235,3 +235,4 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | Starting without a vest changed the blue drawing, and we took that for the normal one | Compare with an unmodded match first. Sending vest number 0 to the HUD probably picks another drawing than the normal 1 |
 | 1.1: the wall stayed orange when gold was for sale | Our orange look was set once and never taken back. The look must follow what the wall sells now, gold included |
 | With the gold-only relic and no vest, our title would have said Level I on a wall that sells gold | Step aside in the title part while that relic is on |
+| 1.2: the gold look turned orange after buying gold | The rule only knew "gold is for sale", not "gold is owned". And with the relic the game repaints the wall itself, so 1.3 reads the wall's look instead of remembering what we sent |

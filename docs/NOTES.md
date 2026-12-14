@@ -375,13 +375,19 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 - **Gold vest:** for sale (45000) after level 3 when `level.zm_relic_tier` is 1 or
   higher, or as the only vest with the gold-only relic
   (`level.zm_mode_modifiers.var_2dc492758425fa76`). Owning it:
-  `player.var_a1faa64d8c07872e`. Buying works; in 1.1 our orange stayed on the
-  wall. With the gold-only relic the game itself sets `"orange"`. Which look is
-  the real gold is open: 1.2 shows four candidates in turn.
+  `player.var_a1faa64d8c07872e`. **Gold look settled (1.2, user):**
+  the normal look `"universal"` with HUD number 3 draws the real gold, also for
+  the gold-only relic (where the game itself sets `"orange"`). 1.3 keeps it after
+  the purchase too, by reading the wall's look and correcting it (being tested).
 - **Hiding the armor plates on the HUD:** the gold-only relic sets the per-player
   `ui_show_armor_global` to 0 and runs the callback `toggle_squad_armor` (a struct
-  with `player` and `activate`). 1.2 does the same while you own no vest (being
-  tested).
+  with `player` and `activate`). 1.2 does the same while you own no vest; the plates
+  come back with the first vest (log).
+- **The gold-only relic also stops plates, with switches we don't use** (from the
+  code): drops with `common_item::function_5734400f32ca9803( "armor", ... )`
+  (undone by `function_134b9624f3886a06`), the crafting table with the omnvar
+  `ui_show_armor_plates_crafting_bench`. So hiding the HUD plates leaves drops and
+  crafting alone.
 - **Wanted flow (user):** no vest, buy blue (level 1), the wall turns purple, buy
   it (level 2), the wall turns orange, buy it (level 3).
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade
