@@ -14,6 +14,7 @@
 -- On only in the Cursed modes: our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
+-- Only with the HUD theme Aetherium, too: see cursed_vanilla_plus_hud_theme_post.lua.
 --
 -- Words used here:
 --   compass    the whole widget at the top of the screen.
@@ -52,7 +53,7 @@ do
   -- Timings and limits
   ---------------------------------------------------------------------------
   local CHECK_EVERY_MS = 50
-  local SWITCH_CHECK_EVERY_MS = 1000
+  local SWITCH_CHECK_EVERY_MS = 200      -- our script's switch and the HUD theme
   local SCREEN_HEIGHT = 1080             -- the height DISTANCE_FROM_TOP is meant for
   local SMALL_DIFFERENCE = 1.5           -- close enough to the wanted place
   local MAX_CORRECTIONS = 40             -- then we leave the name where it is
@@ -62,7 +63,7 @@ do
   -- purple lightning.
   local EFFECT_ABOVE_MIDDLE = 0.03
   local MAX_PARTS = 100                  -- safety stop when going through the parts
-  local MAX_LOG_LINES = 30
+  local MAX_LOG_LINES = 60
 
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
@@ -74,7 +75,7 @@ do
 
   local state = {
     active = true,                       -- false once a newer copy of this file took over
-    is_on = false,                       -- what our script says
+    is_on = false,                       -- our script says so, and the HUD theme fits
     switch_logged = false,
     ms_until_switch_check = 0,
     compasses = {},                      -- every compass on the screen, see remember_compass()
@@ -153,6 +154,7 @@ do
       was_on_screen = false,
       is_logged = false,
       items = nil,                       -- the name and the theme pictures, see find_items()
+      hidden_parts = {},                 -- what we hid and how the game had it, see remember_alpha()
       area = nil,                        -- the area we showed last
       phase = "hidden",                  -- "hidden", "visible" or "fading"
       times_shown = 0,
@@ -189,9 +191,31 @@ do
     return succeeded and tostring(value) == "1"
   end
 
+  -- Only with the HUD theme our changes are made for. That check is a file of its
+  -- own (cursed_vanilla_plus_hud_theme_post.lua), which may load after this one.
+  local function theme_allows_it()
+    local hud_theme = rawget(_G, "CursedVanillaPlusHudTheme")
+    return hud_theme ~= nil and hud_theme.allows_our_hud()
+  end
+
+  -- Remembers how solid the game had a part (its alpha: 0 = see-through, 1 = solid),
+  -- so we can put it back. The game's animations can show a part again: the most
+  -- solid value we have seen counts, because a fade passes through lower ones.
+  local function remember_alpha(hidden_parts, part)
+    local alpha = call_method(part, "GetAlpha")
+    if type(alpha) ~= "number" then return end
+    local name = tostring(get_field(part, PART_NAME) or part)
+    local known = hidden_parts[name]
+    if known == nil then
+      hidden_parts[name] = { widget = part, alpha = alpha }
+    elseif alpha > known.alpha then
+      known.alpha = alpha
+    end
+  end
+
   -- Hides every part of the widget except the ones to keep (a list of
   -- { widget, name }). Returns how many it hid and how many it kept.
-  local function hide_parts_except(widget, parts_to_keep)
+  local function hide_parts_except(widget, parts_to_keep, hidden_parts)
     local hidden, kept = 0, 0
     local part = call_method(widget, "getFirstChild")
     for _ = 1, MAX_PARTS do
@@ -204,6 +228,7 @@ do
       if is_kept then
         kept = kept + 1
       else
+        remember_alpha(hidden_parts, part)
         call_method(part, "SetAlpha", 0, 0)    -- see-through, at once
         hidden = hidden + 1
       end
@@ -217,9 +242,13 @@ do
   ---------------------------------------------------------------------------
   -- An item is something we move and show: the name or a theme picture. Its box
   -- is counted from the middle, as the game does (see the anchors).
-  local function new_item(title, widget, top_anchor, bottom_anchor, half_width, top, bottom, visible)
+  -- game_box is the item's own place in the game: half its width, its top, its bottom.
+  local function new_item(title, widget, top_anchor, bottom_anchor, half_width, top, bottom, visible, game_box)
+    local game_alpha = call_method(widget, "GetAlpha")
+    if type(game_alpha) ~= "number" or game_alpha == 0 then game_alpha = visible end
     return {
       title = title, widget = widget,
+      game_box = game_box, game_alpha = game_alpha,
       top_anchor = top_anchor, bottom_anchor = bottom_anchor,
       half_width = half_width, top = top, bottom = bottom,
       visible = visible,                 -- how solid it is while it shows (1 = fully)
@@ -237,12 +266,12 @@ do
     local area_name = get_field(heading, AREA_NAME)
     if area_name == nil then return items end
     -- The boxes are the ones from the game's own files; the pictures get smaller.
-    items[1] = new_item("name", area_name, 1, 0, 98, 2, 28, 0.9)
+    items[1] = new_item("name", area_name, 1, 0, 98, 2, 28, 0.9, { 98, 2, 28 })
     if THEME_EFFECT_SIZE > 0 then
       for number, field in ipairs({ THEME_PICTURE_1, THEME_PICTURE_2 }) do
         local picture = get_field(compass.widget, field)
         if picture ~= nil then
-          items[#items + 1] = new_item("theme picture " .. number, picture, 0.5, 0.5, 456 * THEME_EFFECT_SIZE, -64 * THEME_EFFECT_SIZE, 64 * THEME_EFFECT_SIZE, 1)
+          items[#items + 1] = new_item("theme picture " .. number, picture, 0.5, 0.5, 456 * THEME_EFFECT_SIZE, -64 * THEME_EFFECT_SIZE, 64 * THEME_EFFECT_SIZE, 1, { 456, -48, 80 })
         end
       end
     end
@@ -346,8 +375,8 @@ do
       kept_in_compass[2] = { name = THEME_PICTURE_1 }
       kept_in_compass[3] = { name = THEME_PICTURE_2 }
     end
-    local hidden_in_compass, kept_here = hide_parts_except(compass.widget, kept_in_compass)
-    local hidden_in_heading, kept_there = hide_parts_except(heading, { { widget = get_field(heading, AREA_NAME), name = AREA_NAME } })
+    local hidden_in_compass, kept_here = hide_parts_except(compass.widget, kept_in_compass, compass.hidden_parts)
+    local hidden_in_heading, kept_there = hide_parts_except(heading, { { widget = get_field(heading, AREA_NAME), name = AREA_NAME } }, compass.hidden_parts)
     if not compass.is_logged then
       compass.is_logged = true
       log_line("compass: hid " .. hidden_in_compass .. ", kept " .. kept_here .. "; heading: hid " .. hidden_in_heading
@@ -356,6 +385,26 @@ do
     if #compass.items == 0 then return end
     start_showing_when_area_changes(compass)
     for _, item in ipairs(compass.items) do update_item(compass, item) end
+  end
+
+  -- Gives the compass back to the game, the way it was before we touched it.
+  local function put_back(compass)
+    local alphas = {}
+    for name, part in pairs(compass.hidden_parts) do
+      call_method(part.widget, "SetAlpha", part.alpha, 0)
+      alphas[#alphas + 1] = name:sub(-4) .. "=" .. string.format("%.2f", part.alpha)    -- the end of its name is enough to tell it apart
+    end
+    for _, item in ipairs(compass.items or {}) do
+      local half_width, top, bottom = item.game_box[1], item.game_box[2], item.game_box[3]
+      call_method(item.widget, "SetAnchorsAndPosition", 0.5, 0.5, item.top_anchor, item.bottom_anchor, -half_width, half_width, top, bottom)
+      call_method(item.widget, "SetAlpha", item.game_alpha, 0)
+    end
+    if compass.items ~= nil then
+      log_line("put back " .. #alphas .. " parts (" .. table.concat(alphas, " ") .. ") and " .. #compass.items .. " items")
+    end
+    -- As if we had just met this compass. The higher times_shown stops our fades.
+    compass.hidden_parts, compass.items, compass.area = {}, nil, nil
+    compass.phase, compass.times_shown = "hidden", compass.times_shown + 1
   end
 
   local function update_compasses()
@@ -391,8 +440,11 @@ do
       state.ms_until_switch_check = state.ms_until_switch_check - CHECK_EVERY_MS
       if #state.compasses > 0 and state.ms_until_switch_check <= 0 then
         state.ms_until_switch_check = SWITCH_CHECK_EVERY_MS
-        local is_on = read_switch()
+        local is_on = read_switch() and theme_allows_it()
         if is_on ~= state.is_on or not state.switch_logged then log_line("switched on: " .. tostring(is_on)) end
+        if state.is_on and not is_on then
+          for _, compass in ipairs(state.compasses) do put_back(compass) end
+        end
         state.is_on, state.switch_logged = is_on, true
       end
       if state.is_on then update_compasses() end

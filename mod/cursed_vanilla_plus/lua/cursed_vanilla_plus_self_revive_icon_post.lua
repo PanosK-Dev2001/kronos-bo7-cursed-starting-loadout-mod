@@ -9,6 +9,7 @@
 -- On only in the Cursed modes: our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
+-- Only with the HUD theme Aetherium, too: see cursed_vanilla_plus_hud_theme_post.lua.
 --
 -- Words used here:
 --   card       your own player card: portrait, health, plates and the cross.
@@ -43,11 +44,11 @@ do
   -- Timings and limits
   ---------------------------------------------------------------------------
   local CHECK_EVERY_MS = 50
-  local SWITCH_CHECK_EVERY_MS = 1000
+  local SWITCH_CHECK_EVERY_MS = 200      -- our script's switch and the HUD theme
   local SMALL_DIFFERENCE = 1.5           -- close enough, on a screen of 1920 x 1080
   local ICON_WIDTH, ICON_HEIGHT = 30, 60 -- the icon's size in the game's own file
   local MAX_CORRECTIONS_IN_A_ROW = 40    -- then we leave the icon where it is
-  local MAX_LOG_LINES = 20
+  local MAX_LOG_LINES = 60
 
   ---------------------------------------------------------------------------
   -- State. If this file runs again (UI reload), the old copy is undone first.
@@ -59,7 +60,7 @@ do
 
   local state = {
     active = true,                       -- false once a newer copy of this file took over
-    is_on = false,                       -- what our script says
+    is_on = false,                       -- our script says so, and the HUD theme fits
     switch_logged = false,
     ms_until_switch_check = 0,
     card = nil,                          -- the newest player card and its parts
@@ -68,6 +69,7 @@ do
     portrait = nil,
     teammates = {},                      -- teammates' cards we still want to measure
     place = nil,                         -- where we put the icon: { left, top, size }
+    game_place = nil,                    -- where the game had it, see remember_game_place()
     is_size_known = false,               -- false until we measured the cross in the game's size
     last_rectangles = nil,               -- what we measured at the previous check
     corrections = 0,                     -- how many in a row
@@ -155,10 +157,11 @@ do
 
   local function remember_card(card)
     state.card = card
+    state.ms_until_switch_check = 0    -- a new card: check the switch and the HUD theme right away
     state.icon = get_field(card, SELF_REVIVE_ICON)
     state.cross = get_field(state.icon, CROSS_PICTURE)
     state.portrait = portrait_picture(get_field(get_field(card, HEALTH_BARS), PORTRAIT))
-    state.place, state.is_size_known = nil, false
+    state.place, state.game_place, state.is_size_known = nil, nil, false
     state.last_rectangles, state.settled_rectangle, state.corrections = nil, nil, 0
     log_line("player card built, cross: " .. tostring(state.cross ~= nil) .. ", portrait: " .. tostring(state.portrait ~= nil))
   end
@@ -202,6 +205,13 @@ do
     return succeeded and tostring(value) == "1"
   end
 
+  -- Only with the HUD theme our changes are made for. That check is a file of its
+  -- own (cursed_vanilla_plus_hud_theme_post.lua), which may load after this one.
+  local function theme_allows_it()
+    local hud_theme = rawget(_G, "CursedVanillaPlusHudTheme")
+    return hud_theme ~= nil and hud_theme.allows_our_hud()
+  end
+
   -- Anchors 0, 1, 0, 1: the numbers count from the card's top left corner.
   -- SetScale: 0 is the normal size, -0.2 is 80 percent.
   local function put_icon(place)
@@ -209,6 +219,35 @@ do
     call_method(state.icon, "SetAnchorsAndPosition", 0, 1, 0, 1,
       place.left, place.left + ICON_WIDTH, place.top, place.top + ICON_HEIGHT)
     call_method(state.icon, "SetScale", place.size - 1, 0)
+  end
+
+  -- The icon's own place and scale in the game, so we can put it back.
+  local function remember_game_place()
+    local place = call_method(state.icon, "GetAnchorsAndPosition")
+    local game_place = {}
+    -- In the order SetAnchorsAndPosition wants them.
+    for number, name in ipairs({ "leftAnchor", "rightAnchor", "topAnchor", "bottomAnchor", "left", "right", "top", "bottom" }) do
+      game_place[number] = get_field(place, name)
+      if type(game_place[number]) ~= "number" then
+        log_line("cannot read the icon's own place (" .. name .. ")")
+        return
+      end
+    end
+    game_place.scale = call_method(state.icon, "GetScale")
+    if type(game_place.scale) ~= "number" then game_place.scale = 0 end
+    state.game_place = game_place
+  end
+
+  -- Gives the icon back to the game, at the place it had before we moved it.
+  local function put_back()
+    if state.place == nil then return end
+    if state.game_place == nil then return end
+    call_method(state.icon, "SetAnchorsAndPosition", unpack(state.game_place, 1, 8))
+    call_method(state.icon, "SetScale", state.game_place.scale, 0)
+    log_line("put back at left " .. state.game_place[5] .. ", top " .. state.game_place[7] .. ", scale " .. state.game_place.scale)
+    -- As if the card was just built.
+    state.place, state.game_place, state.is_size_known = nil, nil, false
+    state.last_rectangles, state.settled_rectangle, state.corrections = nil, nil, 0
   end
 
   -- The rectangle we want for the cross.
@@ -229,6 +268,7 @@ do
     if portrait == nil then return end
     if state.place == nil then
       log_line("portrait " .. describe(portrait) .. ", cross was at " .. describe(measure(state.cross)))
+      remember_game_place()
       put_icon({ left = 0, top = 0, size = 1 })
       return
     end
@@ -320,8 +360,9 @@ do
       state.ms_until_switch_check = state.ms_until_switch_check - CHECK_EVERY_MS
       if state.card ~= nil and state.ms_until_switch_check <= 0 then
         state.ms_until_switch_check = SWITCH_CHECK_EVERY_MS
-        local is_on = read_switch()
+        local is_on = read_switch() and theme_allows_it()
         if is_on ~= state.is_on or not state.switch_logged then log_line("switched on: " .. tostring(is_on)) end
+        if state.is_on and not is_on then put_back() end
         state.is_on, state.switch_logged = is_on, true
         measure_teammate_cards()
       end
