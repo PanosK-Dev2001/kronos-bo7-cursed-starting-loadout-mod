@@ -441,6 +441,7 @@ Still untested: see "Test results (armor and HUD)" below.
 | Map order | Standard, Directed, Cursed, Survival, Cursed Survival | Right order (user, log) |
 | Map order | Rogue Run | Right order (user) |
 | Hidden operators | Operator select screen | The eight are gone (user, log) |
+| Moved operators | Operator select screen | Cowboy and skeleton officer are blocks 10 and 11 (user, log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor

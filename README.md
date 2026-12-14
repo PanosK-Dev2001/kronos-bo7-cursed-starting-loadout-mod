@@ -72,7 +72,9 @@ The Map Selection screen lists the maps in this order. Maps that are not named h
 
 The operator select screen hides eight operators: the empty and magenta placeholder tiles, two
 robots, two soldiers in grey masks, and a monster without a name. They are only hidden, not locked.
-The list is `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua`.
+Two others, the cowboy and the skeleton officer, sit in the first row, right after the first eight.
+The lists are `HIDDEN_OPERATORS` and `MOVED_OPERATORS` in
+`lua/cursed_vanilla_plus_menu_operators_post.lua`.
 
 ## Install
 

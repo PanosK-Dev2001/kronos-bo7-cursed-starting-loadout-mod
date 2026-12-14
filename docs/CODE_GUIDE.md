@@ -15,7 +15,7 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
-| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and moves operators on the operator select screen |
 | `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
@@ -294,15 +294,18 @@ Rules to keep:
 ## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
 
 The game function `OPERATOR[0xf984b15da88608ac]` returns the operators of the operator select
-screen and how many are unlocked. We leave the hidden ones out and lower that count. With a hidden
+screen and how many are unlocked. We leave the hidden ones out, lower that count, and give the moved ones their new place. With a hidden
 operator equipped, the game puts the focus on the first tile.
 
 | Name | Meaning |
 |---|---|
 | `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
+| `MOVED_OPERATORS`, `MOVE_AFTER_OPERATOR` | Settings. The loot ids to move, in order, and the one they go right after |
 | `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
 | `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
 | `log_operators( operators, log_line, controller )` | Writes that list, once |
+| `leave_out_hidden( operators )` | The list without the hidden ones, and how many of those were unlocked |
+| `put_in_new_place( operators )` | The list with the moved ones in place. If the one they go after is missing, nothing moves |
 
 ## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
 
