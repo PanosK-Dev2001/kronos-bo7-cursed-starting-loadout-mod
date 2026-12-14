@@ -2,6 +2,12 @@
 // Unlike our other diagnostics this one CHANGES the match, to try out the v0.3
 // idea: start with no armor vest, and buy level 1 (green), then level 2 (blue),
 // then level 3 (purple) from the armor wall buy.
+// PAUSED since 0.9 (2026-12-14): the user wants to see the normal game first.
+// Every line that changes the match is commented out and marked "PAUSED", only
+// the 20000 test Essence is still given. The functions are all still here, they
+// are just not called. To switch everything on again: remove the "// PAUSED: "
+// in front of those lines, here and in lua/armor_wallbuy_diag_post.lua.
+//
 // Output: cod25/kronos/armor_diag/report_<mode>.json (keys l000, l001, ... in order).
 //
 // Questions this answers:
@@ -63,9 +69,9 @@ function init()
     }
     level callback::add( #"player_spawned", &awd_on_player_spawned );
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
-    level thread awd_add_level_1_price();
-    level thread awd_use_our_hint_on_all_walls();
-    level thread awd_color_for_level_2_owners();
+    // PAUSED: level thread awd_add_level_1_price();
+    // PAUSED: level thread awd_use_our_hint_on_all_walls();
+    // PAUSED: level thread awd_color_for_level_2_owners();
 }
 
 function private awd_is_cursed_mode()
@@ -139,7 +145,7 @@ function private awd_on_armor_purchased( params )
     if ( isplayer( self ) )
     {
         self.awd_has_bought_a_vest = 1;
-        self iprintlnbold( "[ARMOR TEST] bought vest level " + awd_to_text( params.armor_level ) + " for " + awd_to_text( params.cost ) );
+        // PAUSED: self iprintlnbold( "[ARMOR TEST] bought vest level " + awd_to_text( params.armor_level ) + " for " + awd_to_text( params.cost ) );
     }
 }
 
@@ -267,6 +273,8 @@ function private awd_color_for_level_1_owner()
 
 // The wall's look is the same for all players, so it turns orange only when
 // nobody needs level 1 or 2 anymore.
+// BUG, fix before switching this on again: in 0.8 the orange step never ran after
+// the level 2 and level 3 purchases (no "COLOR wall look" line in the log).
 function private awd_color_for_level_2_owners()
 {
     level endon( #"game_ended" );
@@ -330,7 +338,7 @@ function private awd_on_player_spawned( params )
         return;    // a respawn: only watch what the game gives back
     }
     self.awd_is_set_up = 1;
-    self thread awd_color_for_level_1_owner();
+    // PAUSED: self thread awd_color_for_level_1_owner();
     self thread awd_log_armor_changes();
 
     // A loaded save keeps its saved armor.
@@ -350,16 +358,16 @@ function private awd_start_without_vest()
     level endon( #"game_ended" );
     while ( !level utility::flag( "begin_round_logic" ) )
     {
-        self awd_take_vest_if_any( "before round 1" );
+        // PAUSED: self awd_take_vest_if_any( "before round 1" );
         wait 0.1;
     }
     wait 1;
-    self awd_take_vest_if_any( "1 s into round 1" );
+    // PAUSED: self awd_take_vest_if_any( "1 s into round 1" );
 
-    self armor::external_setarmorplates( level.awd_test_plates );
+    // PAUSED: self armor::external_setarmorplates( level.awd_test_plates );
     self currency::add_currency_amount( #"essence", level.awd_test_essence, #"armor_diag" );
     awd_log( "READY | " + self awd_describe_armor() );
-    self iprintlnbold( "[ARMOR TEST] no vest, " + level.awd_test_plates + " plates, +" + level.awd_test_essence + " Essence" );
+    // PAUSED: self iprintlnbold( "[ARMOR TEST] no vest, " + level.awd_test_plates + " plates, +" + level.awd_test_essence + " Essence" );
 }
 
 function private awd_take_vest_if_any( moment )

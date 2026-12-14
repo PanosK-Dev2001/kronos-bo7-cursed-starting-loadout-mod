@@ -359,9 +359,12 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   stock order (level 2 blue, level 3 purple). It probably follows the per-player
   HUD number `ui_armor_current_level`; with relics (`ui_zm_relic_tier` 1+) the
   wall also sells the gold vest after level 3.
-- **Being tried in 0.8, not proven:** purple for a level 1 owner by sending that
-  HUD number 2 near a wall (check that the HUD still looks right); orange for
-  level 2 and up with the wall's own `"orange"` state (shared by all players).
+- **0.8 result (log, 2026-12-13):** sending HUD number 2 to a level 1 owner near
+  a wall ran without a crash; its look on the wall and the HUD is not described
+  yet. The orange step (the wall's own `"orange"` state from level 2 on) **never
+  ran**, a bug in the tool.
+- **Paused in 0.9:** all armor changes are commented out (marked `PAUSED` in the
+  tool), only the 20000 test Essence is left, so the normal game can be seen.
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade
   effect uses it that way). 0.2 and 0.6 hung their extra vests along it, so one
   floated in front of the wall and the other was hidden inside it.
@@ -376,7 +379,8 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   "II" changed to "I". 0.6 tried the value behind it
   (`_DataSources.cg.hud.hints.interactiveObject.title`) but that holds a hash,
   not text. 0.7 never found that widget. 0.8 catches it when the
-  game builds it, or searches the screen for the text.
+  game builds it: that worked, the log
+  shows the title being replaced.
 - The game's English texts are in `ate47/bo7-source`, `localize/ens/` (Zombies:
   `ens_ingame_zm.json`). Look there before guessing a text name.
 

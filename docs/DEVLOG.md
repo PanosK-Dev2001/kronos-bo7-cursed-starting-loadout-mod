@@ -231,3 +231,4 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | 0.6: the Level I title was never replaced | The title source holds a hash in a match, not text. 0.7 rewrites the prompt widget |
 | 0.7: the chalk of the older objects has another outline | Keep the real wall and change its colour, don't replace it |
 | 0.7: the title part never found the prompt, and logged nothing about it | Log the failures too, not only the success |
+| 0.8: the wall never got its orange look | Cause not found yet: `awd_color_for_level_2_owners()` logged nothing after the purchases. Fix before switching the armor changes on again (paused in 0.9) |
