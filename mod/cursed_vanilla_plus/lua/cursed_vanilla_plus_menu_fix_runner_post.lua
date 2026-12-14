@@ -10,10 +10,14 @@
 -- so the fixes put themselves in a global table, CursedVanillaPlusMenuFixes,
 -- and this file picks them up from there. One fix is a table with:
 --   module_name      the game module the function is in, such as "Lobby"
---   function_hash    the function's name in the game, as a hash
---   change_answers   function( answers, log_line, controller ): changes the
---                    list "answers", which holds all the function returned.
---                    "controller" is the number of the player who asks.
+--   function_hash    the function's name in the game, as a hash; or
+--   function_name    the same as plain text, for the few that have one
+--   only_for         optional, a hash: leave every call alone that does not
+--                    have this as its first argument
+--   change_answers   function( answers, log_line, ... ): changes the list
+--                    "answers", which holds all the function returned. "..." is
+--                    what the game gave the function, often starting with the
+--                    number of the player (controller).
 --   game_hash        filled in by this file: game_hash( kind, name ) gives the
 --                    game's own hash of a name.
 --
@@ -79,11 +83,13 @@ do
   local function hook_fix(fix_name, fix, log_line)
     local module = rawget(_G, fix.module_name)
     if type(module) ~= "table" then return false, "no module " .. fix.module_name end
-    local function_key = game_hash("PushXHash", fix.function_hash)
+    local function_key = fix.function_name or game_hash("PushXHash", fix.function_hash)
+    local only_for = fix.only_for and game_hash("PushXHash", fix.only_for)
     local original_function = rawget(module, function_key)
-    if type(original_function) ~= "function" then return false, "no function " .. fix.function_hash .. " in " .. fix.module_name end
+    if type(original_function) ~= "function" then return false, "no function " .. (fix.function_name or fix.function_hash) .. " in " .. fix.module_name end
 
     local function wrapper(...)
+      if only_for ~= nil and (...) ~= only_for then return original_function(...) end
       local answers = keep_all_results(original_function(...))
       if not state.active then return unpack(answers, 1, answers.count) end
       -- The fix gets a copy, so a fix that stops halfway changes nothing.
@@ -91,7 +97,7 @@ do
       -- Looked up every time: the fix's file may have been loaded again.
       local current_fix = fixes[fix_name]
       current_fix.game_hash = game_hash
-      local succeeded, error_message = pcall(current_fix.change_answers, changed_answers, log_line, (...))
+      local succeeded, error_message = pcall(current_fix.change_answers, changed_answers, log_line, ...)
       if succeeded then return unpack(changed_answers, 1, answers.count) end
       log_line("ERROR: " .. tostring(error_message))
       return unpack(answers, 1, answers.count)
