@@ -232,3 +232,4 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | 0.7: the chalk of the older objects has another outline | Keep the real wall and change its colour, don't replace it |
 | 0.7: the title part never found the prompt, and logged nothing about it | Log the failures too, not only the success |
 | 0.8: the wall never got its orange look | Cause not found yet: `awd_color_for_level_2_owners()` logged nothing after the purchases. Fix before switching the armor changes on again (paused in 0.9) |
+| Starting without a vest changed the blue drawing, and we took that for the normal one | Compare with an unmodded match first. Sending vest number 0 to the HUD probably picks another drawing than the normal 1 |

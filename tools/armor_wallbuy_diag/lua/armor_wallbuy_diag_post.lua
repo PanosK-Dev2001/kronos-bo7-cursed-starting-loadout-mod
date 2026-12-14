@@ -1,9 +1,5 @@
 -- Armor Wall Buy diagnostic, the screen part.
 --
--- PAUSED since 0.9 (2026-12-14): this file changes nothing on the screen. To
--- switch it on again, remove the "-- PAUSED: " in front of the two lines at the
--- end of this file.
---
 -- The game has the titles "Level II Armor Vest" and "Level III Armor Vest", but
 -- no "Level I". While you own no vest, the GSC part gives the wall the text of
 -- the vest pickup ("Armor Vest: Lv1."). This file then writes the game's own
@@ -214,7 +210,7 @@ do
     if not succeeded then log_once("ERROR: " .. tostring(error_message)) end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again
   end
-  -- PAUSED: catch_prompt_when_built()
-  log_line("screen part 0.9 loaded, PAUSED; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
-  -- PAUSED: check_again()
+  catch_prompt_when_built()
+  log_line("screen part 1.0 ready; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
+  check_again()
 end

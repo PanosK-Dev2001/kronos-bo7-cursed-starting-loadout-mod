@@ -363,8 +363,15 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   a wall ran without a crash; its look on the wall and the HUD is not described
   yet. The orange step (the wall's own `"orange"` state from level 2 on) **never
   ran**, a bug in the tool.
-- **Paused in 0.9:** all armor changes are commented out (marked `PAUSED` in the
-  tool), only the 20000 test Essence is left, so the normal game can be seen.
+- **The wanted blue (user, 2026-12-14):** the tall outline of a normal match. A
+  normal match starts with vest level 1 (0.9 log), so HUD number 1. Our start
+  without a vest sends 0, which draws another blue outline. So probably the
+  drawing follows the number: 0 other blue, 1 tall blue, 2 and 3 tall purple.
+- **1.0 (being tested):** shows the blues in turn while you own no vest: the real
+  wall with number 0, with number 1, and the older `rare` vest beside it. The
+  purple and orange steps stay commented out (`PAUSED`) until the blue is settled.
+- **Wanted flow (user):** no vest, buy blue (level 1), the wall turns purple, buy
+  it (level 2), the wall turns orange, buy it (level 3).
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade
   effect uses it that way). 0.2 and 0.6 hung their extra vests along it, so one
   floated in front of the wall and the other was hidden inside it.

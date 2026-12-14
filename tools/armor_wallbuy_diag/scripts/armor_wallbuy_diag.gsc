@@ -2,11 +2,8 @@
 // Unlike our other diagnostics this one CHANGES the match, to try out the v0.3
 // idea: start with no armor vest, and buy level 1 (green), then level 2 (blue),
 // then level 3 (purple) from the armor wall buy.
-// PAUSED since 0.9 (2026-12-14): the user wants to see the normal game first.
-// Every line that changes the match is commented out and marked "PAUSED", only
-// the 20000 test Essence is still given. The functions are all still here, they
-// are just not called. To switch everything on again: remove the "// PAUSED: "
-// in front of those lines, here and in lua/armor_wallbuy_diag_post.lua.
+// 1.0 only answers Q6. The purple and orange steps stay switched off until the
+// blue one is settled: those lines are commented out and marked "PAUSED".
 //
 // Output: cod25/kronos/armor_diag/report_<mode>.json (keys l000, l001, ... in order).
 //
@@ -18,6 +15,8 @@
 //      (round start, respawn)?
 //  Q4. What happens to plates you carry without a vest?
 //  Q5. Can the real wall be blue, then purple, then orange?
+//  Q6. Which blue drawing is the one of a normal match, and can we show it
+//      while you own no vest?
 //
 // "Vest level" is the game's player.platecarrierlevel: 0 none, 1 green,
 // 2 blue, 3 purple.
@@ -52,6 +51,8 @@ function init()
     level.awd_test_plates = 2;              // to try using a plate without a vest
     level.awd_seconds_between_wall_checks = 5;
     level.awd_near_wall_distance = 600;
+    level.awd_seconds_per_drawing = 7;
+    level.awd_side_chalk_distance = 70;
     level.awd_max_seconds_waiting_for_prices = 60;
     level.awd_max_log_lines = 600;
     level.awd_report_store = "armor_diag";  // folder under cod25/kronos/
@@ -69,9 +70,10 @@ function init()
     }
     level callback::add( #"player_spawned", &awd_on_player_spawned );
     level callback::add( "wallbuy_armor_purchased", &awd_on_armor_purchased );
-    // PAUSED: level thread awd_add_level_1_price();
-    // PAUSED: level thread awd_use_our_hint_on_all_walls();
+    level thread awd_add_level_1_price();
+    level thread awd_use_our_hint_on_all_walls();
     // PAUSED: level thread awd_color_for_level_2_owners();
+    level thread awd_show_blue_drawings();
 }
 
 function private awd_is_cursed_mode()
@@ -324,6 +326,109 @@ function private awd_is_near_a_wall()
 }
 
 // ---------------------------------------------------------------------
+// Q6: which blue drawing?
+// ---------------------------------------------------------------------
+
+// The real wall seems to pick its drawing from the vest number the HUD gets,
+// "ui_armor_current_level". A normal match starts with vest level 1, so number 1:
+// the tall blue outline the user wants. Our start without a vest sent number 0,
+// and that gave another blue outline.
+// So while you own no vest, show every blue we know of, one after the other:
+//   1  the real wall with number 0
+//   2  the real wall with number 1 (expected: the right one)
+//   3  the older chalk vest "rare", hung on both sides of the real wall
+// Number 1 without a vest should be safe: the screen gets the same values as
+// from a level 1 vest that is completely broken, which is normal in a match.
+// Still, every step is logged and saved BEFORE it runs.
+function private awd_show_blue_drawings()
+{
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    wait 3;    // after the vest is taken away
+    level.awd_side_chalks = [];
+    while ( awd_everybody_has_no_vest() )
+    {
+        awd_show_blue( "BLUE 1 of 3: real wall, number 0", 0 );
+        if ( awd_everybody_has_no_vest() )
+        {
+            awd_show_blue( "BLUE 2 of 3: real wall, number 1", 1 );
+        }
+        if ( awd_everybody_has_no_vest() )
+        {
+            awd_hang_side_chalks();
+            awd_show_blue( "BLUE 3 of 3: the two vests BESIDE the real wall", 1 );
+            awd_remove_side_chalks();
+        }
+    }
+    awd_log_and_save( "BLUE stopped, somebody owns a vest" );
+}
+
+// Shows one drawing for a few seconds, or until somebody buys a vest.
+function private awd_show_blue( label, hud_vest_number )
+{
+    awd_log_and_save( label + ", sending" );
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) == 0 )
+        {
+            player setclientomnvar( "ui_armor_current_level", hud_vest_number );
+            player iprintlnbold( "[ARMOR TEST] " + label );
+        }
+    }
+    awd_log_and_save( label + ", sent" );
+    level.awd_drawing_ends_at = gettime() + level.awd_seconds_per_drawing * 1000;
+    while ( gettime() < level.awd_drawing_ends_at && awd_everybody_has_no_vest() )
+    {
+        wait 0.1;
+    }
+}
+
+function private awd_everybody_has_no_vest()
+{
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && ( player.platecarrierlevel ?? 0 ) > 0 )
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+function private awd_hang_side_chalks()
+{
+    awd_log_and_save( "BLUE hanging the side vests" );
+    foreach ( armor_wall in awd_find_armor_walls() )
+    {
+        awd_hang_side_chalk( armor_wall, 1 );
+        awd_hang_side_chalk( armor_wall, -1 );
+    }
+    awd_log_and_save( "BLUE side vests=" + level.awd_side_chalks.size );
+}
+
+// side: 1 or -1, the two sides of the wall buy. You can't buy from these.
+function private awd_hang_side_chalk( armor_wall, side )
+{
+    out_of_wall = anglestoright( armor_wall.angles );
+    along_wall = ( out_of_wall[ 1 ], 0 - out_of_wall[ 0 ], 0 );    // the same direction, turned 90 degrees
+    level.awd_new_chalk = spawnscriptable( "wallbuy_zm_t10_armor_rare", armor_wall.origin + along_wall * ( side * level.awd_side_chalk_distance ), armor_wall.angles );
+    if ( isdefined( level.awd_new_chalk ) )
+    {
+        level.awd_new_chalk setscriptablepartstate( "wallbuy", "base" );
+        level.awd_side_chalks[ level.awd_side_chalks.size ] = level.awd_new_chalk;
+    }
+}
+
+function private awd_remove_side_chalks()
+{
+    foreach ( side_chalk in level.awd_side_chalks )
+    {
+        side_chalk freescriptable();
+    }
+    level.awd_side_chalks = [];
+}
+
+// ---------------------------------------------------------------------
 // Q3 / Q4: starting without a vest
 // ---------------------------------------------------------------------
 function private awd_on_player_spawned( params )
@@ -358,11 +463,11 @@ function private awd_start_without_vest()
     level endon( #"game_ended" );
     while ( !level utility::flag( "begin_round_logic" ) )
     {
-        // PAUSED: self awd_take_vest_if_any( "before round 1" );
+        self awd_take_vest_if_any( "before round 1" );
         wait 0.1;
     }
     wait 1;
-    // PAUSED: self awd_take_vest_if_any( "1 s into round 1" );
+    self awd_take_vest_if_any( "1 s into round 1" );
 
     // PAUSED: self armor::external_setarmorplates( level.awd_test_plates );
     self currency::add_currency_amount( #"essence", level.awd_test_essence, #"armor_diag" );
