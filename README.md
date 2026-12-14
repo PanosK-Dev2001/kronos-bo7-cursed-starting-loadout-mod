@@ -43,6 +43,7 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 | Level III, when the match sells gold | Gold | 45000 | Gold |
 
 - The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
+- **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 - **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
 
 ## Install
@@ -84,11 +85,12 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Four settings, each at the top of its file:
+Five settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
 | `level.csl_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_starting_loadout/debug_<mode>.json` |
+| `level.csl_self_revive_icon_on_portrait` in `scripts/cursed_starting_loadout.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.csl_level_1_vest_price` in `scripts/cursed_starting_loadout_armor.gsc` | `2500` | Price of the level 1 vest |
 | `level.csl_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
 | `DEBUG_LOG` in `lua/cursed_starting_loadout_menu_debug_log_post.lua` | `true` | Writes a few `[csl]` lines to `cod25/poi_reg.log` when the loadout menus open |

@@ -425,3 +425,21 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
 
 Not tested yet: co-op (2+ players); Cursed Reimagined on with a non-pistol
 starting weapon; the version without settings switches (same logic).
+
+## The player card and the self-revive icon
+
+From the public dump of the game's screen files (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`,
+folder `Sourcecode/SAT_S6_Last`, facts only, no license). Being tested in-game.
+
+- **Card:** widget type `0xD30BF3E68FB029BB` (`BRHUDHealthAndArmorContainer`).
+  Its parts are fields of it, by hash.
+- **Armor plates:** field `0xA515856DFE7F1A41` (`BRHealthEquipment`).
+- **Self-revive icon:** field `0xC1507E7953500A40` (`StatusIconRevive`), a plain
+  picture. The game's animations can move it, for example when a counter changes.
+- **Portrait:** field `0x0CD5C9989138A349` (health bars), in it
+  `0x489F6653667638E3` (`ZMOperatorPortrait`), in it the picture `0xB5A5CF4077B52CB2`.
+- **Position:** `getCurrentGlobalRect()` gives a widget's place on the screen,
+  `SetAnchorsAndPosition( 0, 1, 0, 1, left, right, top, bottom )` moves it, counted
+  from its parent's top left corner.
+- **Script to screen:** a dvar set with `setdvar( "name", "1" )` can be read in Lua
+  with `Dvar.GetDvarString( xhashdvar( "name" ) )`.

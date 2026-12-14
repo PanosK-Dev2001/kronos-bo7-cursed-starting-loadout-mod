@@ -41,6 +41,7 @@ function init()
 {
     // SETTINGS
     level.csl_debug = 1;    // 1 = write cod25/kronos/cursed_starting_loadout/debug_<mode>.json
+    level.csl_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -66,10 +67,14 @@ function init()
     level.csl_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
 
     level.csl_gametype = game_utility::getgametype();
+    // The screen part reads this value (a dvar: a value scripts and screen share).
+    // Off first, so no other mode keeps the 1 of an earlier match.
+    setdvar( "csl_self_revive_icon_on_portrait", "0" );
     if ( !csl_is_cursed_mode() )
     {
         return;
     }
+    setdvar( "csl_self_revive_icon_on_portrait", level.csl_self_revive_icon_on_portrait ? "1" : "0" );
     // The debug log lives in its own file: cursed_starting_loadout_debug_log.gsc.
     csl_debug_log::start_if_enabled();
     csl_debug_log::add_line( "INIT mode=" + level.csl_gametype );

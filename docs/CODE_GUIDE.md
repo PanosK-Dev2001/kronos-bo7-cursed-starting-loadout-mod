@@ -13,7 +13,8 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `scripts/cursed_starting_loadout_debug_log.gsc` | The debug log only (namespace `csl_debug_log`). Changes nothing in the game |
 | `lua/cursed_starting_loadout_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_starting_loadout_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
-| `lua/cursed_starting_loadout_menu_debug_log_post.lua` | The debug log of both Lua parts. Changes nothing in the game |
+| `lua/cursed_starting_loadout_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
+| `lua/cursed_starting_loadout_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
 
 The main file loads the second with
 `#using custom_scripts\cursed_starting_loadout_debug_log;` and calls it as
@@ -61,37 +62,37 @@ every 1 s   csl_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 35 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 40 | Settings (`level.csl_debug`), constants, reads the gametype, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
-| `csl_is_cursed_mode()` | 85 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `csl_is_pistol( weapon_name )` | 93 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `csl_is_melee( weapon_name )` | 102 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `csl_mp_name( weapon_name )` | 113 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `init()` | 40 | Settings (`level.csl_debug`), constants, reads the gametype, switches the self-revive icon part on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
+| `csl_is_cursed_mode()` | 90 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `csl_is_pistol( weapon_name )` | 98 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `csl_is_melee( weapon_name )` | 107 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `csl_mp_name( weapon_name )` | 118 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_loadout_built_callback()` | 126 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
-| `csl_on_loadout_built( loadout_struct )` | 140 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `csl_hook_loadout_built_callback()` | 131 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.csl_previous_loadout_built_callback`, installs `csl_on_loadout_built` |
+| `csl_on_loadout_built( loadout_struct )` | 145 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_on_player_spawned( params )` | 183 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
-| `csl_mode_forces_starting_weapons()` | 215 | Reads the game's hashed "forced starting weapons" flag |
-| `csl_is_loading_saved_round()` | 222 | Asks the game whether a saved round is loading |
-| `csl_cancel_swap_after_window()` | 229 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `csl_on_player_spawned( params )` | 188 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `csl_pistol_swap_pending` / `csl_melee_swap_pending` and starts the 5 s window |
+| `csl_mode_forces_starting_weapons()` | 220 | Reads the game's hashed "forced starting weapons" flag |
+| `csl_is_loading_saved_round()` | 227 | Asks the game whether a saved round is loading |
+| `csl_cancel_swap_after_window()` | 234 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `csl_hook_add_base_attachments()` | 251 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `csl_on_add_base_attachments( requested_weapon )` | 276 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 312 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `csl_build_with_zombie_build( weapon_mp_name )` | 364 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `csl_is_usable_weapon( candidate_weapon )` | 397 | Defined, a weapon, and not the "no weapon" placeholder |
+| `csl_hook_add_base_attachments()` | 256 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `csl_on_add_base_attachments( requested_weapon )` | 281 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `csl_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `csl_swap_weapon( slot, weapon_name, loadout_weapon )` | 317 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `csl_build_with_zombie_build( weapon_mp_name )` | 369 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `csl_is_usable_weapon( candidate_weapon )` | 402 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_starting_loadout_armor.gsc`
 
@@ -261,6 +262,34 @@ Rules to keep:
    call between it and the wrapper (also `return f()`) shifts that number, so
    retest the tactical / lethal lock after such a change.
 4. **Never read screen texts to decide something.** They differ per language.
+
+## Functions: `cursed_starting_loadout_self_revive_icon_post.lua`
+
+Runs during the match, and only acts when our script has set the dvar
+`csl_self_revive_icon_on_portrait` to 1 (setting
+`level.csl_self_revive_icon_on_portrait`, Cursed modes only). The game still
+decides when the icon shows.
+
+The card's scale is unknown and the game moves the icon back when its state
+changes. So every 50 ms the file measures the icon and the portrait on the
+screen, and corrects the icon's place until it fits.
+
+| Function | Does |
+|---|---|
+| `log_line( message )` | Passes a line to the shared log, at most 12 per match |
+| `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
+| `measure( widget )` | Where a widget really is on the screen, or nothing while it isn't |
+| `is_same_rectangle`, `describe` | Compare two such rectangles; write one in the log |
+| `remember_card( card )` | Keeps the new player card, its icon and its portrait |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the card |
+| `read_switch()` | Reads the dvar |
+| `put_icon( place )` | Moves the icon, counted from the card's top left corner |
+| `wanted_rectangle( portrait )` | The portrait's bottom right corner, with `ICON_SIZE` and `ICON_OVERHANG` |
+| `keep_icon_on_portrait()` | One check: put back, correct, or leave alone |
+| `state.stop()` | Undoes the wrapper when the file is loaded again |
+
+Look settings at the top of the file: `ICON_SIZE` (part of the portrait's width)
+and `ICON_OVERHANG` (how much of the icon sticks out of the corner).
 
 ## Functions: `cursed_starting_loadout_menu_debug_log_post.lua`
 
