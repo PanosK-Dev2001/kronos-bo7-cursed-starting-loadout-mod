@@ -369,10 +369,19 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   drawing follows the number: 0 other blue, 1 tall blue, 2 and 3 tall purple.
 - **Blue settled (1.0, user):** the real wall with HUD number 1. Sending 1 to a
   player without a vest ran several times without a crash.
-- **1.1 (being tested):** near a wall (1000 units) send the vest level plus one:
-  1 blue, 2 purple. When everybody owns level 2, the walls get their own
-  `"orange"` state; its outline is not confirmed yet. If that is the wrong
-  outline, `wallbuy_zm_sat_armor_legendary` is orange with the tall one.
+- **Base flow settled (1.1, user, Cursed and Mister Peeks Mayhem):** near a wall
+  (1000 units) send the vest level plus one: 1 blue, 2 purple. When everybody
+  owns level 2, the walls get their own `"orange"` state. HUD and outline fine.
+- **Gold vest:** for sale (45000) after level 3 when `level.zm_relic_tier` is 1 or
+  higher, or as the only vest with the gold-only relic
+  (`level.zm_mode_modifiers.var_2dc492758425fa76`). Owning it:
+  `player.var_a1faa64d8c07872e`. Buying works; in 1.1 our orange stayed on the
+  wall. With the gold-only relic the game itself sets `"orange"`. Which look is
+  the real gold is open: 1.2 shows four candidates in turn.
+- **Hiding the armor plates on the HUD:** the gold-only relic sets the per-player
+  `ui_show_armor_global` to 0 and runs the callback `toggle_squad_armor` (a struct
+  with `player` and `activate`). 1.2 does the same while you own no vest (being
+  tested).
 - **Wanted flow (user):** no vest, buy blue (level 1), the wall turns purple, buy
   it (level 2), the wall turns orange, buy it (level 3).
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade

@@ -233,3 +233,5 @@ purple. Engine facts are in `NOTES.md`, "Armor and the armor wall buy".
 | 0.7: the title part never found the prompt, and logged nothing about it | Log the failures too, not only the success |
 | 0.8: the wall never got its orange look | Probably the local variable changed inside a `foreach`, which can come back undefined (as in 0.1; the compiled code looks right). 1.1 uses only `return` from inside the loop |
 | Starting without a vest changed the blue drawing, and we took that for the normal one | Compare with an unmodded match first. Sending vest number 0 to the HUD probably picks another drawing than the normal 1 |
+| 1.1: the wall stayed orange when gold was for sale | Our orange look was set once and never taken back. The look must follow what the wall sells now, gold included |
+| With the gold-only relic and no vest, our title would have said Level I on a wall that sells gold | Step aside in the title part while that relic is on |
