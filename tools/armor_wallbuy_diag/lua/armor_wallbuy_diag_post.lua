@@ -211,6 +211,6 @@ do
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again
   end
   catch_prompt_when_built()
-  log_line("screen part 1.0 ready; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
+  log_line("screen part 1.1 ready; hash of the level 1 text: " .. tostring(to_hash(LEVEL_1_PICKUP_TEXT)))
   check_again()
 end

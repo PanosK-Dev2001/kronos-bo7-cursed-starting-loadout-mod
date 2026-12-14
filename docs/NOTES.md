@@ -367,9 +367,12 @@ facts only, never copy code. The files here are `mp/wallbuy.gsc`,
   normal match starts with vest level 1 (0.9 log), so HUD number 1. Our start
   without a vest sends 0, which draws another blue outline. So probably the
   drawing follows the number: 0 other blue, 1 tall blue, 2 and 3 tall purple.
-- **1.0 (being tested):** shows the blues in turn while you own no vest: the real
-  wall with number 0, with number 1, and the older `rare` vest beside it. The
-  purple and orange steps stay commented out (`PAUSED`) until the blue is settled.
+- **Blue settled (1.0, user):** the real wall with HUD number 1. Sending 1 to a
+  player without a vest ran several times without a crash.
+- **1.1 (being tested):** near a wall (1000 units) send the vest level plus one:
+  1 blue, 2 purple. When everybody owns level 2, the walls get their own
+  `"orange"` state; its outline is not confirmed yet. If that is the wrong
+  outline, `wallbuy_zm_sat_armor_legendary` is orange with the tall one.
 - **Wanted flow (user):** no vest, buy blue (level 1), the wall turns purple, buy
   it (level 2), the wall turns orange, buy it (level 3).
 - **A wall's `anglestoright()` points out of the wall** (the stock upgrade

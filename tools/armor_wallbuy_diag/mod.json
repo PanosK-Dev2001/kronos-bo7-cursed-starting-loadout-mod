@@ -1,7 +1,7 @@
 {
   "name": "Armor Wall Buy Diagnostic",
   "author": "AmazzingKappa (PanosK-Dev2001)",
-  "version": "1.0",
+  "version": "1.1",
   "type": "ui",
-  "description": "Test build, Cursed modes only. Starts you with no armor vest, shows every blue vest drawing at the armor wall buy in turn, sells a level 1 vest and gives 20000 Essence. Logs to cod25/kronos/armor_diag/report_<mode>.json."
+  "description": "Test build, Cursed modes only. Starts you with no armor vest and 20000 Essence. The armor wall buy sells level 1 (blue), then 2 (purple), then 3 (orange). Logs to cod25/kronos/armor_diag/report_<mode>.json."
 }
