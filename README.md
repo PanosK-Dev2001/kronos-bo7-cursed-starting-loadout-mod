@@ -47,8 +47,12 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 | Level III, when the match sells gold | Gold | 45000 | Gold |
 
 - The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
-- **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 - **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
+
+### HUD
+
+- **No compass.** Only the name of the area you are in stays at the top of the screen.
+- **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
 ## Install
 
@@ -93,12 +97,13 @@ plain `.\deploy.ps1` works too.
 
 ## Settings
 
-Five settings, each at the top of its file:
+Six settings, each at the top of its file:
 
 | Setting | Default | Does |
 |---|---|---|
 | `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
+| `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
 | `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
 | `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes a few `[cvp]` lines to `cod25/poi_reg.log` when the loadout menus open |

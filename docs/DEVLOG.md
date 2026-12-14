@@ -269,3 +269,9 @@ user decided to keep everything in one mod that improves the normal Cursed modes
 
 Older entries in this file keep the old names. To Kronos it is a new mod: turn it
 on again in the launcher, and delete the old folder.
+
+### Only the area name, no compass (2026-12-14, branch `feature/area-name-without-compass`)
+The user wanted the compass gone but the area name kept. The name is inside the
+compass, so hiding the compass as a whole would hide it too: we hide the parts
+around it. Going through all parts, instead of a fixed list, can't miss one.
+First version leaves the name where it was; the place is decided later.

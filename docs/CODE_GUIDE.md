@@ -14,6 +14,7 @@ The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without a
 | `lua/cursed_vanilla_plus_menu_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
+| `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
 | `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
 
 The main file loads the second with
@@ -62,37 +63,37 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 35 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 40 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon part on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
-| `cvp_is_cursed_mode()` | 90 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `cvp_is_pistol( weapon_name )` | 98 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `cvp_is_melee( weapon_name )` | 107 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `cvp_mp_name( weapon_name )` | 118 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `init()` | 40 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads and the armor part |
+| `cvp_is_cursed_mode()` | 93 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `cvp_is_pistol( weapon_name )` | 101 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `cvp_is_melee( weapon_name )` | 110 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `cvp_mp_name( weapon_name )` | 121 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_loadout_built_callback()` | 131 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
-| `cvp_on_loadout_built( loadout_struct )` | 145 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `cvp_hook_loadout_built_callback()` | 134 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
+| `cvp_on_loadout_built( loadout_struct )` | 148 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_on_player_spawned( params )` | 188 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
-| `cvp_mode_forces_starting_weapons()` | 220 | Reads the game's hashed "forced starting weapons" flag |
-| `cvp_is_loading_saved_round()` | 227 | Asks the game whether a saved round is loading |
-| `cvp_cancel_swap_after_window()` | 234 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `cvp_on_player_spawned( params )` | 191 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
+| `cvp_mode_forces_starting_weapons()` | 223 | Reads the game's hashed "forced starting weapons" flag |
+| `cvp_is_loading_saved_round()` | 230 | Asks the game whether a saved round is loading |
+| `cvp_cancel_swap_after_window()` | 237 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_add_base_attachments()` | 256 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `cvp_on_add_base_attachments( requested_weapon )` | 281 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 317 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `cvp_build_with_zombie_build( weapon_mp_name )` | 369 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `cvp_is_usable_weapon( candidate_weapon )` | 402 | Defined, a weapon, and not the "no weapon" placeholder |
+| `cvp_hook_add_base_attachments()` | 259 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `cvp_on_add_base_attachments( requested_weapon )` | 284 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 320 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `cvp_build_with_zombie_build( weapon_mp_name )` | 372 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `cvp_is_usable_weapon( candidate_weapon )` | 405 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_vanilla_plus_armor.gsc`
 
@@ -291,6 +292,28 @@ screen, and corrects the icon's place until it fits.
 
 Look settings at the top of the file: `CROSS_SIZE` (part of the portrait's width)
 and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
+
+## Functions: `cursed_vanilla_plus_area_name_post.lua`
+
+Hides the compass at the top of the screen, except the name of the area. Runs
+only while our script has set the dvar `cvp_show_only_area_name` to 1 (setting
+`level.cvp_show_only_area_name`, Cursed modes only). The name is a text inside
+the compass, so the file hides everything around it, part by part, every 50 ms:
+the game's animations can show a part again. The game itself fills, shows and
+hides the name. Nothing is put back when switched off; a new match builds a new
+compass. Log lines: `[cvp] area name: ...`, at most 20 per match.
+
+| Function | Does |
+|---|---|
+| `log_line`, `to_hash`, `get_field`, `call_method`, `keep_all_results` | As in the self-revive icon file |
+| `describe_place( widget )` | Where a widget is on the screen, as text for the log |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the compass |
+| `remember_compass( widget )` | Keeps a new compass |
+| `read_switch()` | Reads the dvar our script sets, every second |
+| `hide_parts_except( widget, part_to_keep, name_to_keep )` | Goes through everything directly inside the widget and makes it see-through, except one part |
+| `show_only_area_name( compass )` | Does that for the compass (keeps the heading) and for the heading (keeps the area name) |
+| `update_compasses()` | Every 50 ms: the above for each compass on the screen; forgets closed ones |
+| `state.stop()` | Takes our wrapper out again when the file is loaded a second time |
 
 ## Functions: `cursed_vanilla_plus_menu_debug_log_post.lua`
 

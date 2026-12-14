@@ -42,6 +42,7 @@ function init()
     // SETTINGS
     level.cvp_debug = 1;    // 1 = write cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
     level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
+    level.cvp_show_only_area_name = 1;    // 1 = hide the compass at the top of the screen but keep the name of the area, 0 = the normal compass
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -67,14 +68,16 @@ function init()
     level.cvp_max_frames_waiting_for_cursed_reimagined = 10; // short, so without Cursed Reimagined we're still in before the hand-out (~1 s)
 
     level.cvp_gametype = game_utility::getgametype();
-    // The screen part reads this value (a dvar: a value scripts and screen share).
+    // The screen parts read these values (dvars: values scripts and screen share).
     // Off first, so no other mode keeps the 1 of an earlier match.
     setdvar( "cvp_self_revive_icon_on_portrait", "0" );
+    setdvar( "cvp_show_only_area_name", "0" );
     if ( !cvp_is_cursed_mode() )
     {
         return;
     }
     setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
+    setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
     // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
     cvp_debug_log::start_if_enabled();
     cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );

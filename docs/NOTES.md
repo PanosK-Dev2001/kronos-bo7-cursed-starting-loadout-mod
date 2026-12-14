@@ -448,3 +448,16 @@ folder `Sourcecode/SAT_S6_Last`, facts only, no license). Being tested in-game.
   from its parent's top left corner.
 - **Script to screen:** a dvar set with `setdvar( "name", "1" )` can be read in Lua
   with `Dvar.GetDvarString( xhashdvar( "name" ) )`.
+
+## The compass and the area name
+From a public copy of the HUD files, not checked in-game yet.
+
+- **Compass:** widget type `0x56CD14A086232B2F` (`Compass`), also a field of the Zombies HUD.
+  Holds the bar, its glow and letters, and the heading.
+- **Heading:** `0xDD1A75B992B1FD93` (`CompassDegree`), a field of the compass. Holds the
+  degrees (`0x44577C32585CA330`, or `0x0996E7B69336EEDA` for N, E, S, W) and the area name.
+- **Area name:** text `0x02BB694A8A1C1C5E` (the game's name: `LocationCallout`) in the heading.
+  The game sets its text and color, and shows or hides it.
+- Field `0x48EADE0F687544F8` of the compass seems to draw markers on the bar (a guess).
+- Every part keeps its own name in field `0x08B72E07B55C3AC0`. `getFirstChild` and
+  `getNextSibling` go through the parts of a widget. `SetAlpha( 0, 0 )` hides one at once.
