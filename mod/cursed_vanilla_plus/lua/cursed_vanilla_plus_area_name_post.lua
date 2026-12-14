@@ -26,14 +26,15 @@ do
   -- SETTINGS
   ---------------------------------------------------------------------------
   local SECONDS_VISIBLE = 5              -- after entering an area; 0 = always visible
-  local DISTANCE_FROM_TOP = 30           -- of the middle of the name, on a screen 1080 high
+  local DISTANCE_FROM_TOP = 33           -- of the middle of the name, on a screen 1080 high
   local FADE_IN_MS = 200
   local FADE_OUT_MS = 600
   -- The compass has an effect of the HUD theme (purple lightning, for example).
   local THEME_EFFECT_SIZE = 0.5          -- 1 = as big as on the compass, 0 = no effect
-  -- From the middle of the name to the line of the effect: 1 = right behind the
-  -- letters, 21 = just under them. The game always draws the name in front.
-  local THEME_EFFECT_BELOW_NAME = 1
+  -- From the middle of the name to the line of the effect: -2 = the name in the middle
+  -- of the purple lightning and its glow, 18 = the effect just under the name (negative:
+  -- the line is higher). The game always draws the name in front.
+  local THEME_EFFECT_BELOW_NAME = -2
 
   ---------------------------------------------------------------------------
   -- Names in the game (hashed, the comment says what we know about them)

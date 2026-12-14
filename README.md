@@ -107,7 +107,7 @@ Nine settings, each at the top of its file:
 | `level.cvp_level_1_vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | `2500` | Price of the level 1 vest |
 | `level.cvp_level_2_vest_price` in the same file | `5000` | Price of the level 2 vest (the game's own is 4000) |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
-| `DISTANCE_FROM_TOP` in the same file | `30` | How far the area name is from the top, on a screen 1080 high |
+| `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
 | `THEME_EFFECT_SIZE` in the same file | `0.5` | Size of the HUD theme's effect behind the area name; `0` = none |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes a few `[cvp]` lines to `cod25/poi_reg.log` when the loadout menus open |
 
