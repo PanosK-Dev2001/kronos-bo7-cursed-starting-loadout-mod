@@ -491,6 +491,49 @@ From the public copy of `zombie_mode_modifiers.gsc` and `points.gsc`, all confir
   empty name): the compiler takes `function_` for a hashed name. Never start a name with `function_` or `var_`.
 - To see what the compiler made: `acts.exe gscd -a <name>.out.gscc -o asm`.
 
+## GobbleGums that give a power-up
+
+From the public copy of `bgb.gsc` (hashed `script_aa3bac81ad4fc8e.gsc`) and one file per GobbleGum, confirmed in the
+logs of 2026-12-15:
+
+- **Each GobbleGum** registers with `bgb::register( name, "activated", 1, ..., &validation, &activation )`, which makes
+  the entry `level.bgb[ name ]`. Its field `var_eeaed1eb223197cd` is the activation; the game calls it on the player,
+  without arguments, in `bgb::function_eee93a5975c3c02b`, then sends the callback `on_gobblegum_activated`
+  (`params.name` is text, `params.rarity`). Changing the field changes what the GobbleGum does (log: our function ran).
+- **Six start a power-up at once** (`powerups::powerup_activate`): Kill Joy (`insta_kill`), Who's Keeping Score
+  (`double_points`), Cache Back (`full_ammo`), On the House (`free_perk`), Power Keg (`full_power`; only usable with a
+  field upgrade), Immolation Liquidation (`fire_sale`).
+- **The Black Ops 6 drop is still there**: the shared function `"bgb"` / `hash_6a2d092be9b7041e` (power-up, place, safe),
+  also reached through `bgb::function_9ecd75f64d86a93f`. Reign Drops uses it. With no place and safe = 1 it tries spots
+  about 100 units in front of the player on the navmesh, 6 times, and starts the power-up at once if none works; then
+  `powerups::powerup_drop( ..., "gobblegum" )`. In a match the power-up lay on the ground about 1 s after use (log, Kill Joy).
+- **Not every entry exists at the start.** In Cursed on Ashes of the Damned, Who's Keeping Score and Power Keg were missing
+  at t = 0 and there about 1 s later (log). So we look every second.
+- **Other scripts that touch GobbleGums** (checked 2026-12-15):
+  - The **Z-Tron arcade game** (`ztron_gobblegums.gsc`) sets its own `var_eeaed1eb223197cd` on every GobbleGum when its
+    game resets. We change a GobbleGum only while it holds the game's own function.
+  - **Challenges** (`zombie_challenges.gsc`) count `on_gobblegum_activated` and power-ups picked up with source
+    `"gobblegum"`; both still happen.
+  - The **training course** (`training_course.gsc`) gives a pack with these GobbleGums; it isn't a Cursed mode.
+
+## The GobbleGum HUD
+
+From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `Sourcecode/SAT_S6_Last`) and the
+`[cvp]` log of 2026-12-15 (screen 1920 x 1080):
+
+- **The slots on the right** are `ZMGobbleGumModalList` (type `0x91ac3e89b457d0b1`; its list is the field
+  `0x29dc929234996ed2`), with 3 items `ZMGobbleGumModalHUDItem` (`0x2b865f045351bbd5`), each 420 x 62, 64 apart.
+- **An empty slot:** the item's data field `0x83cf8e8f9081468b` holds the game's "no GobbleGum" value
+  (`GOBBLEGUM[0x145efcb6929e31e1]`, 10 in our matches), and `GOBBLEGUM[0xc1dbbf2e5176f527]( data, player )` is false.
+  GobbleGums in the slots had values like 29, 5 and 93. The game draws an empty slot as a dark circle with an "x".
+- **The START :: EQUIPPED frame** is `GobbleGumStartEquipped` (`0x5118c692e83630c8`). `GobbleGumPack` (695 wide) and
+  `EditGobbleGumLoadoutButton` (688 wide) build it pinned to their left edge, and the row of five GobbleGums (field
+  `0xda540426d753409c`) to their middle. In the menus they line up: the frame is 5 wider than the first three on each side.
+- **In the overview of a match** (Select) the pack is `GobbleGumPack` drawn **870** wide: the row moved, the frame did not.
+  It sat 88 too far left and 5 too low, its bottom on the pack's border. Moving it with `SetAnchorsAndPosition` works
+  (log: 88 off, then 0).
+- Hiding a slot with `SetAlpha( 0, 0 )` keeps the others where they are (log and user, Cursed and standard).
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

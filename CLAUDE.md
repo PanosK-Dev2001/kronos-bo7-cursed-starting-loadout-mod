@@ -7,6 +7,8 @@ HUD improvements. Everything goes into this one mod, and only the Cursed modes c
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
 one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
+The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
+Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
 
 ## Read first
 

@@ -9,13 +9,13 @@
 
 - [ ] 2.1 Change Who's Keeping Score, Cache Back, On the House, Power Keg and Immolation Liquidation; verify each one in-game
 - [ ] 2.2 Use one facing a wall and one while jumping; verify that the power-up can be reached or starts at once
-- [ ] 2.3 Update README, code guide, notes, devlog and `CLAUDE.md`; verify that they name the new setting, the screen fixes and the test results
+- [x] 2.3 Update README, code guide, notes, devlog and `CLAUDE.md`; verify that they name the new setting, the screen fixes and the test results
 
 ## 3. GobbleGum HUD (every Zombies mode)
 
 - [x] 3.1 Log the GobbleGum slots and the pack frame: which GobbleGum widgets are built, each slot's data, and the rectangles of the frame and the first three GobbleGums; verify in `poi_reg.log`
-- [ ] 3.2 Hide the empty slots; verify in a match after using GobbleGums that only the ones left are shown, in their places
-- [ ] 3.3 Line the frame up with the first three GobbleGums; verify in the overview in a match and in the pack menu
+- [x] 3.2 Hide the empty slots; verify in a match after using GobbleGums that only the ones left are shown, in their places
+- [x] 3.3 Line the frame up with the first three GobbleGums; verify in the overview in a match and in the pack menu
 
 ## 4. Whole check
 
