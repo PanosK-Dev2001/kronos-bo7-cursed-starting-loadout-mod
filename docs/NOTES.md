@@ -533,6 +533,10 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   It sat 88 too far left and 5 too low, its bottom on the pack's border. Moving it with `SetAnchorsAndPosition` works
   (log: 88 off, then 0).
 - Hiding a slot with `SetAlpha( 0, 0 )` keeps the others where they are (log and user, Cursed and standard).
+- **D-pad left** opens the GobbleGum menu in `LUI.GobbleGumLayer.TrapsInput` (Lua, not GSC): it sets the "menu open" value
+  (`0xc79f52deef151ec9`) and tells the server, without asking whether the player has a GobbleGum. The keyboard key
+  (`ToggleListExpansion`) does ask, and does nothing with none. `LUI.GobbleGumLayer[0x2a03d95d9e3a9a1c]( player )` says
+  whether the menu is open. Using a GobbleGum goes to the server as `luinotifyserver` (bgb.gsc).
 
 ## Test results (v0.1)
 

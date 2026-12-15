@@ -123,7 +123,8 @@ With any other theme you get the game's normal HUD. To have them with every them
 
 - **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
   you still have stay where they are, and a slot shows again when it gets a GobbleGum back.
-  Once every slot is empty, the "Open" prompt under them goes too.
+  Once every slot is empty, the "Open" prompt under them goes too, and D-pad left no longer opens an
+  empty GobbleGum menu.
 - **The START :: EQUIPPED frame** in the overview (Select during a match) covers the first three
   GobbleGums. The game drew it 88 pixels too far left and 5 too low, over two and a half GobbleGums.
 
@@ -219,6 +220,7 @@ Each setting is at the top of its file:
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
+| `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums |
 | `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 

@@ -15,11 +15,11 @@ In every Zombies mode and with every HUD theme, the match HUD SHALL hide each Go
 
 #### Scenario: All used
 - **WHEN** a player uses the GobbleGums in all slots
-- **THEN** no GobbleGum slot is shown, and the "Open" prompt under the slots is hidden too
+- **THEN** no GobbleGum slot is shown, and the "Open" prompt under the slots is hidden too, and D-pad left does not open the GobbleGum menu
 
 #### Scenario: A GobbleGum is gained later
 - **WHEN** a player gains a GobbleGum for an empty slot
-- **THEN** that slot is shown again, and so is the "Open" prompt
+- **THEN** that slot is shown again, and so is the "Open" prompt, and D-pad left opens the menu again
 
 ### Requirement: The frame covers the first three GobbleGums
 In every Zombies mode and with every HUD theme, the "START :: EQUIPPED" frame SHALL surround exactly the first three GobbleGums of the pack.

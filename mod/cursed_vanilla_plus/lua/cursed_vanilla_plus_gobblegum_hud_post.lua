@@ -5,7 +5,8 @@
 --   1. EMPTY SLOTS: the GobbleGum slots on the match HUD (right side) stayed on
 --      the screen as empty circles after you used the GobbleGum in them. We hide
 --      each empty slot. The other slots stay where they are. When every
---      slot is empty, the "Open" prompt under them goes too.
+--      slot is empty, the "Open" prompt under them goes too. And D-pad left,
+--      which opens the GobbleGum menu, does nothing then (section 4).
 --   2. THE FRAME: in the GobbleGum overview the "START :: EQUIPPED" frame
 --      covered about two and a half GobbleGums instead of the first three. The
 --      game pins the frame to the left edge of the pack and the row of
@@ -37,6 +38,7 @@ do
   ---------------------------------------------------------------------------
   local HIDE_EMPTY_SLOTS = true
   local HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY = true   -- the "Open" prompt under the slots, once every slot is empty
+  local BLOCK_OPEN_WHEN_ALL_EMPTY = true          -- D-pad left does nothing while every slot is empty
   local CENTRE_FRAME_ON_FIRST_THREE = true
 
   ---------------------------------------------------------------------------
@@ -54,6 +56,8 @@ do
   -- In the game's global table GOBBLEGUM:
   local NO_GOBBLEGUM = "0x145efcb6929e31e1"       -- the value SLOT_GOBBLEGUM has when the slot is empty
   local HAS_GOBBLEGUM = "0xc1dbbf2e5176f527"      -- the game's own check: ( gobblegum, player ) -> true when not empty
+  -- In the game's LUI.GobbleGumLayer:
+  local IS_MENU_OPEN = "0x2a03d95d9e3a9a1c"       -- ( player ) -> true while the GobbleGum menu is open
 
   ---------------------------------------------------------------------------
   -- Timings and limits
@@ -300,12 +304,72 @@ do
   end
 
   ---------------------------------------------------------------------------
+  -- 4. D-pad left does nothing while every slot is empty. The game opens the
+  -- GobbleGum menu in LUI.GobbleGumLayer.TrapsInput( layer, event, ... ): a
+  -- D-pad left press sets "menu open", without asking whether you have any
+  -- GobbleGum (its keyboard key does ask). An empty menu then acts strangely
+  -- once you pick a GobbleGum up. We wrap that function and keep that one
+  -- press from it. Everything else, the release too, goes to the game.
+  ---------------------------------------------------------------------------
+  local gobblegum_layer, original_traps_input, our_traps_input
+
+  -- True when the newest slot list of this player has slots and all are empty.
+  local function all_slots_empty(player)
+    for position = #state.slot_lists, 1, -1 do
+      local entry = state.slot_lists[position]
+      if entry.player == player then
+        local slots = children_of(get_field(entry.widget, SLOT_LIST))
+        if #slots > 0 then
+          for _, slot in ipairs(slots) do
+            if slot_has_gobblegum(slot, player) ~= false then return false end
+          end
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  local function is_open_press_to_block(layer, event)
+    if type(event) ~= "table" or event.qualifier ~= "dpad" or event.button ~= "left" or not event.down then return false end
+    local player = get_field(layer, "_controllerIndex") or 0
+    local is_menu_open = get_field(gobblegum_layer, IS_MENU_OPEN)
+    if type(is_menu_open) == "function" and is_menu_open(player) ~= false then return false end    -- open, or can't tell: the game's
+    if not all_slots_empty(player) then return false end
+    log_line("D-pad left kept from the game: no GobbleGum to open")
+    return true
+  end
+
+  local function hook_open_button()
+    gobblegum_layer = get_field(rawget(_G, "LUI"), "GobbleGumLayer")
+    local traps_input = get_field(gobblegum_layer, "TrapsInput")
+    if type(traps_input) ~= "function" then return end
+    original_traps_input = traps_input
+    our_traps_input = function(layer, event, ...)
+      if state.active then
+        local succeeded, block = pcall(is_open_press_to_block, layer, event)
+        if succeeded and block then return true end    -- true: the input was handled
+      end
+      return original_traps_input(layer, event, ...)
+    end
+    if pcall(function() gobblegum_layer.TrapsInput = our_traps_input end) then
+      log_line("D-pad left: ready")
+    else
+      our_traps_input = nil
+      log_line("D-pad left: the GobbleGum layer can't be changed, D-pad left stays as it is")
+    end
+  end
+
+  ---------------------------------------------------------------------------
   -- Start, and undo (used when this file is loaded again)
   ---------------------------------------------------------------------------
   function state.stop()
     state.active = false
     if our_build ~= nil and menu_builder.BuildRegisteredType == our_build then
       menu_builder.BuildRegisteredType = original_build
+    end
+    if our_traps_input ~= nil and gobblegum_layer.TrapsInput == our_traps_input then
+      pcall(function() gobblegum_layer.TrapsInput = original_traps_input end)
     end
     for widget in pairs(state.hidden) do pcall(show, widget) end
   end
@@ -318,6 +382,7 @@ do
     if not state.active then return end
     local succeeded, error_message = pcall(function()
       if original_build == nil then hook_widget_builder() end    -- MenuBuilder may come later than this file
+      if BLOCK_OPEN_WHEN_ALL_EMPTY and original_traps_input == nil then hook_open_button() end    -- the same for the GobbleGum layer
       if HIDE_EMPTY_SLOTS then hide_empty_slots() end
       if CENTRE_FRAME_ON_FIRST_THREE then
         for _, entry in ipairs(state.frames) do centre_frame(entry) end

@@ -528,9 +528,12 @@ each frame on the first three GobbleGums of its row.
 | `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, set again every check); give that alpha back |
 | `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`) and the small text beside the slots (`0xbd508949ec3104f9`) |
 | `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
-| `state.stop()` | Undoes the wrapper and shows hidden slots again when the file is loaded again |
+| `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
+| `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says block |
+| `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press gets `true` (handled); everything else, the release too, goes to the game |
+| `state.stop()` | Undoes both wrappers and shows hidden slots again when the file is loaded again |
 
-Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first) and `CENTRE_FRAME_ON_FIRST_THREE`.
+Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY` and `CENTRE_FRAME_ON_FIRST_THREE`.
 
 ## Functions: `cursed_vanilla_plus_area_name_post.lua`
 
