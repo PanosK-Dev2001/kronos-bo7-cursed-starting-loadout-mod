@@ -13,6 +13,6 @@
 
 ## 3. Whole check
 
-- [ ] 3.1 Play with Cursed Reimagined and its option "Zombie Builds = PaP"; verify that builds still wait for Pack-a-Punch
-- [ ] 3.2 Pick up a Wonder Weapon, and a weapon in a standard match; verify that both are unchanged
+- [ ] 3.1 With Cursed Reimagined and its option "Zombie Builds = PaP": verify that a picked-up weapon still gets the full build (not testable now: Cursed Reimagined is not installed)
+- [ ] 3.2 In a standard Zombies match, knock a box weapon out and pick it up; verify that it gets the build (log)
 - [ ] 3.3 Hornet: pick up a weapon with one of the four Easter egg charms; verify in the log that it was left alone

@@ -18,11 +18,20 @@
 //  - The Cursed modes' own script (zombie_mode_modifiers.gsc) marks quest
 //    weapons (item.from_quest) and carousel weapons on the item, and keeps
 //    lists of them by weapon.
+//  - Ruby, relic challenge (zm_relic_ruby_ee_challenges.gsc): puts a random
+//    Atlas, Orion or Timir on the ground (not marked as a quest weapon) and
+//    remembers that exact weapon. Left alone by name, and by the rule below.
+//  - Other quests (relic knife, Ruby Wonder Weapon, Hornet sword, Locust
+//    crossbow, Z-Tron, Pack-a-Punch, Mule Kick): quest marks, special weapons
+//    with no build, or they read the weapon we give back. Not affected.
 //
 // Seen in a match (2026-12-15): a weapon knocked out of the Mystery Box has
 // no camo and not the build's attachments. Such a weapon now becomes the
 // player's build. Left alone: weapons without a build (Wonder Weapons too),
-// quest and carousel weapons, Pack-a-Punched weapons, Easter egg charms.
+// quest and carousel weapons, Pack-a-Punched weapons, Easter egg charms, and
+// any weapon that was not dropped (a map script's weapon, a wall-buy).
+// Every Zombies mode, always the full build, also when Cursed Reimagined's
+// "Zombie Builds = PaP" is on (the user's decisions, 2026-12-15).
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
@@ -32,7 +41,7 @@
 
 #namespace cvp_weapon_pickup_builds;
 
-// Called once by init() in the main file, in the Cursed modes only.
+// Called once by init() in the main file, in every Zombies mode.
 function start()
 {
     if ( !istrue( level.cvp_picked_up_weapons_use_zombie_build ) )
@@ -83,9 +92,17 @@ function private cvp_on_weapon_pickup( item, weapon )
         return [ item, weapon ];
     }
 
-    // The game's own "build this weapon from my Zombie Build" call, the one the
-    // wall-buys use. It also follows Cursed Reimagined's "Zombie Builds = PaP".
-    built_weapon = self weaponmetadata::function_c68204eff69ed046( weapon.basename );
+    // The full build: the main file's cvp_build_with_zombie_build, which puts back
+    // the attachments Cursed Reimagined's "Zombie Builds = PaP" holds back. If it
+    // is missing, the game's own call that the wall-buys use.
+    if ( isfunction( level.cvp_build_with_zombie_build_function ) )
+    {
+        built_weapon = self [[ level.cvp_build_with_zombie_build_function ]]( weapon.basename );
+    }
+    else
+    {
+        built_weapon = self weaponmetadata::function_c68204eff69ed046( weapon.basename );
+    }
     if ( !isweapon( built_weapon ) || isnullweapon( built_weapon ) || built_weapon.basename != weapon.basename )
     {
         if ( may_log )
@@ -125,6 +142,21 @@ function private cvp_reason_to_leave_alone( item, weapon )
     if ( istrue( item.from_quest ) )
     {
         return "quest weapon";
+    }
+    if ( isdefined( level.weapon_relic ) && item === level.weapon_relic )
+    {
+        return "Ruby relic weapon";
+    }
+    // item.var_6828becb300b1c44 (hashed name): what the game knows of a weapon that
+    // was dropped (box knock-outs too). A weapon without it was put there fresh by
+    // a script (a quest, a wall-buy), which may remember that exact weapon.
+    if ( !isdefined( item.var_6828becb300b1c44 ) )
+    {
+        return "not a dropped weapon";
+    }
+    if ( isdefined( item.pap_owner ) )
+    {
+        return "from the Pack-a-Punch machine";
     }
     if ( istrue( item.var_b9ee5f4f2da11ed6 ) )
     {

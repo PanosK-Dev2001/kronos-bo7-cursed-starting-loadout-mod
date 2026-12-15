@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines which version of a weapon a player gets when picking it up from the ground in the Cursed modes, so that the player's own Zombie Build comes first.
+Defines which version of a weapon a player gets when picking it up from the ground in every Zombies mode, so that the player's own Zombie Build comes first.
 
 ## ADDED Requirements
 
 ### Requirement: The player's Zombie Build comes first
-In the Cursed modes, when a player picks up a weapon for which that player has a Zombie Build, the player SHALL get the weapon with that build.
+In every Zombies mode, when a player picks up a dropped weapon (a Mystery Box knock-out or a weapon a player dropped) for which that player has a Zombie Build, the player SHALL get the weapon with that build.
 
 #### Scenario: Weapon knocked out of the Mystery Box
 - **WHEN** a weapon with random attachments lies on the ground and a player with a Zombie Build for it picks it up
@@ -25,18 +25,18 @@ When the player has no Zombie Build for the weapon, the player SHALL get the wea
 - **THEN** the weapon keeps its attachments
 
 ### Requirement: Upgrades of the weapon are kept
-Changing to the Zombie Build SHALL keep the Pack-a-Punch level, rarity, ammo mod and ammo of the weapon on the ground.
+A Pack-a-Punched weapon SHALL stay as it is, so it keeps its Pack-a-Punch level, parts, camo, rarity, ammo mod and ammo. Changing a weapon to the Zombie Build SHALL keep the rarity and ammo of the weapon on the ground.
 
 #### Scenario: Upgraded weapon
 - **WHEN** a player drops a Pack-a-Punched weapon with an ammo mod and picks it up again
 - **THEN** it has the same Pack-a-Punch level, rarity, ammo mod and ammo
 
-### Requirement: Cursed Reimagined's build option is respected
-With Cursed Reimagined's option "Zombie Builds = PaP" on, a picked-up weapon SHALL get the attachments of the build only if it is Pack-a-Punched.
+### Requirement: Always the full build
+A picked-up weapon SHALL get the full build, attachments included, also when Cursed Reimagined's option "Zombie Builds = PaP" is on.
 
 #### Scenario: Weapon without Pack-a-Punch
-- **WHEN** that option is on and a player picks up a weapon that is not Pack-a-Punched
-- **THEN** the weapon is the same as one from the Mystery Box with that option
+- **WHEN** that option is on and a player picks up a dropped weapon that is not Pack-a-Punched
+- **THEN** the weapon has the attachments and camo of the build
 
 ### Requirement: Special weapons are left alone
 The mod SHALL NOT change Wonder Weapons or quest weapons when they are picked up.
@@ -53,9 +53,17 @@ The mod SHALL NOT change Wonder Weapons or quest weapons when they are picked up
 - **WHEN** a player picks up a weapon the Cursed script marked as a quest or carousel weapon
 - **THEN** the weapon is the same as without the mod
 
-### Requirement: Only the Cursed modes change
-Outside the Cursed modes the mod SHALL NOT change picked-up weapons.
+#### Scenario: Weapon a map script puts on the ground
+- **WHEN** a player picks up a weapon a quest or challenge placed on the ground, such as the relic pistol on Ruby
+- **THEN** the weapon is the same as without the mod, and the challenge counts it as without the mod
+
+### Requirement: Every Zombies mode, no other mode
+The change SHALL work in every Zombies mode and SHALL NOT change picked-up weapons outside Zombies.
 
 #### Scenario: Standard mode
-- **WHEN** a player picks up a weapon in a standard match
+- **WHEN** a player in a standard Zombies match knocks a weapon out of the Mystery Box and picks it up, with a build for it
+- **THEN** the player gets the weapon with that build
+
+#### Scenario: Multiplayer
+- **WHEN** a player picks up a weapon outside Zombies
 - **THEN** the weapon is the same as without the mod

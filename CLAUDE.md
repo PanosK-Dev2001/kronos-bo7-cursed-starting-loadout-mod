@@ -9,6 +9,8 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
 The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
 Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
+Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
+(`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
 
 ## Read first
 

@@ -49,3 +49,12 @@ Step 1.1 logs the charm and both marks, so the match log shows they arrive as re
 - Pack-a-Punched weapons are left alone: they were the player's already, and a new build would lose their Pack-a-Punch parts. Their upgrades are kept that way.
 - The weapon is built with the game's `weaponmetadata::function_c68204eff69ed046`, as the wall-buys do, which also follows Cursed Reimagined's "Zombie Builds = PaP". Our `cvp_build_with_zombie_build` is not needed.
 - A weapon that is already the build is given back unchanged.
+
+## Wider scope (the user's decisions, 2026-12-15)
+
+- **Every Zombies mode**, not only Cursed: the file starts in every gametype with `zm_` in its name (`zm_rb` is the standard mode), before the Cursed-only part of `init()`. The debug log starts there too, so a standard match writes `debug_zm_rb.json`. Multiplayer stays untouched.
+- **Always the full build:** built with our `cvp_build_with_zombie_build` (through `level.cvp_build_with_zombie_build_function`), which puts back the attachments Cursed Reimagined's "Zombie Builds = PaP" holds back.
+
+## More game scripts checked for every mode
+
+Every `#"item_weapon_picked_up"` callback (after the weapon is given) in the public scripts: Pack-a-Punch (items with `pap_owner`: left alone), Ruby Wonder Weapon, Hornet sword intel, Locust crossbow, Z-Tron (own `ztron` weapons), Mule Kick (reads the weapon we give back), relic knife (`from_quest`), and **Ruby's relic challenge**: a random Atlas, Orion or Timir put on the ground without a quest mark, remembered as that exact weapon (`level.weapon_relic`). **Decisions:** left alone by name, and by a general rule: only weapons with dropped-weapon info (`item.var_6828becb300b1c44`: box knock-outs and player drops) change; a weapon a script puts on the ground fresh never does.

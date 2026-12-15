@@ -6,10 +6,11 @@ A weapon from the ground keeps the attachments it was dropped with. When a weapo
 
 ## What Changes
 
-- In the Cursed modes, a weapon picked up from the ground becomes the player's own Zombie Build of that weapon, if the player has one.
+- In every Zombies mode (the user's decision, 2026-12-15), a weapon picked up from the ground becomes the player's own Zombie Build of that weapon, if the player has one.
 - Without a Zombie Build for it, the weapon stays as it is.
 - Pack-a-Punch level, rarity, ammo mod and ammo of the weapon on the ground are kept.
-- Wonder Weapons and quest weapons are left alone.
+- The full build, also when Cursed Reimagined's "Zombie Builds = PaP" is on (the user's decision).
+- Wonder Weapons, quest weapons, Pack-a-Punched weapons and weapons a map script puts on the ground are left alone.
 
 ## Capabilities
 
