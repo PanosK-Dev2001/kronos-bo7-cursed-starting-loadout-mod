@@ -3,7 +3,7 @@
 // power-up dropped in front of you, and you picked it up when you wanted.
 //
 // How (public copy of the game's scripts, bgb.gsc, bgb_zm.gsc and one file per
-// GobbleGum; not yet seen in a match):
+// GobbleGum):
 //  - Each GobbleGum is an entry in level.bgb[ "<name>" ]. Its field
 //    var_eeaed1eb223197cd (hashed name) is the function the game runs on the player
 //    each time it is used: for Kill Joy, "start Insta-Kill".
@@ -14,7 +14,10 @@
 //  - We put our own function in the GobbleGum's entry. It calls that drop. The
 //    game's function is kept, and used if the drop is missing.
 //
-// STEP 1 (now): Kill Joy only. The log also says which of the six exist.
+// Seen in a match (2026-12-15): Kill Joy dropped Insta-Kill about a second after
+// use (the game looks for a safe spot first). Not every GobbleGum's entry exists
+// when the match starts: Who's Keeping Score and Power Keg came later. So we look
+// every second, the whole match, and change each one as soon as it is there.
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
@@ -32,39 +35,45 @@ function start()
         return;
     }
     // CONSTANTS (set once here and never changed)
-    level.cvp_max_seconds_waiting_for_gums = 60;
-    level.cvp_game_gum_use = [];    // the game's own use function of each GobbleGum we change, by name
+    level.cvp_seconds_between_gum_checks = 1;
+    level.cvp_game_gum_use = [];    // the game's own use function of each GobbleGum we changed, by name
 
-    level thread cvp_change_power_up_gums();
+    level thread cvp_keep_power_up_gums_changed();
+    // For the log: the game calls this after every GobbleGum it starts.
+    level callback::add( "on_gobblegum_activated", &cvp_on_gum_used );
 }
 
-// Waits for the GobbleGum entries, logs which of the six exist, then changes them.
-function private cvp_change_power_up_gums()
+// Every second, the whole match: changes each of the six GobbleGums whose entry
+// is there and doesn't hold our function yet.
+function private cvp_keep_power_up_gums_changed()
 {
     level endon( #"game_ended" );
-    for ( second = 0; second < level.cvp_max_seconds_waiting_for_gums && !cvp_gum_exists( "kill_joy" ); second++ )
-    {
-        wait 1;
-    }
-    // "bgb" / hash_6a2d092be9b7041e (hashed name): the game's "drop this power-up" function.
-    // Kept in a level field, never in a local variable (see docs/NOTES.md).
-    level.cvp_gum_drop_power_up = utility::getsharedfunc( #"bgb", #"hash_6a2d092be9b7041e" );
-    cvp_debug_log::add_line( "GUMS drop function there=" + isfunction( level.cvp_gum_drop_power_up )
-        + ", kill_joy=" + cvp_gum_exists( "kill_joy" )
+    cvp_debug_log::add_line( "GUMS at the start: kill_joy=" + cvp_gum_exists( "kill_joy" )
         + " whos_keeping_score=" + cvp_gum_exists( "whos_keeping_score" )
         + " cache_back=" + cvp_gum_exists( "cache_back" )
         + " on_the_house=" + cvp_gum_exists( "on_the_house" )
         + " power_keg=" + cvp_gum_exists( "power_keg" )
-        + " immolation_liquidation=" + cvp_gum_exists( "immolation_liquidation" )
-        + " reign_drops=" + cvp_gum_exists( "reign_drops" ) );
-    if ( !isfunction( level.cvp_gum_drop_power_up ) )
+        + " immolation_liquidation=" + cvp_gum_exists( "immolation_liquidation" ) );
+    while ( true )
     {
-        cvp_debug_log::add_line( "GUMS the drop function is missing, the GobbleGums stay as they are" );
-        return;
+        // "bgb" / hash_6a2d092be9b7041e (hashed name): the game's "drop this power-up" function.
+        // Kept in a level field, never in a local variable (see docs/NOTES.md).
+        if ( !isfunction( level.cvp_gum_drop_power_up ) )
+        {
+            level.cvp_gum_drop_power_up = utility::getsharedfunc( #"bgb", #"hash_6a2d092be9b7041e" );
+        }
+        // Without the drop, the GobbleGums stay as the game made them.
+        if ( isfunction( level.cvp_gum_drop_power_up ) )
+        {
+            cvp_change_gum_if_there( "kill_joy", &cvp_use_kill_joy );
+            cvp_change_gum_if_there( "whos_keeping_score", &cvp_use_whos_keeping_score );
+            cvp_change_gum_if_there( "cache_back", &cvp_use_cache_back );
+            cvp_change_gum_if_there( "on_the_house", &cvp_use_on_the_house );
+            cvp_change_gum_if_there( "power_keg", &cvp_use_power_keg );
+            cvp_change_gum_if_there( "immolation_liquidation", &cvp_use_immolation_liquidation );
+        }
+        wait level.cvp_seconds_between_gum_checks;
     }
-    cvp_change_gum( "kill_joy", &cvp_use_kill_joy );
-    // DIAGNOSTIC: the game calls this after every GobbleGum it starts.
-    level callback::add( "on_gobblegum_activated", &cvp_on_gum_used );
 }
 
 // level.bgb[ name ].var_eeaed1eb223197cd (hashed name): what the GobbleGum does when used.
@@ -73,12 +82,12 @@ function private cvp_gum_exists( gum_name )
     return isdefined( level.bgb ) && isdefined( level.bgb[ gum_name ] ) && isfunction( level.bgb[ gum_name ].var_eeaed1eb223197cd );
 }
 
-// Keeps the game's use function of the GobbleGum and puts ours in its place.
-function private cvp_change_gum( gum_name, our_use )
+// Keeps the game's use function of the GobbleGum and puts ours in its place, if
+// the entry is there and doesn't hold ours yet.
+function private cvp_change_gum_if_there( gum_name, our_use )
 {
-    if ( !cvp_gum_exists( gum_name ) )
+    if ( !cvp_gum_exists( gum_name ) || level.bgb[ gum_name ].var_eeaed1eb223197cd == our_use )
     {
-        cvp_debug_log::add_line( "GUMS " + gum_name + " not found, not changed" );
         return;
     }
     level.cvp_game_gum_use[ gum_name ] = level.bgb[ gum_name ].var_eeaed1eb223197cd;
@@ -88,16 +97,39 @@ function private cvp_change_gum( gum_name, our_use )
 
 // ---------------------------------------------------------------------
 // The use functions: one per GobbleGum, because the game calls them without a name.
-// self = the player.
+// self = the player. Power-up names are the game's own.
 // ---------------------------------------------------------------------
 
 function private cvp_use_kill_joy()
 {
-    cvp_debug_log::add_line( "GUMS our Kill Joy function runs" );
     self cvp_drop_power_up( "kill_joy", "insta_kill" );
 }
 
-// power_up: the game's name of the power-up ("insta_kill", "double_points", ...).
+function private cvp_use_whos_keeping_score()
+{
+    self cvp_drop_power_up( "whos_keeping_score", "double_points" );
+}
+
+function private cvp_use_cache_back()
+{
+    self cvp_drop_power_up( "cache_back", "full_ammo" );
+}
+
+function private cvp_use_on_the_house()
+{
+    self cvp_drop_power_up( "on_the_house", "free_perk" );
+}
+
+function private cvp_use_power_keg()
+{
+    self cvp_drop_power_up( "power_keg", "full_power" );
+}
+
+function private cvp_use_immolation_liquidation()
+{
+    self cvp_drop_power_up( "immolation_liquidation", "fire_sale" );
+}
+
 function private cvp_drop_power_up( gum_name, power_up )
 {
     if ( isfunction( level.cvp_gum_drop_power_up ) )
@@ -114,17 +146,13 @@ function private cvp_drop_power_up( gum_name, power_up )
     }
 }
 
-// DIAGNOSTIC (step 1): logs every GobbleGum the game starts, and whether the Kill Joy
-// entry still holds our function. self = the player, params.name = the GobbleGum.
+// For the log: every GobbleGum the game starts. self = the player, params.name = the GobbleGum.
 function private cvp_on_gum_used( params )
 {
-    name = params.name;
     shown_name = "(a hash, not text)";
-    if ( isstring( name ) )
+    if ( isstring( params.name ) )
     {
-        shown_name = name;
+        shown_name = params.name;
     }
-    cvp_debug_log::add_line( "GUMS game started a GobbleGum: " + shown_name
-        + ", kill_joy as text=" + ( name === "kill_joy" ) + " as hash=" + ( name === #"kill_joy" )
-        + ", kill_joy entry still ours=" + ( level.bgb[ "kill_joy" ].var_eeaed1eb223197cd == &cvp_use_kill_joy ) );
+    cvp_debug_log::add_line( "GUMS game started a GobbleGum: " + shown_name );
 }

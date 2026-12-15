@@ -10,7 +10,8 @@
 --      game pins the frame to the left edge of the pack and the row of
 --      GobbleGums to its middle; where a screen draws the pack wider than its
 --      file says (the overview in a match: 870 instead of 695), the row moves
---      and the frame does not. We move the frame over the first three.
+--      and the frame does not. We move the frame over the first three, and
+--      centre it on them up and down too (it sat 5 low, on the pack's border).
 --
 -- What we learned in a match (poi_reg.log, 2026-12-15):
 --   - A slot's data says which GobbleGum is in it. An empty slot holds the
@@ -244,16 +245,20 @@ do
     end
     if #gobblegums < 3 then return end
     table.sort(gobblegums, function(a, b) return a.left < b.left end)
-    local first_three = { left = gobblegums[1].left, top = gobblegums[1].top, right = gobblegums[3].right, bottom = gobblegums[3].bottom }
+    local first_three = { left = gobblegums[1].left, right = gobblegums[3].right,
+      top = math.min(gobblegums[1].top, gobblegums[2].top, gobblegums[3].top),
+      bottom = math.max(gobblegums[1].bottom, gobblegums[2].bottom, gobblegums[3].bottom) }
 
-    -- How far the frame's middle is from the middle of the first three.
+    -- How far the frame's middle is from the middle of the first three: to the
+    -- right, and down.
     local distance = (first_three.left + first_three.right - frame_rectangle.left - frame_rectangle.right) / 2
-    local text = "frame " .. describe(frame_rectangle) .. ", first three " .. describe(first_three) .. string.format(", %.0f off", distance)
+    local distance_down = (first_three.top + first_three.bottom - frame_rectangle.top - frame_rectangle.bottom) / 2
+    local text = "frame " .. describe(frame_rectangle) .. ", first three " .. describe(first_three) .. string.format(", %.0f off to the side, %.0f up or down", distance, distance_down)
     if text ~= entry.last_logged then
       entry.last_logged = text
       log_line(text)
     end
-    if math.abs(distance) <= SMALL_DIFFERENCE then
+    if math.abs(distance) <= SMALL_DIFFERENCE and math.abs(distance_down) <= SMALL_DIFFERENCE then
       entry.moves = 0
       return
     end
@@ -261,14 +266,16 @@ do
 
     -- Its place in its parent is not in screen pixels: the screen may scale it.
     local place = call_method(frame, "GetAnchorsAndPosition")
-    if type(place) ~= "table" or type(place.left) ~= "number" or type(place.right) ~= "number" or place.right - place.left < 1 then return end
+    if type(place) ~= "table" or type(place.left) ~= "number" or type(place.right) ~= "number" or type(place.top) ~= "number"
+      or type(place.bottom) ~= "number" or place.right - place.left < 1 or place.bottom - place.top < 1 then return end
     local scale = (frame_rectangle.right - frame_rectangle.left) / (place.right - place.left)
-    if scale <= 0 then return end
-    local move = distance / scale
+    local scale_down = (frame_rectangle.bottom - frame_rectangle.top) / (place.bottom - place.top)
+    if scale <= 0 or scale_down <= 0 then return end
+    local move, move_down = distance / scale, distance_down / scale_down
     call_method(frame, "SetAnchorsAndPosition", place.leftAnchor, place.rightAnchor, place.topAnchor, place.bottomAnchor,
-      place.left + move, place.right + move, place.top, place.bottom)
+      place.left + move, place.right + move, place.top + move_down, place.bottom + move_down)
     entry.moves = entry.moves + 1
-    log_line(string.format("frame moved by %.1f", move))
+    log_line(string.format("frame moved by %.1f to the side, %.1f down", move, move_down))
   end
 
   ---------------------------------------------------------------------------

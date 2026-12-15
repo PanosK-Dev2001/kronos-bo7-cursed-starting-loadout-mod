@@ -2,8 +2,8 @@
 
 ## 1. Drop one power-up
 
-- [ ] 1.1 Add the script file, wait for the GobbleGum entries and log which of the six exist; verify with the compile check and in the log
-- [ ] 1.2 Change Kill Joy only; verify in a Cursed match that Insta-Kill drops in front of the player, starts on pickup, and one GobbleGum is used
+- [x] 1.1 Add the script file, wait for the GobbleGum entries and log which of the six exist; verify with the compile check and in the log
+- [x] 1.2 Change Kill Joy only; verify in a Cursed match that Insta-Kill drops in front of the player, starts on pickup, and one GobbleGum is used
 
 ## 2. The other five
 
