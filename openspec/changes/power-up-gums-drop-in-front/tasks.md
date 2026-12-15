@@ -16,7 +16,7 @@
 - [x] 3.1 Log the GobbleGum slots and the pack frame: which GobbleGum widgets are built, each slot's data, and the rectangles of the frame and the first three GobbleGums; verify in `poi_reg.log`
 - [x] 3.2 Hide the empty slots; verify in a match after using GobbleGums that only the ones left are shown, in their places
 - [x] 3.3 Line the frame up with the first three GobbleGums; verify in the overview in a match and in the pack menu
-- [ ] 3.4 Hide the "Open" prompt under the slots when every slot is empty (the user's request, 2026-12-15); verify in a match after using all GobbleGums
+- [x] 3.4 Hide the "Open" prompt under the slots when every slot is empty (the user's request, 2026-12-15); verify in a match after using all GobbleGums
 
 ## 4. Whole check
 
