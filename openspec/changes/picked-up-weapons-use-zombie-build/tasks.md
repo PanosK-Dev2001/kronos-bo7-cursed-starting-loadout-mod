@@ -2,7 +2,7 @@
 
 ## 1. See what the game does
 
-- [ ] 1.1 Register the shared function so that it only logs: weapon, attachments, Pack-a-Punch level, rarity, ammo mod, whether the player has a build, and returns everything unchanged. Verify in the log of one Cursed match: a weapon knocked out of the box, a dropped normal weapon and a dropped Pack-a-Punched one
+- [ ] 1.1 Register the shared function so that it only logs: weapon, attachments, Pack-a-Punch level, rarity, ammo mod, charm, quest and carousel marks, whether the player has a build, and returns everything unchanged. Verify in the log of one Cursed match: a weapon knocked out of the box, a dropped normal weapon and a dropped Pack-a-Punched one
 
 ## 2. Give the build
 
@@ -15,3 +15,4 @@
 
 - [ ] 3.1 Play with Cursed Reimagined and its option "Zombie Builds = PaP"; verify that builds still wait for Pack-a-Punch
 - [ ] 3.2 Pick up a Wonder Weapon, and a weapon in a standard match; verify that both are unchanged
+- [ ] 3.3 Hornet: pick up a weapon with one of the four Easter egg charms; verify in the log that it was left alone

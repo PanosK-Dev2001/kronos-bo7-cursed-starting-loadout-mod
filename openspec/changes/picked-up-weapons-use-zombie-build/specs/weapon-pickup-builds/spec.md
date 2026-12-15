@@ -45,6 +45,14 @@ The mod SHALL NOT change Wonder Weapons or quest weapons when they are picked up
 - **WHEN** a player picks up a Wonder Weapon from the ground
 - **THEN** the weapon is the same as without the mod
 
+#### Scenario: Weapon with an Easter egg charm
+- **WHEN** a player on Hornet picks up a weapon with one of the four charms of the "roll" Easter egg, or has one of those charms on the build
+- **THEN** the weapon is the same as without the mod, and the Easter egg counts it as without the mod
+
+#### Scenario: Cursed quest or carousel weapon
+- **WHEN** a player picks up a weapon the Cursed script marked as a quest or carousel weapon
+- **THEN** the weapon is the same as without the mod
+
 ### Requirement: Only the Cursed modes change
 Outside the Cursed modes the mod SHALL NOT change picked-up weapons.
 

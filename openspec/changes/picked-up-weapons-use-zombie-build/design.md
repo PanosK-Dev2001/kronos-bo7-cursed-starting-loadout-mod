@@ -26,3 +26,14 @@ Read in the public copy of the game's scripts (`common_item_weapon.gsc`, `magicb
 - [The weapon on the ground may carry its upgrade in the weapon itself, not only in the item] → The first step logs both for a Pack-a-Punched weapon. The build is only used if the upgrade survives.
 - [The starting loadout or the box may use the same path] → Then the build is built twice with the same result; the log shows it.
 - [Another mod registers the same function] → Keep the earlier function and call it first.
+
+## Quests and other game scripts checked
+
+Searched the public game scripts (2026-12-15) for everything that uses the same pickup: the shared function `#"favorite_builds"`, the callbacks `#"hash_9aafcac01b1facc6"` (right after our function, with the weapon we give back) and `#"item_weapon_picked_up"`, and the item fields.
+
+- **Hornet, Easter egg "roll"** (`zm_sat_hornet_ee_roll.gsc`): picking up a weapon with one of four charms (`cos_sat_327_beckcat`, `cos_sat_328_puffer`, `cos_sat_330_puppet`, `cos_sat_329_ninjakite`) counts as a step; dropping the last one undoes it. It reads the charm from the weapon we give back. **Decision:** a weapon on the ground with one of these charms is left alone, and so is a pickup whose build has one of them (it must not count a charm the ground weapon didn't have).
+- **The Cursed modes' own script** (`zombie_mode_modifiers.gsc`): marks quest weapons (`item.from_quest`) and carousel weapons (`item.var_b9ee5f4f2da11ed6`) when they are dropped, and keeps lists of them by weapon. A Pack-a-Punch modifier puts the item's rarity on the weapon after our function. **Decision:** quest and carousel items are left alone.
+- **`#"favorite_builds"` / `#"hash_47ead78e8a40d1c0"`** (`common_item.gsc`) only picks the pickup sound; nobody registers it either.
+- Nobody else registers `#"hash_b2236b923c23b575"`.
+
+Step 1.1 logs the charm and both marks, so the match log shows they arrive as read.
