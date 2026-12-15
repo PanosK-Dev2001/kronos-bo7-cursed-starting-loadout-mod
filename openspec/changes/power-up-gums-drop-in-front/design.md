@@ -36,3 +36,12 @@ The screen part, read in the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lu
 - [The entries may not exist yet when the mod starts] → Wait for them, with a limit, as the mod does for the ammo crate prices.
 - [We don't know yet how to tell an empty slot] → The first step logs each slot's data.
 - [The overview may not be one of the two widgets above] → The log names every GobbleGum widget the game builds.
+
+## Quests and other game scripts checked (2026-12-15)
+
+Searched the public game scripts for everything that uses these six GobbleGums, their use function or the "GobbleGum used" event:
+
+- **Z-Tron arcade game** (`ztron_gobblegums.gsc`): when its game resets it gives every GobbleGum its own use function. → We change a GobbleGum only while it still holds the game's own function; after Z-Tron changed it we leave it alone and log it.
+- **Challenges** (`zombie_challenges.gsc`): count the "GobbleGum used" event and power-ups picked up with source "gobblegum". → Still sent: the game sends the event after our function, and the drop uses source "gobblegum".
+- **Training course** (`training_course.gsc`): gives a pack with these GobbleGums. → Not a Cursed mode, not changed.
+- **Z-Tron store** (`script_3f7d19e011d97209.gsc`): sells Kill Joy and Power Keg. → Only the item, the GobbleGum itself works as above.

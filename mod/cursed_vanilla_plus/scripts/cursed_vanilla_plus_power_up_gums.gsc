@@ -37,6 +37,7 @@ function start()
     // CONSTANTS (set once here and never changed)
     level.cvp_seconds_between_gum_checks = 1;
     level.cvp_game_gum_use = [];    // the game's own use function of each GobbleGum we changed, by name
+    level.cvp_gum_left_alone = [];    // GobbleGums something else changed after us, by name: 1 once logged
 
     level thread cvp_keep_power_up_gums_changed();
     // For the log: the game calls this after every GobbleGum it starts.
@@ -83,11 +84,23 @@ function private cvp_gum_exists( gum_name )
 }
 
 // Keeps the game's use function of the GobbleGum and puts ours in its place, if
-// the entry is there and doesn't hold ours yet.
+// the entry is there and still holds the game's own function.
+// Something else may put its own function there later: the Z-Tron arcade game
+// (ztron_gobblegums.gsc) changes every GobbleGum when its game resets. Then we
+// leave it alone, so that game keeps working.
 function private cvp_change_gum_if_there( gum_name, our_use )
 {
     if ( !cvp_gum_exists( gum_name ) || level.bgb[ gum_name ].var_eeaed1eb223197cd == our_use )
     {
+        return;
+    }
+    if ( isdefined( level.cvp_game_gum_use[ gum_name ] ) && level.bgb[ gum_name ].var_eeaed1eb223197cd != level.cvp_game_gum_use[ gum_name ] )
+    {
+        if ( !istrue( level.cvp_gum_left_alone[ gum_name ] ) )
+        {
+            level.cvp_gum_left_alone[ gum_name ] = 1;
+            cvp_debug_log::add_line( "GUMS " + gum_name + " got another function from the game (Z-Tron?), left alone" );
+        }
         return;
     }
     level.cvp_game_gum_use[ gum_name ] = level.bgb[ gum_name ].var_eeaed1eb223197cd;

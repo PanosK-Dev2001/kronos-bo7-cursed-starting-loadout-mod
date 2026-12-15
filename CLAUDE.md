@@ -34,6 +34,13 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 - **The user tests in-game; Claude reads the logs.** Give clean numbered test
   steps: which mods are on in the launcher, which loadout, which mode, what to
   look for. One mode per test, so per-mode logs don't overwrite each other.
+- **Check the quests and Easter eggs a game mechanic change could touch** (the user asked
+  for this, 2026-12-15). Before changing a mechanic (points, Essence, power-ups, GobbleGums,
+  weapons, perks...), search the public game scripts (see `docs/NOTES.md`) for every map
+  script, quest and Easter egg that uses the same function, callback, slot or field, and keep
+  their rewards working. Name what you checked in the change's design and test steps, and
+  test one such case in-game. Why: our melee Essence change first wrote over the Ashes of
+  the Damned bear quest reward (double melee Essence) without anyone noticing until a test.
 - **Ask before** changing behaviour or settings, and before every push
   (the repo is public).
 
