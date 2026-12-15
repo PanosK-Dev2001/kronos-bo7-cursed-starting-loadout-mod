@@ -457,6 +457,40 @@ instead of their rarity color. Quick look, cause not found:
 - `..._magic_box_bunny_rarity_white` in the Mayhem scripts is only a smoke effect.
 - Next step: compare with normal Survival, and with Cursed Survival without any mod.
 
+## Kill Essence in the Cursed modes
+
+From the public copy of `zombie_mode_modifiers.gsc` and `points.gsc`, all confirmed in the logs of 2026-12-15:
+
+- **The kill callback** (`set_classic_points`, only in Cursed) picks the amount: 60 by default, 50 for legs and arms,
+  70 for the upper torso, 100 for a critical hit, then **130 for any melee kill**. The melee line comes last, so a critical
+  melee kill is 130 too. Later lines lower it again: 50 for explosives, equipment, vehicles, scorestreaks, field upgrades,
+  ammo mods, augments and perks, 10 for traps. Special 250, elite 500, `hvt` 750, boss 1000 (all players who hurt it).
+  Mission and quest zombies (`kiastring` `zombie_kia_mission_kill`, `_special`, `_elite` and `hash_2a7922a73e6eb69`)
+  always give 10. Their `aicategory` is still `normal` (log).
+- **Melee Macchiato** (`m_mod_closing_argument`) adds its bonus there, on top of the 130: **10** (log).
+- **Every hit** that doesn't kill gives 10 too, through the same give-points function, with no score event info.
+- **Critical:** `self.last_dmg_struct.biscritical`. Head and neck melee hits are critical, also a torso hit once (log);
+  arms, torso and "none" mostly not.
+- **Then `points::zm_modify_points`**: adds a GobbleGum bonus, multiplies by `self.zombie_point_scalar` (undefined until the
+  first Double Points, then 1 or 2), then asks the shared function `"zombie"` / `hash_f2c6034e2393f380` for a last change
+  (`self` = the player, args: the score event info, the points). The info has `smeansofdeath = "MOD_MELEE"` for a melee kill.
+  The result is given once; the "+N" on the screen is drawn from that same amount.
+- A moment (1 frame) after each melee kill the game calls that shared function again, with 0 and the melee info. Unknown why.
+- **Order:** our `on_zombie_ai_killed` callback, added in our `init()`, runs **before** the game's (log, every kill).
+- **Ashes of the Damned** (`zm_sat_firefly_bear_attack_quest.gsc`) puts its own function in that shared place about 1 s into
+  the match and does not keep the one before. It doubles melee kills for players with the bear quest reward
+  (`self.var_655852b1b8481deb`), rounded down to a 5. Ours adds the 20 first, so the reward doubles 150: 300, and 320 with
+  Melee Macchiato (log).
+
+### Two compiler traps (acts, found while doing this)
+
+- A local variable that holds the function read with `utility::getsharedfunc` read as "not a function" in our
+  checking loop (it has a `wait`), while the same read into a `level.` field, or in a function without a wait, saw it.
+  Keep such a function in a `level.` field.
+- A local variable named `function_...` (ours was `function_in_slot`) compiles **without a name** (`gscd -a` shows the
+  empty name): the compiler takes `function_` for a hashed name. Never start a name with `function_` or `var_`.
+- To see what the compiler made: `acts.exe gscd -a <name>.out.gscc -o asm`.
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

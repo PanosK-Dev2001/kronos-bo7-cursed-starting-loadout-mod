@@ -31,6 +31,7 @@
 #using custom_scripts\cursed_vanilla_plus_armor;        // our third file: start without an armor vest
 #using custom_scripts\cursed_vanilla_plus_ammo_prices;  // our fourth file: prices at the ammo crate
 #using custom_scripts\cursed_vanilla_plus_pack_a_punch_fix;    // our fifth file: no second gun from the Pack-a-Punch machine
+#using custom_scripts\cursed_vanilla_plus_melee_essence;    // our sixth file: 150 Essence for a critical melee kill
 
 #namespace cursed_vanilla_plus;
 
@@ -45,6 +46,7 @@ function init()
     level.cvp_debug = 1;    // 1 = write cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
     level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
     level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
+    level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -96,6 +98,10 @@ function init()
 
     // No second gun from the Pack-a-Punch machine: cursed_vanilla_plus_pack_a_punch_fix.gsc.
     cvp_pack_a_punch_fix::start();
+
+    // 150 Essence for a critical melee kill:
+    // cursed_vanilla_plus_melee_essence.gsc.
+    cvp_melee_essence::start();
 }
 
 function private cvp_is_cursed_mode()

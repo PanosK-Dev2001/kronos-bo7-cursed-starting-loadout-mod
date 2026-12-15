@@ -67,6 +67,21 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 Ammo bought from a weapon on the wall keeps the game's own prices. In Cursed Survival, the Mister Peeks
 Mayhem prices count when you play it with Mister Peeks Mayhem on.
 
+### Critical melee kills
+
+Cursed gives 130 Essence for every melee kill, critical or not. With this mod a critical melee kill
+(a head or neck hit) gives **150**, as in the standard modes.
+
+| Melee kill | Essence | Double Points |
+|---|---|---|
+| Critical | 150 | 300 |
+| Not critical | 130 (as before) | 260 |
+| Zombie that gives 10 per kill | 10 (as before) | 20 |
+
+- The Melee Macchiato augment keeps its bonus on top: 160 for a critical kill.
+- Special, elite and boss zombies keep their own amounts.
+- On Ashes of the Damned the bear quest reward still doubles melee kills: 300 for a critical one.
+
 ### Pack-a-Punch
 
 Fixes a bug of the game: in Mister Peeks Mayhem, akimbo pistols that you held as one pistol (select fire)
@@ -158,6 +173,7 @@ Each setting is at the top of its file:
 | `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
+| `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
