@@ -13,7 +13,7 @@
 
 ## 3. GobbleGum HUD (every Zombies mode)
 
-- [ ] 3.1 Log the GobbleGum slots and the pack frame: which GobbleGum widgets are built, each slot's data, and the rectangles of the frame and the first three GobbleGums; verify in `poi_reg.log`
+- [x] 3.1 Log the GobbleGum slots and the pack frame: which GobbleGum widgets are built, each slot's data, and the rectangles of the frame and the first three GobbleGums; verify in `poi_reg.log`
 - [ ] 3.2 Hide the empty slots; verify in a match after using GobbleGums that only the ones left are shown, in their places
 - [ ] 3.3 Line the frame up with the first three GobbleGums; verify in the overview in a match and in the pack menu
 

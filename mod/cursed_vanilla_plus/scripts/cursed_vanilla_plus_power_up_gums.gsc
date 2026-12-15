@@ -18,6 +18,7 @@
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
+#using scripts\common\callbacks;
 #using scripts\common\utility;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
 
@@ -62,6 +63,8 @@ function private cvp_change_power_up_gums()
         return;
     }
     cvp_change_gum( "kill_joy", &cvp_use_kill_joy );
+    // DIAGNOSTIC: the game calls this after every GobbleGum it starts.
+    level callback::add( "on_gobblegum_activated", &cvp_on_gum_used );
 }
 
 // level.bgb[ name ].var_eeaed1eb223197cd (hashed name): what the GobbleGum does when used.
@@ -90,6 +93,7 @@ function private cvp_change_gum( gum_name, our_use )
 
 function private cvp_use_kill_joy()
 {
+    cvp_debug_log::add_line( "GUMS our Kill Joy function runs" );
     self cvp_drop_power_up( "kill_joy", "insta_kill" );
 }
 
@@ -108,4 +112,19 @@ function private cvp_drop_power_up( gum_name, power_up )
     {
         self [[ level.cvp_game_gum_use[ gum_name ] ]]();
     }
+}
+
+// DIAGNOSTIC (step 1): logs every GobbleGum the game starts, and whether the Kill Joy
+// entry still holds our function. self = the player, params.name = the GobbleGum.
+function private cvp_on_gum_used( params )
+{
+    name = params.name;
+    shown_name = "(a hash, not text)";
+    if ( isstring( name ) )
+    {
+        shown_name = name;
+    }
+    cvp_debug_log::add_line( "GUMS game started a GobbleGum: " + shown_name
+        + ", kill_joy as text=" + ( name === "kill_joy" ) + " as hash=" + ( name === #"kill_joy" )
+        + ", kill_joy entry still ours=" + ( level.bgb[ "kill_joy" ].var_eeaed1eb223197cd == &cvp_use_kill_joy ) );
 }

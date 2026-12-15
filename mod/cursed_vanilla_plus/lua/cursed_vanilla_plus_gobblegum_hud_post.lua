@@ -1,14 +1,26 @@
--- Cursed Vanilla Plus: the GobbleGum HUD. FOR NOW THIS FILE ONLY WRITES A LOG
--- and changes nothing on the screen.
+-- Cursed Vanilla Plus: the GobbleGum HUD.
 --
--- Two things look wrong, in every Zombies mode:
---   1. The GobbleGum slots on the match HUD (right side) stay on the screen as
---      empty circles after you use the GobbleGum in them.
---   2. In the GobbleGum overview the "START :: EQUIPPED" frame covers about two
---      and a half GobbleGums instead of the first three.
--- Before we change them we need to see, in a real match, how the game tells an
--- empty slot and where the frame and the GobbleGums really are. This file logs
--- that to cod25\poi_reg.log, lines "[cvp] gobblegum hud: ...".
+-- Two fixes, in every Zombies mode and with every HUD theme (the user's
+-- decision, 2026-12-15):
+--   1. EMPTY SLOTS: the GobbleGum slots on the match HUD (right side) stayed on
+--      the screen as empty circles after you used the GobbleGum in them. We hide
+--      each empty slot. The other slots stay where they are.
+--   2. THE FRAME: in the GobbleGum overview the "START :: EQUIPPED" frame
+--      covered about two and a half GobbleGums instead of the first three. The
+--      game pins the frame to the left edge of the pack and the row of
+--      GobbleGums to its middle; where a screen draws the pack wider than its
+--      file says (the overview in a match: 870 instead of 695), the row moves
+--      and the frame does not. We move the frame over the first three.
+--
+-- What we learned in a match (poi_reg.log, 2026-12-15):
+--   - A slot's data says which GobbleGum is in it. An empty slot holds the
+--     game's "no GobbleGum" value (10 in that match), and the game's own check
+--     (GOBBLEGUM, HAS_GOBBLEGUM below) answers false.
+--   - In the menus the frame sits 5 wider than the first three GobbleGums on
+--     each side, centred on them. In the overview in a match it was 88 too far
+--     to the left.
+--
+-- Writes a log to cod25\poi_reg.log, lines "[cvp] gobblegum hud: ...".
 --
 -- Words used here:
 --   slot       one circle on the match HUD, a widget the game builds for each
@@ -16,17 +28,19 @@
 --   frame      the "START :: EQUIPPED" box drawn over the first GobbleGums.
 --   row        the row of five GobbleGums under that frame.
 --   rectangle  where something really is on the screen: left, top, right, bottom.
---
--- On in every Zombies mode and with every HUD theme (the user's decision,
--- 2026-12-15).
 
 do
+  ---------------------------------------------------------------------------
+  -- SETTINGS
+  ---------------------------------------------------------------------------
+  local HIDE_EMPTY_SLOTS = true
+  local CENTRE_FRAME_ON_FIRST_THREE = true
+
   ---------------------------------------------------------------------------
   -- Names in the game (all hashed: the real names come from the public dump
   -- of the game's screen files, the hashes are what the game uses)
   ---------------------------------------------------------------------------
   local SLOT_LIST_WIDGET = "0x91ac3e89b457d0b1"   -- ZMGobbleGumModalList: the 3 slots on the match HUD
-  local SLOT_WIDGET = "0x2b865f045351bbd5"        -- ZMGobbleGumModalHUDItem: one slot
   local FRAME_WIDGET = "0x5118c692e83630c8"       -- GobbleGumStartEquipped: the "START :: EQUIPPED" frame
   -- Parts and data, as fields.
   local SLOT_LIST = "0x29dc929234996ed2"          -- the list in SLOT_LIST_WIDGET that holds the slots
@@ -39,9 +53,10 @@ do
   ---------------------------------------------------------------------------
   -- Timings and limits
   ---------------------------------------------------------------------------
-  local CHECK_EVERY_MS = 1000
+  local CHECK_EVERY_MS = 100
   local MAX_KEPT_WIDGETS = 6             -- of each kind; older ones are dropped
-  local MAX_ROW_ITEMS_LOGGED = 6
+  local SMALL_DIFFERENCE = 1.5           -- close enough, on a screen of 1920 x 1080
+  local MAX_MOVES_IN_A_ROW = 20          -- then we leave the frame where it is
   local MAX_LOG_LINES = 200
 
   ---------------------------------------------------------------------------
@@ -55,8 +70,8 @@ do
   local state = {
     active = true,                       -- false once a newer copy of this file took over
     slot_lists = {},                     -- { widget, player, last_logged }
-    slots = {},                          -- slots built by name: { widget, player, last_logged }
-    frames = {},                         -- { widget, last_logged }
+    hidden_slots = setmetatable({}, { __mode = "k" }),   -- slot we hid -> its alpha before; forgotten with the slot
+    frames = {},                         -- { widget, moves, last_logged }
     log_lines = 0,
   }
   rawset(_G, "CursedVanillaPlusGobbleGumHud", state)
@@ -109,12 +124,13 @@ do
   local function measure(widget)
     local left, top, right, bottom = call_method(widget, "getCurrentGlobalRect")
     if type(left) ~= "number" or type(top) ~= "number" or type(right) ~= "number" or type(bottom) ~= "number" then return nil end
+    if right - left < 1 or bottom - top < 1 then return nil end
     return { left = left, top = top, right = right, bottom = bottom }
   end
 
   local function describe(rectangle)
     if rectangle == nil then return "no rectangle" end
-    return string.format("%.0f,%.0f to %.0f,%.0f (%.0f wide)", rectangle.left, rectangle.top, rectangle.right, rectangle.bottom, rectangle.right - rectangle.left)
+    return string.format("%.0f,%.0f to %.0f,%.0f", rectangle.left, rectangle.top, rectangle.right, rectangle.bottom)
   end
 
   -- The widget's children, in order.
@@ -143,96 +159,116 @@ do
     original_build = get_field(menu_builder, "BuildRegisteredType")
     if type(original_build) ~= "function" then original_build = nil; return end
     local slot_list_hash = tostring(to_hash(SLOT_LIST_WIDGET))
-    local slot_hash = tostring(to_hash(SLOT_WIDGET))
     local frame_hash = tostring(to_hash(FRAME_WIDGET))
     our_build = function(widget_name, options, ...)
       local results = keep_all_results(original_build(widget_name, options, ...))
       if state.active and results[1] ~= nil then
         pcall(function()
           local built = tostring(widget_name)
-          local player = type(options) == "table" and options.controllerIndex or 0
           if built == slot_list_hash then
+            local player = type(options) == "table" and options.controllerIndex or 0
             keep(state.slot_lists, { widget = results[1], player = player })
-            log_line("slot list built, player " .. tostring(player))
-          elseif built == slot_hash then
-            keep(state.slots, { widget = results[1], player = player })
-            log_line("slot built by name, player " .. tostring(player))
           elseif built == frame_hash then
-            keep(state.frames, { widget = results[1] })
-            log_line("START :: EQUIPPED frame built")
+            keep(state.frames, { widget = results[1], moves = 0 })
           end
         end)
       end
       return unpack(results, 1, results.count)
     end
     menu_builder.BuildRegisteredType = our_build
-    log_line("ready")
+    log_line("ready, hide empty slots: " .. tostring(HIDE_EMPTY_SLOTS) .. ", centre the frame: " .. tostring(CENTRE_FRAME_ON_FIRST_THREE))
   end
 
   ---------------------------------------------------------------------------
-  -- 2. Log the slots: their rectangle and what the game says is in them.
+  -- 2. Hide the empty slots.
   ---------------------------------------------------------------------------
-  local function describe_slot(slot, player)
-    local gobblegum_table = rawget(_G, "GOBBLEGUM")
+  -- true, false, or nil when we can't tell (then the slot is left alone).
+  local function slot_has_gobblegum(slot, player)
     local gobblegum = get_field(call_method(slot, "GetDataSource"), SLOT_GOBBLEGUM)
-    local value = call_method(gobblegum, "GetValue", player)
-    local text = describe(measure(slot)) .. ", gobblegum " .. tostring(value)
-    text = text .. ", empty value " .. tostring(get_field(gobblegum_table, NO_GOBBLEGUM))
+    if gobblegum == nil then return nil end
+    local gobblegum_table = rawget(_G, "GOBBLEGUM")
     local has_gobblegum = get_field(gobblegum_table, HAS_GOBBLEGUM)
-    if type(has_gobblegum) == "function" and gobblegum ~= nil then
+    if type(has_gobblegum) == "function" then
       local succeeded, answer = pcall(has_gobblegum, gobblegum, player)
-      text = text .. ", game says has one: " .. (succeeded and tostring(answer) or "ERROR")
+      if succeeded and type(answer) == "boolean" then return answer end
     end
-    return text
+    local no_gobblegum = get_field(gobblegum_table, NO_GOBBLEGUM)
+    local value = call_method(gobblegum, "GetValue", player)
+    if value == nil or no_gobblegum == nil then return nil end
+    return value ~= no_gobblegum
   end
 
-  local function log_slots()
+  local function show_slot(slot)
+    call_method(slot, "SetAlpha", state.hidden_slots[slot] or 1, 0)
+    state.hidden_slots[slot] = nil
+  end
+
+  local function hide_empty_slots()
     for _, entry in ipairs(state.slot_lists) do
-      local list = get_field(entry.widget, SLOT_LIST)
-      local slots = children_of(list)
-      local text = "slot list " .. describe(measure(entry.widget)) .. ", list " .. describe(measure(list)) .. ", " .. #slots .. " children"
-      for position, slot in ipairs(slots) do
-        text = text .. " | " .. position .. ": " .. describe_slot(slot, entry.player)
+      local text = ""
+      for position, slot in ipairs(children_of(get_field(entry.widget, SLOT_LIST))) do
+        local has_gobblegum = slot_has_gobblegum(slot, entry.player)
+        if has_gobblegum == false then
+          if not state.hidden_slots[slot] then
+            local alpha = call_method(slot, "GetAlpha")
+            state.hidden_slots[slot] = (type(alpha) == "number" and alpha > 0) and alpha or 1
+          end
+          -- Every time: the game may show it again with its own animations.
+          call_method(slot, "SetAlpha", 0, 0)
+        elseif has_gobblegum == true and state.hidden_slots[slot] then
+          show_slot(slot)    -- a GobbleGum came back into it
+        end
+        text = text .. " " .. position .. ":" .. (has_gobblegum == nil and "unknown" or has_gobblegum and "shown" or "hidden")
       end
       if text ~= entry.last_logged then
         entry.last_logged = text
-        log_line(text)
-      end
-    end
-    for position, entry in ipairs(state.slots) do
-      local text = "slot " .. position .. ": " .. describe_slot(entry.widget, entry.player)
-      if text ~= entry.last_logged then
-        entry.last_logged = text
-        log_line(text)
+        log_line("slots" .. text)
       end
     end
   end
 
   ---------------------------------------------------------------------------
-  -- 3. Log the frame: its rectangle, its parent, and the GobbleGums in the row
-  -- next to it.
+  -- 3. Centre the frame on the first three GobbleGums.
   ---------------------------------------------------------------------------
-  local function log_frames()
-    for position, entry in ipairs(state.frames) do
-      local frame_rectangle = measure(entry.widget)
-      local parent = call_method(entry.widget, "getParent")
-      if frame_rectangle ~= nil and parent ~= nil then
-        local row = get_field(parent, ROW)
-        local text = "frame " .. position .. " " .. describe(frame_rectangle)
-          .. ", parent " .. tostring(get_field(parent, "id")) .. " " .. describe(measure(parent))
-          .. ", row " .. describe(measure(row))
-        local items = children_of(row)
-        text = text .. ", " .. #items .. " in the row"
-        for item_position, item in ipairs(items) do
-          if item_position > MAX_ROW_ITEMS_LOGGED then break end
-          text = text .. " | " .. item_position .. ": " .. describe(measure(item))
-        end
-        if text ~= entry.last_logged then
-          entry.last_logged = text
-          log_line(text)
-        end
-      end
+  local function centre_frame(entry)
+    local frame = entry.widget
+    local parent = call_method(frame, "getParent")
+    if parent == nil then return end    -- not on a screen (yet, or any more)
+    local frame_rectangle = measure(frame)
+    if frame_rectangle == nil then return end
+    -- The GobbleGums of the row, from left to right.
+    local gobblegums = {}
+    for _, item in ipairs(children_of(get_field(parent, ROW))) do
+      local rectangle = measure(item)
+      if rectangle ~= nil then gobblegums[#gobblegums + 1] = rectangle end
     end
+    if #gobblegums < 3 then return end
+    table.sort(gobblegums, function(a, b) return a.left < b.left end)
+    local first_three = { left = gobblegums[1].left, top = gobblegums[1].top, right = gobblegums[3].right, bottom = gobblegums[3].bottom }
+
+    -- How far the frame's middle is from the middle of the first three.
+    local distance = (first_three.left + first_three.right - frame_rectangle.left - frame_rectangle.right) / 2
+    local text = "frame " .. describe(frame_rectangle) .. ", first three " .. describe(first_three) .. string.format(", %.0f off", distance)
+    if text ~= entry.last_logged then
+      entry.last_logged = text
+      log_line(text)
+    end
+    if math.abs(distance) <= SMALL_DIFFERENCE then
+      entry.moves = 0
+      return
+    end
+    if entry.moves >= MAX_MOVES_IN_A_ROW then return end    -- something keeps moving it back: leave it
+
+    -- Its place in its parent is not in screen pixels: the screen may scale it.
+    local place = call_method(frame, "GetAnchorsAndPosition")
+    if type(place) ~= "table" or type(place.left) ~= "number" or type(place.right) ~= "number" or place.right - place.left < 1 then return end
+    local scale = (frame_rectangle.right - frame_rectangle.left) / (place.right - place.left)
+    if scale <= 0 then return end
+    local move = distance / scale
+    call_method(frame, "SetAnchorsAndPosition", place.leftAnchor, place.rightAnchor, place.topAnchor, place.bottomAnchor,
+      place.left + move, place.right + move, place.top, place.bottom)
+    entry.moves = entry.moves + 1
+    log_line(string.format("frame moved by %.1f", move))
   end
 
   ---------------------------------------------------------------------------
@@ -243,6 +279,7 @@ do
     if our_build ~= nil and menu_builder.BuildRegisteredType == our_build then
       menu_builder.BuildRegisteredType = original_build
     end
+    for slot in pairs(state.hidden_slots) do pcall(show_slot, slot) end
   end
 
   -- A timer is an empty widget of our own.
@@ -253,8 +290,10 @@ do
     if not state.active then return end
     local succeeded, error_message = pcall(function()
       if original_build == nil then hook_widget_builder() end    -- MenuBuilder may come later than this file
-      log_slots()
-      log_frames()
+      if HIDE_EMPTY_SLOTS then hide_empty_slots() end
+      if CENTRE_FRAME_ON_FIRST_THREE then
+        for _, entry in ipairs(state.frames) do centre_frame(entry) end
+      end
     end)
     if not succeeded then log_line("ERROR " .. tostring(error_message)) end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again

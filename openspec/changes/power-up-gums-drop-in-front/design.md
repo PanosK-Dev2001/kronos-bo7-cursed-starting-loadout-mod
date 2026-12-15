@@ -24,7 +24,7 @@ The screen part, read in the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lu
 - **Put our function in the GobbleGum's entry and keep the game's.** Ours calls the shared drop function with "safe" on. If that function is missing, it calls the game's own one. Replacing the six files would be six copies of game code.
 - **One function per GobbleGum**, because the entry is called without a name. Each is one line.
 - **Leave the check "may I use it now?" alone.** The fallback covers bad places, so nobody loses a GobbleGum.
-- **Catch the widgets when the game builds them**, through `MenuBuilder.BuildRegisteredType`, as the self-revive icon file does. One Lua file per screen fix, not gated by mode or HUD theme.
+- **Catch the widgets when the game builds them**, through `MenuBuilder.BuildRegisteredType`, as the self-revive icon file does. One Lua file for both screen fixes (they share the widget catch and the helpers), not gated by mode or HUD theme.
 - **Hide an empty slot, don't move anything.** The user asked for the other slots to stay where they are.
 - **Place the frame around the first and third GobbleGum as measured on the screen**, not with fixed numbers: that works whatever width a screen gives the pack.
 - **Log first.** The first step only logs each slot's data and the frame's and GobbleGums' rectangles, to learn how to tell an empty slot.
