@@ -9,9 +9,12 @@ The normal Cursed modes, with a few improvements:
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
 - **Other ammo crate prices,** lower in Mister Peeks Mayhem.
+- **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
+- **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
+  circle, and the START :: EQUIPPED frame sits on the first three GobbleGums.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -26,7 +29,7 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus change (see Menus).
+  matches are untouched; only the menus and the GobbleGum HUD change (see Menus and HUD).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. Everything else (Mystery Box,
@@ -82,6 +85,26 @@ Cursed gives 130 Essence for every melee kill, critical or not. With this mod a 
 - Special, elite and boss zombies keep their own amounts.
 - On Ashes of the Damned the bear quest reward still doubles melee kills: 300 for a critical one.
 
+### GobbleGums
+
+In Black Ops 7 these GobbleGums start their power-up at once. With this mod they drop it on the ground
+in front of you, as in Black Ops 6, so you pick it up when you want it.
+
+| GobbleGum | Power-up |
+|---|---|
+| Kill Joy | Insta-Kill |
+| Who's Keeping Score | Double Points |
+| Cache Back | Max Ammo |
+| On the House | Free perk |
+| Power Keg | Full Power |
+| Immolation Liquidation | Fire Sale |
+
+- The game looks for a safe spot in front of you first, so the power-up shows up about a second
+  later. With no safe spot (a wall, a ledge), it starts at once, as before.
+- Reign Drops and all other GobbleGums work as the game made them.
+- In the Cursed modes only. In every other mode GobbleGums work as in Black Ops 7.
+- The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
+
 ### Pack-a-Punch
 
 Fixes a bug of the game: in Mister Peeks Mayhem, akimbo pistols that you held as one pistol (select fire)
@@ -95,6 +118,15 @@ With any other theme you get the game's normal HUD. To have them with every them
 
 - **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
+
+**GobbleGums,** in every Zombies mode and with every HUD theme:
+
+- **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
+  you still have stay where they are, and a slot shows again when it gets a GobbleGum back.
+  Once every slot is empty, the "Open" prompt under them goes too, and D-pad left no longer opens an
+  empty GobbleGum menu.
+- **The START :: EQUIPPED frame** in the overview (Select during a match) covers the first three
+  GobbleGums. The game drew it 88 pixels too far left and 5 too low, over two and a half GobbleGums.
 
 ### Menus
 
@@ -174,6 +206,7 @@ Each setting is at the top of its file:
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
+| `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
@@ -185,6 +218,10 @@ Each setting is at the top of its file:
 | `FIRST_OPERATORS` in the same file | 11 operators | The operators that come first, in this order |
 | `SORT_OTHER_OPERATORS` in the same file | `true` | `true` puts the others in order of their names, BlackCell last; `false` keeps the game's order |
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
+| `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
+| `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
+| `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums |
+| `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
 ## Repository layout

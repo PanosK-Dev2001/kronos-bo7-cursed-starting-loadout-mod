@@ -386,3 +386,37 @@ The user's condition: zombies that give 10 per kill must keep giving 10.
 | Second fix | The function from the slot goes into a `level.` field only, an empty read is never acted on, and ours is never stored as the earlier one. **Works** (log, Ashes of the Damned): the map's function took the place at 1 s, ours went back on top once, the reward doubled our 150 |
 | The log nearly filled up (185 of its 200 lines): 2 lines per kill, plus a second call with 0 a moment after each melee kill | The 0 calls are not logged |
 | PowerShell 5.1 split a commit message at its quotes and committed nothing | Write the message to a file and use `git commit -F` |
+
+## 2026-12-15: GobbleGums drop their power-up, GobbleGum HUD fixes (branch `feature/power-up-gums-drop-in-front`)
+
+### The goal
+In Black Ops 7, GobbleGums like Kill Joy start their power-up at once; in Black Ops 6 it dropped in front of you. The user
+also asked for two HUD fixes, in every Zombies mode: hide used GobbleGum slots instead of showing empty circles, and put the
+START :: EQUIPPED frame over the first three GobbleGums (it covered about two and a half).
+
+### How it went
+1. Read the GobbleGum scripts in the public copy: each GobbleGum's activation is a field of its `level.bgb` entry, and the
+   Black Ops 6 drop is still in the game (Reign Drops uses it). Changed Kill Joy only, with a log.
+2. First match: no line from our function. Second match: it ran, and Insta-Kill dropped about a second after use.
+   The first time, Kill Joy was probably not among the GobbleGums used; the logs could not tell.
+3. A log-only Lua file caught the GobbleGum widgets as the game builds them and logged their data and places. One match
+   showed how an empty slot looks in the data and that the frame was 88 too far left.
+4. Built both HUD fixes from that log; the user then asked for the frame a little higher (it was also 5 too low).
+5. Who's Keeping Score still started at once: its entry did not exist yet when we changed the GobbleGums at the start.
+   Now we look every second, and all six were changed (log).
+6. The user asked for a rule: before changing a mechanic, check the quests and Easter eggs it could touch (now in
+   `CLAUDE.md`). Applied to the GobbleGums, it found the Z-Tron arcade game, which gives every GobbleGum its own function.
+7. Standard mode (user): GobbleGums as in Black Ops 7, the HUD fixes work there too.
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| Our log line came after the call to the drop, so "no line" could mean "never called" or "stopped inside the call" | Log at the start of our function too, and log every GobbleGum the game starts (`on_gobblegum_activated`) |
+| Some GobbleGum entries only exist a moment after the match starts | Look every second, the whole match |
+| Looking every second would write over the Z-Tron arcade game's GobbleGums | Change a GobbleGum only while it still holds the game's own function |
+| The frame is pinned left, the row in the middle: a wider pack moves only the row | Measure both on the screen and move the frame by the difference, in its own units |
+| Turning a hash into text can stop a GSC script | Log a name only when `isstring()` says it is text |
+| After all slots were empty and a GobbleGum came back, the D-pad up / down hint stayed on the screen | We had hidden it with the Open prompt, thinking it was a keyboard prompt. It is the open menu's hint, see-through while the menu is closed, and our "hide" wrote down 1 instead of its 0, so "show" made it visible. Now we never touch it, and "hide" keeps an alpha of 0 as 0 |
+| Our "ready" lines never reached the log: our file runs before the log file loads | Lines wait until the log is there |
+| The game opens the GobbleGum menu on D-pad left with no GobbleGum (its keyboard key checks) | Wrap `LUI.GobbleGumLayer.TrapsInput` and keep that one press from the game while every slot is empty |

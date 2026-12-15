@@ -32,6 +32,7 @@
 #using custom_scripts\cursed_vanilla_plus_ammo_prices;  // our fourth file: prices at the ammo crate
 #using custom_scripts\cursed_vanilla_plus_pack_a_punch_fix;    // our fifth file: no second gun from the Pack-a-Punch machine
 #using custom_scripts\cursed_vanilla_plus_melee_essence;    // our sixth file: 150 Essence for a critical melee kill
+#using custom_scripts\cursed_vanilla_plus_power_up_gums;    // our seventh file: power-up GobbleGums drop it in front of you
 
 #namespace cursed_vanilla_plus;
 
@@ -47,6 +48,7 @@ function init()
     level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
     level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
     level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
+    level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -102,6 +104,10 @@ function init()
     // 150 Essence for a critical melee kill:
     // cursed_vanilla_plus_melee_essence.gsc.
     cvp_melee_essence::start();
+
+    // GobbleGums that give a power-up drop it in front of you:
+    // cursed_vanilla_plus_power_up_gums.gsc.
+    cvp_power_up_gums::start();
 }
 
 function private cvp_is_cursed_mode()
