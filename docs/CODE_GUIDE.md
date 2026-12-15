@@ -525,12 +525,12 @@ each frame on the first three GobbleGums of its row.
 | `children_of( widget )`, `keep( list, entry )` | A widget's children in order; keep at most 6 caught widgets of a kind |
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the slot list (with its player) and the frames |
 | `slot_has_gobblegum( slot, player )` | true / false / nil (can't tell). Asks the game's own check (`GOBBLEGUM`, `0xc1dbbf2e5176f527`), else compares the slot's GobbleGum with the game's "no GobbleGum" value |
-| `hide_empty_slots()` | Every check: an empty slot gets alpha 0 (its own alpha is kept first); a slot that has a GobbleGum again gets its alpha back. Slots are never moved |
-| `show_slot( slot )` | Gives a slot back its own alpha |
+| `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, set again every check); give that alpha back |
+| `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`) and the small text beside the slots (`0xbd508949ec3104f9`) |
 | `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
 | `state.stop()` | Undoes the wrapper and shows hidden slots again when the file is loaded again |
 
-Settings at the top of the file: `HIDE_EMPTY_SLOTS` and `CENTRE_FRAME_ON_FIRST_THREE`.
+Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first) and `CENTRE_FRAME_ON_FIRST_THREE`.
 
 ## Functions: `cursed_vanilla_plus_area_name_post.lua`
 

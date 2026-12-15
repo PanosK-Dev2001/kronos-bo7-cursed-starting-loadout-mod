@@ -4,7 +4,8 @@
 -- decision, 2026-12-15):
 --   1. EMPTY SLOTS: the GobbleGum slots on the match HUD (right side) stayed on
 --      the screen as empty circles after you used the GobbleGum in them. We hide
---      each empty slot. The other slots stay where they are.
+--      each empty slot. The other slots stay where they are. When every
+--      slot is empty, the "Open" prompt under them goes too.
 --   2. THE FRAME: in the GobbleGum overview the "START :: EQUIPPED" frame
 --      covered about two and a half GobbleGums instead of the first three. The
 --      game pins the frame to the left edge of the pack and the row of
@@ -35,6 +36,7 @@ do
   -- SETTINGS
   ---------------------------------------------------------------------------
   local HIDE_EMPTY_SLOTS = true
+  local HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY = true   -- the "Open" prompt under the slots, once every slot is empty
   local CENTRE_FRAME_ON_FIRST_THREE = true
 
   ---------------------------------------------------------------------------
@@ -45,6 +47,8 @@ do
   local FRAME_WIDGET = "0x5118c692e83630c8"       -- GobbleGumStartEquipped: the "START :: EQUIPPED" frame
   -- Parts and data, as fields.
   local SLOT_LIST = "0x29dc929234996ed2"          -- the list in SLOT_LIST_WIDGET that holds the slots
+  local OPEN_PROMPT = "0x5f77d88236631736"        -- in SLOT_LIST_WIDGET: the text under the slots, D-pad icon and "Open"
+  local OPEN_KEY_PROMPT = "0xbd508949ec3104f9"    -- in SLOT_LIST_WIDGET: a small text beside the slots, shown when the game says so (the key, on keyboard?)
   local ROW = "0xda540426d753409c"                -- the row of GobbleGums, next to the frame in its parent
   local SLOT_GOBBLEGUM = "0x83cf8e8f9081468b"     -- in a slot's data: which GobbleGum is in it
   -- In the game's global table GOBBLEGUM:
@@ -71,7 +75,7 @@ do
   local state = {
     active = true,                       -- false once a newer copy of this file took over
     slot_lists = {},                     -- { widget, player, last_logged }
-    hidden_slots = setmetatable({}, { __mode = "k" }),   -- slot we hid -> its alpha before; forgotten with the slot
+    hidden = setmetatable({}, { __mode = "k" }),   -- slot or prompt we hid -> its alpha before; forgotten with it
     frames = {},                         -- { widget, moves, last_logged }
     log_lines = 0,
   }
@@ -199,28 +203,45 @@ do
     return value ~= no_gobblegum
   end
 
-  local function show_slot(slot)
-    call_method(slot, "SetAlpha", state.hidden_slots[slot] or 1, 0)
-    state.hidden_slots[slot] = nil
+  -- Hide a slot or prompt: see-through, its own alpha kept to give back later.
+  -- Every time, not once: the game may show it again with its own animations.
+  local function hide(widget)
+    if widget == nil then return end
+    if not state.hidden[widget] then
+      local alpha = call_method(widget, "GetAlpha")
+      state.hidden[widget] = (type(alpha) == "number" and alpha > 0) and alpha or 1
+    end
+    call_method(widget, "SetAlpha", 0, 0)
+  end
+
+  -- Give a widget we hid its own alpha back.
+  local function show(widget)
+    if widget == nil or not state.hidden[widget] then return end
+    call_method(widget, "SetAlpha", state.hidden[widget], 0)
+    state.hidden[widget] = nil
   end
 
   local function hide_empty_slots()
     for _, entry in ipairs(state.slot_lists) do
-      local text = ""
+      local text, slots_with_gobblegum, empty_slots = "", 0, 0
       for position, slot in ipairs(children_of(get_field(entry.widget, SLOT_LIST))) do
         local has_gobblegum = slot_has_gobblegum(slot, entry.player)
         if has_gobblegum == false then
-          if not state.hidden_slots[slot] then
-            local alpha = call_method(slot, "GetAlpha")
-            state.hidden_slots[slot] = (type(alpha) == "number" and alpha > 0) and alpha or 1
-          end
-          -- Every time: the game may show it again with its own animations.
-          call_method(slot, "SetAlpha", 0, 0)
-        elseif has_gobblegum == true and state.hidden_slots[slot] then
-          show_slot(slot)    -- a GobbleGum came back into it
+          hide(slot)
+          empty_slots = empty_slots + 1
+        elseif has_gobblegum == true then
+          show(slot)    -- a GobbleGum came back into it
+          slots_with_gobblegum = slots_with_gobblegum + 1
         end
         text = text .. " " .. position .. ":" .. (has_gobblegum == nil and "unknown" or has_gobblegum and "shown" or "hidden")
       end
+      -- The "Open" prompt, only when every slot is known to be empty.
+      local all_empty = HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY and empty_slots > 0 and slots_with_gobblegum == 0 and not text:find("unknown", 1, true)
+      for _, prompt_name in ipairs({ OPEN_PROMPT, OPEN_KEY_PROMPT }) do
+        local prompt = get_field(entry.widget, prompt_name)
+        if all_empty then hide(prompt) else show(prompt) end
+      end
+      if all_empty then text = text .. ", Open prompt hidden" end
       if text ~= entry.last_logged then
         entry.last_logged = text
         log_line("slots" .. text)
@@ -286,7 +307,7 @@ do
     if our_build ~= nil and menu_builder.BuildRegisteredType == our_build then
       menu_builder.BuildRegisteredType = original_build
     end
-    for slot in pairs(state.hidden_slots) do pcall(show_slot, slot) end
+    for widget in pairs(state.hidden) do pcall(show, widget) end
   end
 
   -- A timer is an empty widget of our own.
