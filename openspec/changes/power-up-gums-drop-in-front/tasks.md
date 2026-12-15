@@ -17,7 +17,7 @@
 - [x] 3.2 Hide the empty slots; verify in a match after using GobbleGums that only the ones left are shown, in their places
 - [x] 3.3 Line the frame up with the first three GobbleGums; verify in the overview in a match and in the pack menu
 - [x] 3.4 Hide the "Open" prompt under the slots when every slot is empty (the user's request, 2026-12-15); verify in a match after using all GobbleGums
-- [ ] 3.5 D-pad left does nothing while every slot is empty (the user's request: an empty menu acted strangely once a GobbleGum was picked up); verify in a match
+- [x] 3.5 D-pad left does nothing while every slot is empty (the user's request: an empty menu acted strangely once a GobbleGum was picked up); verify in a match
 
 ## 4. Whole check
 
