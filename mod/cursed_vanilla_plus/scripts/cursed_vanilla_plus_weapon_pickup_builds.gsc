@@ -19,11 +19,15 @@
 //    weapons (item.from_quest) and carousel weapons on the item, and keeps
 //    lists of them by weapon.
 //
-// STEP 1 (now): only logs what a pickup carries, and changes nothing.
+// Seen in a match (2026-12-15): a weapon knocked out of the Mystery Box has
+// no camo and not the build's attachments. Such a weapon now becomes the
+// player's build. Left alone: weapons without a build (Wonder Weapons too),
+// quest and carousel weapons, Pack-a-Punched weapons, Easter egg charms.
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
 #using scripts\common\utility;
+#using scripts\mp\weaponmetadata;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
 
 #namespace cvp_weapon_pickup_builds;
@@ -58,12 +62,101 @@ function private cvp_on_weapon_pickup( item, weapon )
             weapon = earlier_answer[ 1 ];
         }
     }
-    if ( isplayer( self ) && isdefined( item ) && isweapon( weapon ) && level.cvp_pickups_logged < level.cvp_max_pickups_logged )
+    if ( !isplayer( self ) || !isdefined( item ) || !isweapon( weapon ) )
+    {
+        return [ item, weapon ];
+    }
+    may_log = level.cvp_pickups_logged < level.cvp_max_pickups_logged;
+    if ( may_log )
     {
         level.cvp_pickups_logged++;
         self cvp_log_pickup( item, weapon );
     }
-    return [ item, weapon ];
+
+    reason_to_leave_alone = self cvp_reason_to_leave_alone( item, weapon );
+    if ( isdefined( reason_to_leave_alone ) )
+    {
+        if ( may_log )
+        {
+            cvp_debug_log::add_line( "PICKUP " + weapon.basename + " left alone: " + reason_to_leave_alone );
+        }
+        return [ item, weapon ];
+    }
+
+    // The game's own "build this weapon from my Zombie Build" call, the one the
+    // wall-buys use. It also follows Cursed Reimagined's "Zombie Builds = PaP".
+    built_weapon = self weaponmetadata::function_c68204eff69ed046( weapon.basename );
+    if ( !isweapon( built_weapon ) || isnullweapon( built_weapon ) || built_weapon.basename != weapon.basename )
+    {
+        if ( may_log )
+        {
+            cvp_debug_log::add_line( "PICKUP " + weapon.basename + " left alone: the build could not be made" );
+        }
+        return [ item, weapon ];
+    }
+    if ( built_weapon == weapon )
+    {
+        return [ item, weapon ];    // already your build (your starting weapons, a weapon you dropped)
+    }
+    if ( cvp_has_easter_egg_charm( built_weapon ) )
+    {
+        if ( may_log )
+        {
+            cvp_debug_log::add_line( "PICKUP " + weapon.basename + " left alone: your build has an Easter egg charm" );
+        }
+        return [ item, weapon ];
+    }
+    if ( may_log )
+    {
+        cvp_debug_log::add_line( "PICKUP " + weapon.basename + " -> your build: camo=" + cvp_value_text( getweaponcamoname( built_weapon ) )
+            + " attachments=" + cvp_debug_log::list_to_text( built_weapon.attachments ) );
+    }
+    return [ item, built_weapon ];
+}
+
+// Why a weapon must stay as it lies on the ground, or undefined if it may get
+// the player's build.
+function private cvp_reason_to_leave_alone( item, weapon )
+{
+    if ( !isdefined( self.favoriteweapons ) || !isarray( self.favoriteweapons ) || !isdefined( self.favoriteweapons[ weapon.basename ] ) )
+    {
+        return "no build for it";    // also every Wonder Weapon: the game makes no builds for them
+    }
+    if ( istrue( item.from_quest ) )
+    {
+        return "quest weapon";
+    }
+    if ( istrue( item.var_b9ee5f4f2da11ed6 ) )
+    {
+        return "carousel weapon";
+    }
+    // A Pack-a-Punched weapon carries Pack-a-Punch parts of its own (the 1911's
+    // explosive rounds): it was yours already, so it stays as it is.
+    if ( isdefined( item.var_951c89546ec50477 ) && item.var_951c89546ec50477 > 0 )
+    {
+        return "Pack-a-Punched";
+    }
+    if ( cvp_has_easter_egg_charm( weapon ) )
+    {
+        return "Easter egg charm";
+    }
+    return undefined;
+}
+
+// The Hornet Easter egg "roll" counts weapons with one of these four charms
+// (zm_sat_hornet_ee_roll.gsc).
+function private cvp_has_easter_egg_charm( weapon )
+{
+    if ( !isdefined( weapon.charmscriptbundle ) )
+    {
+        return 0;
+    }
+    charm = weapon.charmscriptbundle.charmref;
+    if ( !isstring( charm ) )
+    {
+        return 0;
+    }
+    return charm == "cos_sat_327_beckcat" || charm == "cos_sat_328_puffer" || charm == "cos_sat_330_puppet" || charm == "cos_sat_329_ninjakite";
 }
 
 // One line per pickup: what the weapon on the ground carries.

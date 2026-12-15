@@ -37,3 +37,15 @@ Searched the public game scripts (2026-12-15) for everything that uses the same 
 - Nobody else registers `#"hash_b2236b923c23b575"`.
 
 Step 1.1 logs the charm and both marks, so the match log shows they arrive as read.
+
+## Seen in a match (2026-12-15, step 1.1)
+
+- A weapon knocked out of the Mystery Box has `camo_none` and attachments that are not the build's (rarity 1 to 3), though the player has a build with a camo. The box does not use the build for these. Dropping a weapon and picking it up again keeps it as it was.
+- The starting pistol and melee go through the same pickup, already built from the build.
+- A Pack-a-Punched 1911 carries Pack-a-Punch parts in the weapon itself (`sat_zm_pi_alcor_pack`, `sat_rec_pi_alcor_pap`); the item holds only the level (3).
+- A Ray Gun has no build (the game makes none for Wonder Weapons).
+
+**Decisions after the log:**
+- Pack-a-Punched weapons are left alone: they were the player's already, and a new build would lose their Pack-a-Punch parts. Their upgrades are kept that way.
+- The weapon is built with the game's `weaponmetadata::function_c68204eff69ed046`, as the wall-buys do, which also follows Cursed Reimagined's "Zombie Builds = PaP". Our `cvp_build_with_zombie_build` is not needed.
+- A weapon that is already the build is given back unchanged.
