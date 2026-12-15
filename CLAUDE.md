@@ -7,6 +7,8 @@ HUD improvements. Everything goes into this one mod, and only the Cursed modes c
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
 one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
+The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
+Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
 
 ## Read first
 
@@ -34,6 +36,13 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 - **The user tests in-game; Claude reads the logs.** Give clean numbered test
   steps: which mods are on in the launcher, which loadout, which mode, what to
   look for. One mode per test, so per-mode logs don't overwrite each other.
+- **Check the quests and Easter eggs a game mechanic change could touch** (the user asked
+  for this, 2026-12-15). Before changing a mechanic (points, Essence, power-ups, GobbleGums,
+  weapons, perks...), search the public game scripts (see `docs/NOTES.md`) for every map
+  script, quest and Easter egg that uses the same function, callback, slot or field, and keep
+  their rewards working. Name what you checked in the change's design and test steps, and
+  test one such case in-game. Why: our melee Essence change first wrote over the Ashes of
+  the Damned bear quest reward (double melee Essence) without anyone noticing until a test.
 - **Ask before** changing behaviour or settings, and before every push
   (the repo is public).
 
@@ -69,6 +78,10 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 - Only use builtins already seen compiling in Cursed Reimagined, Vega or
   Kronos's scripts; when unsure, grep those first.
 - Weapon names compare as strings: `weapon.basename == "sat_pi_alcor_mp"`.
+- Never start a name with `function_` or `var_`: the compiler takes it for a hashed name
+  (a local `function_in_slot` compiled without a name). Check with `acts.exe gscd -a`.
+- A function read with `utility::getsharedfunc` goes into a `level.` field, not a local
+  variable: in a waiting loop the local read as "not a function".
 - Zombie Build lookups need the `_mp` suffix.
 
 ## Tooling notes (this PC)
@@ -76,7 +89,8 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 - Compile check for a script, without the game: copy the `.gsc` to a temp folder and run
   `"<cod25>\kronos\tools\acts.exe" gscc <name>.gsc -o <name>.out -g bo7 -p bo7 --name custom_scripts/<name>.gsc` there.
 - Files are CRLF in the working copy: scripted edits must handle both line endings.
-- PowerShell 5.1: no `&&`; `robocopy` exit code 1 means success.
+- PowerShell 5.1: no `&&`; `robocopy` exit code 1 means success. A commit message
+  with quotes gets split into paths: write it to a file and use `git commit -F`.
 - `git` / `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI`
   (sessions started before install may not have them on PATH).
 - Commit identity is set per repo (GitHub noreply address). SSH key has no

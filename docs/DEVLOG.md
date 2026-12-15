@@ -359,3 +359,64 @@ Found by the user: akimbo 1911, held as one pistol (select fire), gave a second 
 |---|---|
 | It looked like our swapped 1911 | Read in the game's script: "one pistol out" is an alternate version of the weapon, and `items_weapon_removeweapon` ignores every weapon that is not "primary". So it is a bug of the game, for any such weapon, and only where the machine takes your gun. We call that function again with the normal version. Did not work, see the next line |
 | The fix first asked `hasweapon( normal version )` and stopped: "the old gun was already gone" (log of 2026-12-15), while the user still had it | The game says no while the player holds the alternate version. We now look through the weapon list, and take the gun directly if the game's function doesn't. **Works** (user and logs, 2026-12-15, Mister Peeks Mayhem and Survival with it). The game's function did nothing both times, `takeweapon()` with the gun from the list took both versions at once |
+
+## 2026-12-15: 150 Essence for critical melee kills (branch `feature/melee-critical-kill-essence`)
+
+### The goal
+In Cursed every melee kill gives 130 Essence, critical or not; in the standard modes a critical one gives 150.
+The user's condition: zombies that give 10 per kill must keep giving 10.
+
+### How it went
+1. Read the game's Cursed kill callback in the public copy of its scripts: the melee line (130) overwrites the
+   critical one (100). The amount then passes one shared function after Double Points, where one function fits.
+2. Log only first: a new file logs each melee kill (critical, kind, 10-point kind) and the amount in and out of
+   that shared function. One Cursed match showed all we needed: head hits are critical, our callback runs first,
+   130 / 260 with Double Points, and the 10-point zombies are told apart.
+3. Added the 20 (times Double Points) in that shared function. Log: 150 / 130, 160 / 320 with Melee Macchiato,
+   10 / 20 on 10-point zombies. Standard mode unchanged (user).
+4. Ashes of the Damned: the bear quest reward (double melee Essence) was lost. Fixed, see below. Log: 320 / 280
+   with the reward and Melee Macchiato.
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| The check "is ours still in the shared place?" said no every second, although the game called ours all match. So it put ours back 5 times and gave up | Not a problem on most maps, but on Ashes of the Damned it was: the second time, it saved **our own** function as the earlier one, and the map's function (the quest reward) was gone. The user saw 150 / 160 with the reward |
+| First fix: the reads in small functions without a wait. Still failed | `gscd -a` showed the local variable `function_in_slot` compiled without a name: the compiler takes `function_` for a hashed name. And in the first version a normal local in the waiting loop read as "not a function" |
+| Second fix | The function from the slot goes into a `level.` field only, an empty read is never acted on, and ours is never stored as the earlier one. **Works** (log, Ashes of the Damned): the map's function took the place at 1 s, ours went back on top once, the reward doubled our 150 |
+| The log nearly filled up (185 of its 200 lines): 2 lines per kill, plus a second call with 0 a moment after each melee kill | The 0 calls are not logged |
+| PowerShell 5.1 split a commit message at its quotes and committed nothing | Write the message to a file and use `git commit -F` |
+
+## 2026-12-15: GobbleGums drop their power-up, GobbleGum HUD fixes (branch `feature/power-up-gums-drop-in-front`)
+
+### The goal
+In Black Ops 7, GobbleGums like Kill Joy start their power-up at once; in Black Ops 6 it dropped in front of you. The user
+also asked for two HUD fixes, in every Zombies mode: hide used GobbleGum slots instead of showing empty circles, and put the
+START :: EQUIPPED frame over the first three GobbleGums (it covered about two and a half).
+
+### How it went
+1. Read the GobbleGum scripts in the public copy: each GobbleGum's activation is a field of its `level.bgb` entry, and the
+   Black Ops 6 drop is still in the game (Reign Drops uses it). Changed Kill Joy only, with a log.
+2. First match: no line from our function. Second match: it ran, and Insta-Kill dropped about a second after use.
+   The first time, Kill Joy was probably not among the GobbleGums used; the logs could not tell.
+3. A log-only Lua file caught the GobbleGum widgets as the game builds them and logged their data and places. One match
+   showed how an empty slot looks in the data and that the frame was 88 too far left.
+4. Built both HUD fixes from that log; the user then asked for the frame a little higher (it was also 5 too low).
+5. Who's Keeping Score still started at once: its entry did not exist yet when we changed the GobbleGums at the start.
+   Now we look every second, and all six were changed (log).
+6. The user asked for a rule: before changing a mechanic, check the quests and Easter eggs it could touch (now in
+   `CLAUDE.md`). Applied to the GobbleGums, it found the Z-Tron arcade game, which gives every GobbleGum its own function.
+7. Standard mode (user): GobbleGums as in Black Ops 7, the HUD fixes work there too.
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| Our log line came after the call to the drop, so "no line" could mean "never called" or "stopped inside the call" | Log at the start of our function too, and log every GobbleGum the game starts (`on_gobblegum_activated`) |
+| Some GobbleGum entries only exist a moment after the match starts | Look every second, the whole match |
+| Looking every second would write over the Z-Tron arcade game's GobbleGums | Change a GobbleGum only while it still holds the game's own function |
+| The frame is pinned left, the row in the middle: a wider pack moves only the row | Measure both on the screen and move the frame by the difference, in its own units |
+| Turning a hash into text can stop a GSC script | Log a name only when `isstring()` says it is text |
+| After all slots were empty and a GobbleGum came back, the D-pad up / down hint stayed on the screen | We had hidden it with the Open prompt, thinking it was a keyboard prompt. It is the open menu's hint, see-through while the menu is closed, and our "hide" wrote down 1 instead of its 0, so "show" made it visible. Now we never touch it, and "hide" keeps an alpha of 0 as 0 |
+| Our "ready" lines never reached the log: our file runs before the log file loads | Lines wait until the log is there |
+| The game opens the GobbleGum menu on D-pad left with no GobbleGum (its keyboard key checks) | Wrap `LUI.GobbleGumLayer.TrapsInput` and keep that one press from the game while every slot is empty |

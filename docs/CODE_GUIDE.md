@@ -5,7 +5,7 @@
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
-After v0.4 came the menu fixes, the only part that also works outside the Cursed modes.
+After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that also work outside the Cursed modes.
 
 ## Files
 
@@ -16,6 +16,8 @@ After v0.4 came the menu fixes, the only part that also works outside the Cursed
 | `scripts/cursed_vanilla_plus_ammo_prices.gsc` | Our prices at the ammo crate (namespace `cvp_ammo_prices`), started by `init()` as `cvp_ammo_prices::start()` |
 | `scripts/cursed_vanilla_plus_mister_peeks_mayhem.gsc` | One question, for the armor and the ammo prices: is Mister Peeks Mayhem on? (`cvp_mister_peeks_mayhem::is_on()`) |
 | `scripts/cursed_vanilla_plus_pack_a_punch_fix.gsc` | Fixes a bug of the game: no second gun from the Pack-a-Punch machine (namespace `cvp_pack_a_punch_fix`), started by `init()` |
+| `scripts/cursed_vanilla_plus_melee_essence.gsc` | 150 Essence for a critical melee kill (namespace `cvp_melee_essence`), started by `init()` |
+| `scripts/cursed_vanilla_plus_power_up_gums.gsc` | Six GobbleGums drop their power-up in front of you (namespace `cvp_power_up_gums`), started by `init()` |
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
@@ -24,6 +26,7 @@ After v0.4 came the menu fixes, the only part that also works outside the Cursed
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
+| `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame, in every Zombies mode |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
 | `lua/cursed_vanilla_plus_hud_theme_post.lua` | Tells the icon and area name parts if the HUD theme is Aetherium |
 | `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
@@ -63,6 +66,13 @@ t ≈ 0.2 s   cvp_on_loadout_built()              game builds the loadout -> rem
 t ≈ 0.2 s   cvp_on_player_spawned()             player spawns -> arm the one-time swap (5 s window)
 t ≈ 1.2 s   cvp_on_add_base_attachments()       game builds the 1911 / knife
                 -> cvp_swap_weapon() -> cvp_build_with_zombie_build()   return the chosen weapon instead
+t = 0       cvp_melee_essence::start()          our points change function goes into the game's slot
+t ≈ 1 s     cvp_put_ours_back_if_replaced()     Ashes of the Damned: the map's function takes the slot -> ours back on top (then every 1 s)
+t = 0       cvp_power_up_gums::start()          checks every 1 s: each of the six GobbleGums gets our function once its entry is there
+t ≈ 1 s     cvp_change_gum_if_there()           Who's Keeping Score and Power Keg appear and get ours
+later       cvp_on_zombie_killed()              melee kill -> note critical / kind; then the game's callback ->
+                cvp_points_change()             +20 (times Double Points) for a critical melee kill, then the map's function
+later       cvp_drop_power_up()                 a power-up GobbleGum is used -> the game's drop in front of the player
 later       cvp_debug_log::on_pack_a_punch()    Pack-a-Punch -> log only
 every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything changed
 ```
@@ -73,38 +83,38 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 
 | Function | Line | Does |
 |---|---|---|
-| `__init__system__()` | 37 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 42 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices and the Pack-a-Punch fix |
-| `cvp_is_cursed_mode()` | 101 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `cvp_is_pistol( weapon_name )` | 109 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `cvp_is_melee( weapon_name )` | 118 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `cvp_mp_name( weapon_name )` | 129 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `__init__system__()` | 39 | `autoexec`: registers the system so `init()` runs during level load |
+| `init()` | 44 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts on or off, stops outside Cursed modes, starts the debug log, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the power-up GobbleGums |
+| `cvp_is_cursed_mode()` | 113 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `cvp_is_pistol( weapon_name )` | 121 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `cvp_is_melee( weapon_name )` | 130 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `cvp_mp_name( weapon_name )` | 141 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_loadout_built_callback()` | 142 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
-| `cvp_on_loadout_built( loadout_struct )` | 156 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `cvp_hook_loadout_built_callback()` | 154 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
+| `cvp_on_loadout_built( loadout_struct )` | 168 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_on_player_spawned( params )` | 199 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
-| `cvp_mode_forces_starting_weapons()` | 231 | Reads the game's hashed "forced starting weapons" flag |
-| `cvp_is_loading_saved_round()` | 238 | Asks the game whether a saved round is loading |
-| `cvp_cancel_swap_after_window()` | 245 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `cvp_on_player_spawned( params )` | 211 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
+| `cvp_mode_forces_starting_weapons()` | 243 | Reads the game's hashed "forced starting weapons" flag |
+| `cvp_is_loading_saved_round()` | 250 | Asks the game whether a saved round is loading |
+| `cvp_cancel_swap_after_window()` | 257 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_add_base_attachments()` | 267 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `cvp_on_add_base_attachments( requested_weapon )` | 292 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 328 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `cvp_build_with_zombie_build( weapon_mp_name )` | 380 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
-| `cvp_is_usable_weapon( candidate_weapon )` | 413 | Defined, a weapon, and not the "no weapon" placeholder |
+| `cvp_hook_add_base_attachments()` | 279 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `cvp_on_add_base_attachments( requested_weapon )` | 304 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 340 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `cvp_build_with_zombie_build( weapon_mp_name )` | 392 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after |
+| `cvp_is_usable_weapon( candidate_weapon )` | 425 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_vanilla_plus_armor.gsc`
 
@@ -236,6 +246,48 @@ akimbo pistols that you hold as one pistol, so you ended up with two guns. We ta
 | `cvp_ask_game_to_take( gun )` | 82 | The same request the machine makes |
 | `cvp_find_gun( gun )` | 93 | Looks for the gun in the player's weapon list, in either version. Not with `hasweapon()`, see `NOTES.md` |
 | `cvp_log_weapons( moment )` | 113 | Log only: every weapon of the player |
+
+## Functions: `cursed_vanilla_plus_melee_essence.gsc`
+
+Cursed gives 130 for every melee kill, critical or not. The game's last "change the points" step
+(the shared function `"zombie"` / `hash_f2c6034e2393f380`, below "the slot") runs after Double Points and
+has room for one function. Ours sits there and adds 20 (times Double Points) to a critical melee kill.
+Ashes of the Damned puts its own function in the slot about 1 s into the match, for the bear quest reward
+(double Essence for melee kills). It keeps nothing, so we put ours back on top and call the map's after ours.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 28 | Called once by `init()`. Constants, registers the game's callback `on_zombie_ai_killed`, starts `cvp_keep_our_points_change_installed()` |
+| `cvp_on_zombie_killed( kia_params )` | 52 | Runs before the game's own kill callback (log). For a melee kill by a player: notes in `level.cvp_melee_kill_...` the time, the player, critical, 10-point kind, special / elite / boss. Logs the kill |
+| `cvp_is_ten_point_kind()` | 84 | `self.kiastring` is one of the four mission kinds the game always pays 10 for |
+| `cvp_is_special_elite_or_boss()` | 99 | `self.aicategory` is `special`, `elite`, `hvt` or `boss` (their own amounts, 250 and up) |
+| `cvp_has_melee_macchiato()` | 108 | Log only: asks the game whether the player has the Melee Macchiato augment |
+| `cvp_points_multiplier()` | 119 | `self.zombie_point_scalar`, 1 while undefined (before the first Double Points) |
+| `cvp_text_if_text( value )` | 130 | Log only: text as it is, a hash never joined to text |
+| `cvp_keep_our_points_change_installed()` | 159 | Puts ours in the slot (saving what was there as the earlier one), then every second `cvp_put_ours_back_if_replaced()`; stops after 5 put-backs |
+| `cvp_put_ours_back_if_replaced()` | 182 | Reads the slot into a level field (twice if the first read is empty). A function that is not ours: it becomes the earlier one and ours goes back on top. Never acts on an empty read |
+| `cvp_points_change( score_event_info, points )` | 208 | The function in the slot. Adds the 20 if `cvp_is_critical_melee_kill_to_raise()`, then calls the earlier function (the map's) with that amount. A guard stops it from going round more than once |
+| `cvp_is_melee_event( score_event_info )` | 245 | `smeansofdeath` is `MOD_MELEE` |
+| `cvp_is_critical_melee_kill_to_raise( score_event_info, points )` | 257 | All must hold: a melee kill noted by our callback for this player in this same moment; critical; not a 10-point kind, not special / elite / boss; the amount is at least 130 times Double Points |
+
+## Functions: `cursed_vanilla_plus_power_up_gums.gsc`
+
+Six GobbleGums start a power-up at once in Black Ops 7. Each GobbleGum is an entry `level.bgb[ "<name>" ]`
+whose field `var_eeaed1eb223197cd` is the function the game runs on the player when it is used. We put our
+own function there; it calls the game's Black Ops 6 drop (the shared function `"bgb"` / `hash_6a2d092be9b7041e`),
+which puts the power-up on a safe spot in front of the player, or starts it at once if there is none.
+Not every entry exists when the match starts (Who's Keeping Score and Power Keg come about 1 s later), so we
+look every second for the whole match.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 31 | Called once by `init()` if `level.cvp_power_up_gums_drop_in_front` is 1. Constants, starts `cvp_keep_power_up_gums_changed()`, registers `on_gobblegum_activated` for the log |
+| `cvp_keep_power_up_gums_changed()` | 49 | Logs which of the six exist at the start. Then every second: reads the drop function (into a level field) and calls `cvp_change_gum_if_there()` for each of the six |
+| `cvp_gum_exists( gum_name )` | 81 | The entry is there and holds a function |
+| `cvp_change_gum_if_there( gum_name, our_use )` | 91 | Saves the game's function and puts ours in, if the entry is there and still holds the game's own function. If something else changed it after us (the Z-Tron arcade game), leaves it alone and logs it once |
+| `cvp_use_kill_joy()` ... `cvp_use_immolation_liquidation()` | 116 to 141 | One per GobbleGum, because the game calls them without a name: `cvp_drop_power_up( <GobbleGum>, <power-up> )` |
+| `cvp_drop_power_up( gum_name, power_up )` | 146 | Calls the drop (no place, "safe" on) and logs it. Without the drop: the game's own function, so a GobbleGum is never lost |
+| `cvp_on_gum_used( params )` | 163 | Log only: every GobbleGum the game starts, by name |
 
 ## Functions: `cursed_vanilla_plus_armor_title_post.lua`
 
@@ -458,6 +510,31 @@ screen, and corrects the icon's place until it fits.
 Look settings at the top of the file: `CROSS_SIZE` (part of the portrait's width)
 and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
 
+## Functions: `cursed_vanilla_plus_gobblegum_hud_post.lua`
+
+Two GobbleGum fixes, in every Zombies mode and with every HUD theme. The file catches two widgets when the
+game builds them (`MenuBuilder.BuildRegisteredType`): the slot list on the match HUD (`ZMGobbleGumModalList`)
+and the START :: EQUIPPED frame (`GobbleGumStartEquipped`). Every 100 ms it hides empty slots and centres
+each frame on the first three GobbleGums of its row.
+
+| Function | Does |
+|---|---|
+| `log_line( message )` | Passes a line to the shared log, at most 200 per match. Lines from before the log file is loaded wait for it |
+| `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
+| `measure( widget )`, `describe( rectangle )` | Where a widget really is on the screen; write it in the log |
+| `children_of( widget )`, `keep( list, entry )` | A widget's children in order; keep at most 6 caught widgets of a kind |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the slot list (with its player) and the frames |
+| `slot_has_gobblegum( slot, player )` | true / false / nil (can't tell). Asks the game's own check (`GOBBLEGUM`, `0xc1dbbf2e5176f527`), else compares the slot's GobbleGum with the game's "no GobbleGum" value |
+| `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, also 0, set again every check); give that alpha back |
+| `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`). The D-pad up / down hint beside the slots (`0xbd508949ec3104f9`) is never touched: the game shows it only while the menu is open |
+| `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
+| `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
+| `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says block |
+| `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press gets `true` (handled); everything else, the release too, goes to the game |
+| `state.stop()` | Undoes both wrappers and shows hidden slots again when the file is loaded again |
+
+Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY` and `CENTRE_FRAME_ON_FIRST_THREE`.
+
 ## Functions: `cursed_vanilla_plus_area_name_post.lua`
 
 Hides the compass at the top of the screen, except the name of the area. Runs
@@ -524,6 +601,13 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | Variable | Value | Meaning |
 |---|---|---|
 | `level.cvp_debug` | `1` | Setting: 1 = write the debug log |
+| `level.cvp_critical_melee_kill_essence` | `150` | Setting: Essence for a critical melee kill, before Double Points |
+| `level.cvp_power_up_gums_drop_in_front` | `1` | Setting: 1 = six GobbleGums drop their power-up in front of you |
+| `level.cvp_seconds_between_gum_checks` | `1` | How often we look for the GobbleGum entries (set in the GobbleGum file) |
+| `level.cvp_melee_means_of_death` | `"MOD_MELEE"` | The game's name for a melee kill (set in the melee file) |
+| `level.cvp_cursed_melee_kill_essence` | `130` | What Cursed gives for every melee kill (set in the melee file) |
+| `level.cvp_melee_macchiato` | `#"m_mod_closing_argument"` | The Melee Macchiato augment (set in the melee file) |
+| `level.cvp_seconds_between_points_change_checks` / `level.cvp_max_points_change_rewraps` | `1` / `5` | How often we check the slot, and how often at most we put ours back (set in the melee file) |
 | `level.cvp_mode_cursed` | `"zm_rb_r_mod"` | Cursed |
 | `level.cvp_mode_cursed_survival` | `"zm_rb_r_mod_survival"` | Cursed Survival |
 | `level.cvp_mode_mister_peeks_mayhem` | `"zm_rb_rh_mod"` | Mister Peeks Mayhem |
@@ -547,6 +631,14 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.cvp_log_lines`, `level.cvp_log_has_unsaved_lines` | `cvp_debug_log::add_line` | Debug lines, "needs writing" flag |
 | `level.cvp_previous_loadout_built_callback` | `cvp_hook_loadout_built_callback` | Loadout callback we wrapped (Kronos's) |
 | `level.cvp_previous_add_base_attachments` | `cvp_hook_add_base_attachments` | `addbaseattachments` we wrapped (Cursed's or stock) |
+| `level.cvp_melee_kill_time`, `_player`, `_is_critical`, `_is_ten_point_kind`, `_is_special` | `cvp_on_zombie_killed` | The note about the last melee kill, read by `cvp_points_change` in the same moment |
+| `level.cvp_earlier_points_change` | `cvp_keep_our_points_change_installed` / `cvp_put_ours_back_if_replaced` | The function that was in the slot before ours (the map's), called after ours |
+| `level.cvp_points_change_in_slot` | `cvp_put_ours_back_if_replaced` | The last read of the slot. A level field on purpose, see rule 10 |
+| `level.cvp_points_change_rewraps`, `level.cvp_points_change_empty_reads` | the same | How often ours was put back; how often a first read was empty (log) |
+| `level.cvp_in_points_change` | `cvp_points_change` | Set while we call the earlier function, so we never go round twice |
+| `level.cvp_game_gum_use[ name ]` | `cvp_change_gum_if_there` | The game's own function of each GobbleGum we changed |
+| `level.cvp_gum_left_alone[ name ]` | the same | 1 once something else (Z-Tron) changed that GobbleGum after us and we logged it |
+| `level.cvp_gum_drop_power_up` | `cvp_keep_power_up_gums_changed` | The game's drop function. A level field on purpose, see rule 10 |
 
 ### Player (`self.`, one set per player)
 
@@ -569,6 +661,16 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `self.favoriteweapons[ "<weapon>_mp" ]` | The player's saved Zombie Builds |
 | `weaponmetadata::function_c68204eff69ed046( name )` | Build `name` from the player's Zombie Build (`undefined` if none) |
 | `"on_add_pap_attachments"` | Callback run when a weapon is Pack-a-Punched |
+| `"on_zombie_ai_killed"` | Callback when a zombie dies (`self` = the zombie; `eattacker`, `smeansofdeath`). Ours runs before the game's |
+| `"zombie"` / `hash_f2c6034e2393f380` | Shared function: the last change of the points, after Double Points (`self` = player; args: score event info, points) |
+| `"zombie"` / `hash_3930894d8d2f0ee6` | Shared function: does the player have this augment |
+| `self.last_dmg_struct.biscritical`, `.shitloc` | The zombie's last hit: critical (head and neck hits), body part |
+| `self.aicategory`, `self.kiastring` | The zombie's kind (`normal`, `special`, `elite`, `hvt`, `boss`); the kind of kill (a hash; mission kinds pay 10) |
+| `self.zombie_point_scalar` | The player's points multiplier, 2 during Double Points |
+| `self.var_655852b1b8481deb` | Ashes of the Damned bear quest reward: double Essence for melee kills |
+| `level.bgb[ "<name>" ].var_eeaed1eb223197cd` | A GobbleGum's use function (`self` = player, no arguments) |
+| `"bgb"` / `hash_6a2d092be9b7041e` | Shared function: drop a power-up (power-up name, place, safe). No place and safe = in front of the player, or at once |
+| `"on_gobblegum_activated"` | Callback after a GobbleGum is used (`self` = player, `params.name`) |
 | `nengine_store_set` / `nengine_store_save` | Kronos's storage functions (our log channel) |
 
 ### Cursed Reimagined names we touch
@@ -600,8 +702,14 @@ that the first line (`menu part ready`) is missing if this file loads last.
    swapped, and never after 5 s.
 8. **Fail safe.** Any failure returns `undefined` → the request continues
    unchanged, so the worst case is the normal 1911 / knife.
-9. **Mode gate.** Nothing is installed outside the three Cursed modes. The menu fixes are the
-   exception: they only touch menus, and work everywhere.
+9. **Mode gate.** Nothing is installed outside the three Cursed modes. The menu fixes and the
+   GobbleGum HUD fixes are the exception: they only touch menus and the HUD, and work everywhere.
+10. **Never lose the map's points change function.** Never store ours as the earlier one, and never act on
+    an empty read of the slot. Keep what you read from the slot in a `level.` field, not in a local variable
+    (one read as "not a function" while the slot held ours), and never name a variable `function_...`
+    (the compiler takes it for a hashed name). Breaking this cost the Ashes of the Damned quest reward.
+11. **Leave a GobbleGum alone once something else changed it.** Change its function only while it
+    holds the game's own one: the Z-Tron arcade game gives GobbleGums its own functions.
 
 ## Debug log format
 
@@ -619,3 +727,7 @@ The messages are the same as in v0.1, so old and new logs compare line by line.
 | `SWAP` | `cvp_swap_weapon` | `SWAP pistol -> sat_pi_timir_mp (zombie build)` or `(loadout weapon)` |
 | `EXPIRE` | `cvp_cancel_swap_after_window` | hand-out not seen within 5 s |
 | `PAP` | `cvp_debug_log::on_pack_a_punch` / `..._after_callbacks` | weapon, level and attachment list before / after callbacks |
+| `MELEE KILL` | `cvp_on_zombie_killed` | `MELEE KILL <name> critical=1 category=normal body_part=head ten_point_kind=0 macchiato=1 multiplier=1 quest_double_melee=1` |
+| `MELEE POINTS` | `cvp_points_change` | `MELEE POINTS <name> in=140 added=20 out=320` (out after the map's function) |
+| `MELEE points change` | the slot functions | `ours installed, earlier one there=0`, `another function took the place, ours is back on top and calls it` |
+| `GUMS` | the GobbleGum file | `GUMS at the start: kill_joy=1 whos_keeping_score=0 ...`, `GUMS kill_joy now drops its power-up`, `GUMS <name> used kill_joy: insta_kill dropped (or started, if no safe spot)`, `GUMS game started a GobbleGum: slaylist` |
