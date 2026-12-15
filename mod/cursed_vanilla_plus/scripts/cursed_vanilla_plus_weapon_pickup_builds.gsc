@@ -73,6 +73,12 @@ function private cvp_on_weapon_pickup( item, weapon )
 function private cvp_log_pickup( item, weapon )
 {
     has_build = isdefined( self.favoriteweapons ) && isarray( self.favoriteweapons ) && isdefined( self.favoriteweapons[ weapon.basename ] );
+    // The camo the build asks for (weaponmetadata.gsc saves it as camoref).
+    build_camo = undefined;
+    if ( has_build )
+    {
+        build_camo = self.favoriteweapons[ weapon.basename ].camoref;
+    }
     pap_in_weapon = undefined;
     if ( utility::issharedfuncdefined( #"pack_a_punch", #"get_pap_level" ) )
     {
@@ -90,6 +96,8 @@ function private cvp_log_pickup( item, weapon )
     }
     cvp_debug_log::add_line( "PICKUP " + cvp_debug_log::to_text( weapon.basename )
         + " build=" + has_build
+        + " camo=" + cvp_value_text( getweaponcamoname( weapon ) )
+        + " build_camo=" + cvp_value_text( build_camo )
         + " attachments=" + cvp_debug_log::list_to_text( weapon.attachments )
         + " source=" + cvp_value_text( item.pickup_source )
         + " pap(item)=" + cvp_value_text( item.var_951c89546ec50477 )
