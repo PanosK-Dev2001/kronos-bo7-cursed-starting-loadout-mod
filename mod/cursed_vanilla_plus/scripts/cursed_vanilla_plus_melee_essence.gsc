@@ -75,7 +75,8 @@ function private cvp_on_zombie_killed( kia_params )
         + " body_part=" + cvp_text_if_text( body_part )
         + " ten_point_kind=" + level.cvp_melee_kill_is_ten_point_kind
         + " macchiato=" + player cvp_has_melee_macchiato()
-        + " multiplier=" + player cvp_points_multiplier() );
+        + " multiplier=" + player cvp_points_multiplier()
+        + " quest_double_melee=" + istrue( player.var_655852b1b8481deb ) );    // Ashes of the Damned quest reward: double Essence for melee kills (hashed name)
 }
 
 // The kinds of kill the game always pays 10 for in Cursed (mission and quest
@@ -149,42 +150,56 @@ function private cvp_text_if_text( value )
 // not keep the one before. So we check every second: whenever the function there
 // is not ours, we keep it as the earlier one and put ours there again.
 //
-// Keep the slot reads in the two small functions below, which never wait. In
-// this waiting loop, a local variable holding the function from the slot read as
-// "not a function", although the same read in a function without a wait saw
-// ours (log, 2026-12-15). So the check said "not ours" every second.
+// Two traps found in the logs (2026-12-15); never store ours as the earlier one,
+// or the map's function is lost (its double melee Essence quest reward was):
+//  - The function read from the slot is kept in a level field, never in a local
+//    variable: in our loop a local read as "not a function" while the slot held ours.
+//  - Never name a variable function_...: the compiler takes it for a hashed name.
+// An empty read is never acted on: nothing replaces ours with nothing.
 function private cvp_keep_our_points_change_installed()
 {
     level endon( #"game_ended" );
     level.cvp_points_change_rewraps = 0;
-    for ( ;; )
-    {
-        if ( !cvp_slot_holds_our_points_change() )
-        {
-            if ( level.cvp_points_change_rewraps >= level.cvp_max_points_change_rewraps )
-            {
-                cvp_debug_log::add_line( "MELEE points change: replaced too often, we stop putting ours back" );
-                return;
-            }
-            level.cvp_points_change_rewraps++;
-            cvp_put_our_points_change_on_top();
-        }
-        wait level.cvp_seconds_between_points_change_checks;
-    }
-}
+    level.cvp_points_change_empty_reads = 0;
 
-function private cvp_slot_holds_our_points_change()
-{
-    function_in_slot = utility::getsharedfunc( #"zombie", #"hash_f2c6034e2393f380" );
-    return isfunction( function_in_slot ) && function_in_slot == &cvp_points_change;
-}
-
-// The function there now becomes the earlier one, which ours calls.
-function private cvp_put_our_points_change_on_top()
-{
+    // At the start the place is empty on most maps.
     level.cvp_earlier_points_change = utility::getsharedfunc( #"zombie", #"hash_f2c6034e2393f380" );
     utility::registersharedfunc( #"zombie", #"hash_f2c6034e2393f380", &cvp_points_change );
     cvp_debug_log::add_line( "MELEE points change: ours installed, earlier one there=" + isfunction( level.cvp_earlier_points_change ) );
+
+    for ( ;; )
+    {
+        wait level.cvp_seconds_between_points_change_checks;
+        cvp_put_ours_back_if_replaced();
+        if ( level.cvp_points_change_rewraps >= level.cvp_max_points_change_rewraps )
+        {
+            cvp_debug_log::add_line( "MELEE points change: replaced too often, we stop putting ours back" );
+            return;
+        }
+    }
+}
+
+function private cvp_put_ours_back_if_replaced()
+{
+    level.cvp_points_change_in_slot = utility::getsharedfunc( #"zombie", #"hash_f2c6034e2393f380" );
+    if ( !isfunction( level.cvp_points_change_in_slot ) )
+    {
+        // Read once more: if the slot really holds a function, this read sees it.
+        level.cvp_points_change_in_slot = utility::getsharedfunc( #"zombie", #"hash_f2c6034e2393f380" );
+        if ( isfunction( level.cvp_points_change_in_slot ) && level.cvp_points_change_empty_reads < 3 )
+        {
+            level.cvp_points_change_empty_reads++;
+            cvp_debug_log::add_line( "MELEE points change: the first read was empty, the second was not" );
+        }
+    }
+    if ( !isfunction( level.cvp_points_change_in_slot ) || level.cvp_points_change_in_slot == &cvp_points_change )
+    {
+        return;    // ours is still there (or the read failed twice): nothing to do
+    }
+    level.cvp_points_change_rewraps++;
+    level.cvp_earlier_points_change = level.cvp_points_change_in_slot;
+    utility::registersharedfunc( #"zombie", #"hash_f2c6034e2393f380", &cvp_points_change );
+    cvp_debug_log::add_line( "MELEE points change: another function took the place, ours is back on top and calls it" );
 }
 
 // Same calling convention as the game's: self = the player, score_event_info =
@@ -210,10 +225,9 @@ function private cvp_points_change( score_event_info, points )
 
     // Then the earlier function (Ashes of the Damned's quest), with our amount in.
     level.cvp_in_points_change = 1;
-    earlier_function = level.cvp_earlier_points_change;
-    if ( isfunction( earlier_function ) )
+    if ( isfunction( level.cvp_earlier_points_change ) )
     {
-        points = self [[ earlier_function ]]( score_event_info, points );
+        points = self [[ level.cvp_earlier_points_change ]]( score_event_info, points );
     }
     level.cvp_in_points_change = undefined;
 

@@ -14,4 +14,4 @@
 
 ## 3. Whole check
 
-- [ ] 3.1 Play Cursed on Ashes of the Damned and a standard match; verify that the map's quest points and the standard amounts are as before
+- [x] 3.1 Play Cursed on Ashes of the Damned and a standard match; verify that the map's quest points and the standard amounts are as before
