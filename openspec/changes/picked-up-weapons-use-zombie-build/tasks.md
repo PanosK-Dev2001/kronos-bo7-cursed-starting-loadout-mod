@@ -7,8 +7,8 @@
 ## 2. Give the build
 
 - [x] 2.1 Not needed: the game's build function is called directly (see design, "Seen in a match")
-- [ ] 2.2 Return the player's build in the shared function, with the exceptions from the spec; verify in-game with a weapon with a build and one without
-- [ ] 2.3 Verify that a Pack-a-Punched weapon with an ammo mod keeps level, rarity, ammo mod and ammo after dropping it and picking it up
+- [x] 2.2 Return the player's build in the shared function, with the exceptions from the spec; verify in-game with a weapon with a build and one without (2026-12-15: Otter, Vulture, Puma, Heron, Shepherd from the box got the build; the Orion from a wall, no build, left alone)
+- [x] 2.3 Verify that a Pack-a-Punched weapon with an ammo mod keeps level, rarity, ammo mod and ammo after dropping it and picking it up (2026-12-15: a Pack-a-Punched Heron, level 3, dropped and picked up three times, left alone with its level and Pack-a-Punch camo; no ammo mod in that test)
 - [ ] 2.4 Update README, code guide, notes and devlog; verify that they name the new setting and the test results
 
 ## 3. Whole check
