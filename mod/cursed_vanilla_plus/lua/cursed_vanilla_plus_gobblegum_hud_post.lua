@@ -50,7 +50,8 @@ do
   -- Parts and data, as fields.
   local SLOT_LIST = "0x29dc929234996ed2"          -- the list in SLOT_LIST_WIDGET that holds the slots
   local OPEN_PROMPT = "0x5f77d88236631736"        -- in SLOT_LIST_WIDGET: the text under the slots, D-pad icon and "Open"
-  local OPEN_KEY_PROMPT = "0xbd508949ec3104f9"    -- in SLOT_LIST_WIDGET: a small text beside the slots, shown when the game says so (the key, on keyboard?)
+  -- Not touched: "0xbd508949ec3104f9" in SLOT_LIST_WIDGET is the D-pad up / down hint beside the
+  -- slots. The game shows it only while the GobbleGum menu is open (see the devlog, 2026-12-15).
   local ROW = "0xda540426d753409c"                -- the row of GobbleGums, next to the frame in its parent
   local SLOT_GOBBLEGUM = "0x83cf8e8f9081468b"     -- in a slot's data: which GobbleGum is in it
   -- In the game's global table GOBBLEGUM:
@@ -89,10 +90,18 @@ do
   -- Small helpers (the same as in cursed_vanilla_plus_self_revive_icon_post.lua)
   ---------------------------------------------------------------------------
   -- The log is a file of its own, which may load after this one.
+  -- Lines written before the log is there wait for it (the first ones, such as "ready").
+  local waiting_lines = {}
   local function log_line(message)
-    local menu_log = rawget(_G, "CursedVanillaPlusMenuLog")
-    if menu_log == nil or state.log_lines >= MAX_LOG_LINES then return end
+    if state.log_lines >= MAX_LOG_LINES then return end
     state.log_lines = state.log_lines + 1
+    local menu_log = rawget(_G, "CursedVanillaPlusMenuLog")
+    if menu_log == nil then
+      waiting_lines[#waiting_lines + 1] = message
+      return
+    end
+    for _, waiting in ipairs(waiting_lines) do menu_log.add_line("gobblegum hud: " .. waiting) end
+    waiting_lines = {}
     menu_log.add_line("gobblegum hud: " .. message)
   end
 
@@ -212,8 +221,9 @@ do
   local function hide(widget)
     if widget == nil then return end
     if not state.hidden[widget] then
+      -- Kept as it is, also 0: a widget the game had made see-through stays so.
       local alpha = call_method(widget, "GetAlpha")
-      state.hidden[widget] = (type(alpha) == "number" and alpha > 0) and alpha or 1
+      state.hidden[widget] = type(alpha) == "number" and alpha or 1
     end
     call_method(widget, "SetAlpha", 0, 0)
   end
@@ -241,10 +251,8 @@ do
       end
       -- The "Open" prompt, only when every slot is known to be empty.
       local all_empty = HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY and empty_slots > 0 and slots_with_gobblegum == 0 and not text:find("unknown", 1, true)
-      for _, prompt_name in ipairs({ OPEN_PROMPT, OPEN_KEY_PROMPT }) do
-        local prompt = get_field(entry.widget, prompt_name)
-        if all_empty then hide(prompt) else show(prompt) end
-      end
+      local prompt = get_field(entry.widget, OPEN_PROMPT)
+      if all_empty then hide(prompt) else show(prompt) end
       if all_empty then text = text .. ", Open prompt hidden" end
       if text ~= entry.last_logged then
         entry.last_logged = text
@@ -346,6 +354,10 @@ do
     if type(traps_input) ~= "function" then return end
     original_traps_input = traps_input
     our_traps_input = function(layer, event, ...)
+      if state.active and not state.input_seen then
+        state.input_seen = true
+        log_line("D-pad left: the GobbleGum layer passes input through our wrapper")
+      end
       if state.active then
         local succeeded, block = pcall(is_open_press_to_block, layer, event)
         if succeeded and block then return true end    -- true: the input was handled

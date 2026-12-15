@@ -519,14 +519,14 @@ each frame on the first three GobbleGums of its row.
 
 | Function | Does |
 |---|---|
-| `log_line( message )` | Passes a line to the shared log, at most 200 per match |
+| `log_line( message )` | Passes a line to the shared log, at most 200 per match. Lines from before the log file is loaded wait for it |
 | `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
 | `measure( widget )`, `describe( rectangle )` | Where a widget really is on the screen; write it in the log |
 | `children_of( widget )`, `keep( list, entry )` | A widget's children in order; keep at most 6 caught widgets of a kind |
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the slot list (with its player) and the frames |
 | `slot_has_gobblegum( slot, player )` | true / false / nil (can't tell). Asks the game's own check (`GOBBLEGUM`, `0xc1dbbf2e5176f527`), else compares the slot's GobbleGum with the game's "no GobbleGum" value |
-| `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, set again every check); give that alpha back |
-| `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`) and the small text beside the slots (`0xbd508949ec3104f9`) |
+| `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, also 0, set again every check); give that alpha back |
+| `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`). The D-pad up / down hint beside the slots (`0xbd508949ec3104f9`) is never touched: the game shows it only while the menu is open |
 | `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
 | `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
 | `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says block |
