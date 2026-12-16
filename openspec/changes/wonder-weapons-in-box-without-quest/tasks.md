@@ -14,4 +14,4 @@
 ## 3. Whole check
 
 - [ ] 3.1 Finish one Wonder Weapon quest while holding the weapon from the box; verify that it ends and gives its reward
-- [ ] 3.2 Play Survival and a standard match; verify in the log that the switch is set as it should be and the box works (standard done 2026-12-16: Rex Infernus and Ashes of the Damned, switch off, the map's weapon came out; standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: Ray Guns only; Cursed Survival with Mister Peeks Mayhem still to do: the map's weapon comes out)
+- [x] 3.2 Play Survival and a standard match; verify in the log that the switch is set as it should be and the box works (standard done 2026-12-16: Rex Infernus and Ashes of the Damned, switch off, the map's weapon came out; standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: Ray Guns only; Cursed Survival with Mister Peeks Mayhem: the user got the map's weapon, and without Mayhem could not; the log of the Mayhem match was written over by the next match, same file)
