@@ -541,6 +541,10 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   (`0xc79f52deef151ec9`) and tells the server, without asking whether the player has a GobbleGum. The keyboard key
   (`ToggleListExpansion`) does ask, and does nothing with none. `LUI.GobbleGumLayer[0x2a03d95d9e3a9a1c]( player )` says
   whether the menu is open. Using a GobbleGum goes to the server as `luinotifyserver` (bgb.gsc).
+- **What `TrapsInput` answers** decides who gets the press: `true` = the HUD keeps it, `false` = it goes on to the weapon
+  (select fire on D-pad left, a double tap inspects). With the menu closed the game opens it and answers `true`; with
+  the menu open, D-pad left answers `false`, so the second press reaches the weapon (stock HUD Lua, 2026-12-16;
+  in-game: answering `true` with every slot empty stopped select fire and inspect).
 - **Beside the slots** (`0xbd508949ec3104f9`, a text) is the D-pad up / down hint of the open menu: see-through (alpha 0)
   while the menu is closed. D-pad right with the menu closed makes the whole slot list see-through, D-pad left brings it back.
 - **Our Lua files load before the `[cvp]` log file**, so a line written in the first moments is lost unless kept until it is there.

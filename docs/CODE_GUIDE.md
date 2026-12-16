@@ -550,8 +550,8 @@ each frame on the first three GobbleGums of its row.
 | `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`). The D-pad up / down hint beside the slots (`0xbd508949ec3104f9`) is never touched: the game shows it only while the menu is open |
 | `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
 | `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
-| `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says block |
-| `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press gets `true` (handled); everything else, the release too, goes to the game |
+| `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says skip the menu |
+| `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press skips the game's function and gets `false` (not the HUD's), so it reaches the weapon: select fire, a double tap inspects. `true` would take it from the weapon too (2026-12-16). Everything else, the release too, goes to the game |
 | `state.stop()` | Undoes both wrappers and shows hidden slots again when the file is loaded again |
 
 Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY` and `CENTRE_FRAME_ON_FIRST_THREE`.

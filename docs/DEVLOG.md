@@ -420,6 +420,7 @@ START :: EQUIPPED frame over the first three GobbleGums (it covered about two an
 | After all slots were empty and a GobbleGum came back, the D-pad up / down hint stayed on the screen | We had hidden it with the Open prompt, thinking it was a keyboard prompt. It is the open menu's hint, see-through while the menu is closed, and our "hide" wrote down 1 instead of its 0, so "show" made it visible. Now we never touch it, and "hide" keeps an alpha of 0 as 0 |
 | Our "ready" lines never reached the log: our file runs before the log file loads | Lines wait until the log is there |
 | The game opens the GobbleGum menu on D-pad left with no GobbleGum (its keyboard key checks) | Wrap `LUI.GobbleGumLayer.TrapsInput` and keep that one press from the game while every slot is empty |
+| With every slot empty, select fire and inspect (D-pad left) stopped working (user, 2026-12-16) | Our wrapper answered `true`, "the HUD keeps this press", so the weapon never got it. In the game, the first press opens the menu and the second goes to the weapon; with no menu, every press was kept. Now it answers `false`: the menu stays shut and the press goes to the weapon |
 
 ## 2026-12-15 and 16: Weapons from the ground get your Zombie Build (branch `feature/picked-up-weapons-use-zombie-build`)
 
