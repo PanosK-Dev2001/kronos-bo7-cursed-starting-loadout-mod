@@ -94,3 +94,8 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - The user wants Mister Peeks Mayhem in Survival to give the map's own Wonder Weapon, like the other modes.
 - In Survival, Mayhem keeps the gametype `zm_rb_r_mod_survival`; only the rules change. `cvp_mister_peeks_mayhem::is_on()` reads the rule (`level.gametypebundle.var_2a42ba6a1a4e260d`), as the armor and ammo prices do. The watch asks every second, so a rule read late still counts: Ray Guns only = Survival and not Mayhem, logged when it changes.
 - The test tool reads the same rule: in Mayhem Survival it forces the map's own Wonder Weapon, as in the other modes.
+
+## When the quests turn the switch on (checked 2026-12-16, the user asked)
+
+- Only `magicbox.gsc` writes the switch, through `function_2e49cd8681e36211`. Every call that sets it to 1 runs once while the map loads: Firefly, Mantis, Ruby and Scarab quests in `init()`, Locust in `post_main()`, Hornet in its map's `main()` thread (which then waits for `completed_ww_step_6` and sets 0), Directed mode in `main()`. None runs when a player starts or advances a quest; the quests only set 0, when done.
+- Our watch runs every second for the whole match, so a later 1 would be turned back off within a second too. Every match log so far shows one `hidden=1` at about 1 s and one `shown again (time 1)`, never a second one.
