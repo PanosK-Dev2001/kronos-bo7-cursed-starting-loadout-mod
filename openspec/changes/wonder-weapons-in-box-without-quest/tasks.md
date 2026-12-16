@@ -9,7 +9,7 @@
 - [x] 2.1 Add the script file that turns the switch off in the Cursed modes; verify with the compile check and in the log that it stays off (2026-12-16, Mantis: turned off at 1 s, stayed off the whole match)
 - [x] 2.2 Not needed: the limit is 1 before the quest (log), so it does not block the weapon
 - [x] 2.3 Use the box with the test Essence until the map's Wonder Weapon comes out before the quest; verify on two maps (2026-12-16: Mantis in Cursed without the test tool; Rex Infernus (Scarab) in Cursed and Ashes of the Damned (Firefly) in standard with the test tool)
-- [ ] 2.4 Update README, code guide, notes and devlog; verify that they name the new setting and the test results
+- [x] 2.4 Update README, code guide, notes and devlog; verify that they name the new setting and the test results (2026-12-16)
 
 ## 3. Whole check
 

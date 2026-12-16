@@ -572,6 +572,41 @@ From the public copy of the game's scripts (`common_item_weapon.gsc`) and our `P
 - **Seen with the mod (log):** Otter, Vulture, Puma, Heron, Shepherd (Cursed) and Timir, Shepherd, Kara (standard) got
   the build and its camo; the Orion without a build and a Pack-a-Punched Heron stayed as they were.
 
+## Wonder Weapons in the Mystery Box
+
+From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest scripts) and our `BOX` log lines (2026-12-16):
+
+- **One switch** hides the map's own Wonder Weapon: `level.var_20cf5eda0c956d52`, set with
+  `magicbox::function_2e49cd8681e36211( 1 or 0 )`. While it is 1, the box's Wonder Weapon roll uses the general list
+  (`wonderweaponitemspawnlist`: Ray Gun, Ray Gun Mark II) instead of the map's (`level.var_8b6bf63f61fe01f9`), and the
+  spin leaves the map's weapon out. Only `magicbox.gsc` reads it.
+- **Who sets it:** every map's Wonder Weapon quest turns it on about 1 s into the match (log, every mode) and off when
+  done. Directed mode turns it on for the whole match. Locust survival and a Firefly start-room event turn it off.
+- **How a spin picks:** a roll of 0 to 100 against `level.s_magicbox_scaling.var_e706c54ff9d8cadc` (per range of
+  rounds: `supportchance`, `equipmentchance`, `ultrachance` = Wonder Weapons ...). Inside the Wonder Weapon roll, one
+  item from the list by weight; the map's own is the rarest. When that item is at its limit or the player already
+  holds it, the box rolls again from the normal weapons (`level.var_54989577c4e434aa`), up to 10 times.
+- **Limits:** `level.var_8d848b3dc37f33a9[ item ]` with `itemmax` and `spawneditems`; players holding one count too.
+  The same 9 on every map: Mantis, Locust, Hornet 1, Ruby 2, three others 1, two others 0 (log). Firefly and Scarab
+  have none. `magicbox::function_6c4ffb8218367c4b( item, n )` raises one: the Hornet and Firefly quests by 4, Locust
+  and Mantis by 3, Ruby and Scarab not at all.
+- **Box item names:** `itemspawnentry:zm_sat_item_weapon_ww_<map>`. Compiled, they give the hashes the map scripts
+  use: Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab
+  `hash_4844829b9d56a021` (a way to name a hashed item: guess, compile, compare).
+- **A forced box result:** `level.var_a28a6b70b096f4e5` = an item name (without `itemspawnentry:`) replaces the roll;
+  the limit still applies. The game's training course uses it; our test tool `tools/test_box_wonder_weapons` too.
+- **Quests that need the Wonder Weapon** check it by name (`weapon.basename == "sat_ww_mantis_zm"` ...), so a box copy
+  counts: main quest kills and shots (Firefly, Hornet, Mantis, Ruby), Scarab's Pack-a-Punch step, the Mantis
+  upgrade (`charge_the_weapon`), Scarab's anvil Easter egg and challenges. Others wait for the quest itself:
+  Firefly's Pluto upgrade, Hornet (`completed_ww_step_6`) and Ruby (`ruby_wwq_complete`) main quests, Locust
+  (`ww_step_07`, `ww_step_08`), Scarab (`WW_STEP_6_COMPLETE`, one of four ways in).
+- **A quest's reward is that exact item** (Mantis, Scarab, Firefly), so a box copy never finishes a quest. Ruby ends on
+  any Ruby Wonder Weapon not from the box (`loot_source != "magicbox"`), only once its reward lies there.
+- **Firefly's reward** can't be picked up by a player who holds a Firefly Wonder Weapon (`hasweapon`), and the quest
+  waits for that pickup.
+- **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
+  Damned, standard, with the test tool): the switch was off from 1 s and the map's own weapon came out of the box.
+
 ## Test results (v0.1)
 
 | Mode | Cursed Reimagined | Picks | Result |

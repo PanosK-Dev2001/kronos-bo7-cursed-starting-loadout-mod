@@ -12,6 +12,8 @@ The normal Cursed modes, with a few improvements:
 - **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
 - **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
   the Mystery Box comes with your attachments and camo.
+- **The map's own Wonder Weapon in the Mystery Box from the start, in every Zombies mode,** without
+  doing its quest first.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
@@ -31,8 +33,8 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus, the GobbleGum HUD and weapons picked up from the ground change
-  (see Menus, HUD and Weapons from the ground).
+  matches are untouched; only the menus, the GobbleGum HUD, weapons picked up from the ground and the
+  Mystery Box's Wonder Weapons change (see Menus, HUD, Weapons from the ground and Wonder Weapons in the Mystery Box).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. So does a weapon you pick up from the ground. Everything else (Mystery Box,
@@ -121,6 +123,21 @@ up gives you your Zombie Build of that weapon: its attachments, camo and everyth
   (they keep their Pack-a-Punch parts, such as the 1911's explosive rounds), weapons from the
   Pack-a-Punch machine, and weapons a quest or challenge puts on the ground (such as the relic pistol
   on Ruby and the Hornet Easter egg weapons with their charms).
+
+### Wonder Weapons in the Mystery Box
+
+Each map has its own Wonder Weapon. In Black Ops 7 the Mystery Box only gives it after you finish that
+weapon's quest; before that, the box gives the Ray Guns instead. With this mod the box can give the
+map's own Wonder Weapon from the start.
+
+- In **every Zombies mode**, the standard one too. Multiplayer is untouched.
+- The odds stay the game's own: a Wonder Weapon is rare, the map's own the rarest of them.
+- The box's limits stay too: before the quest, one Mantis, Locust or Hornet Wonder Weapon at a time and
+  two Ruby ones; Firefly and Scarab have no limit. The quests raise them as usual.
+- The quests still work and give their reward. Main quests, upgrades and Easter eggs that need the
+  Wonder Weapon accept one from the box. Steps that need the Wonder Weapon *quest* done still need it.
+- On Ashes of the Damned the quest's reward can't be picked up while you hold a Firefly Wonder Weapon
+  (the game's rule): swap the one from the box away first.
 
 ### Pack-a-Punch
 
@@ -225,6 +242,7 @@ Each setting is at the top of its file:
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
+| `level.cvp_box_map_wonder_weapons` in the same file | `1` | `0`: the Mystery Box gives the map's own Wonder Weapon only after its quest, as in Black Ops 7 |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |

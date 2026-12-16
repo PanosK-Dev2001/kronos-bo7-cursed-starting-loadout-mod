@@ -19,6 +19,7 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that 
 | `scripts/cursed_vanilla_plus_melee_essence.gsc` | 150 Essence for a critical melee kill (namespace `cvp_melee_essence`), started by `init()` |
 | `scripts/cursed_vanilla_plus_power_up_gums.gsc` | Six GobbleGums drop their power-up in front of you (namespace `cvp_power_up_gums`), started by `init()` |
 | `scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc` | Weapons picked up from the ground get the player's full Zombie Build, in every Zombies mode (namespace `cvp_weapon_pickup_builds`), started by `init()` |
+| `scripts/cursed_vanilla_plus_box_wonder_weapons.gsc` | The map's own Wonder Weapon in the Mystery Box before its quest, in every Zombies mode (namespace `cvp_box_wonder_weapons`), started by `init()` |
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
@@ -60,8 +61,10 @@ every name without knowing the engine.
 ## Timeline of one match
 
 ```
-t = 0       init()                              constants; Zombies check: debug log, picked-up weapons; Cursed check; register callbacks; start threads
+t = 0       init()                              constants; Zombies check: debug log, picked-up weapons, box Wonder Weapons; Cursed check; register callbacks; start threads
 t = 0       cvp_weapon_pickup_builds::start()   every Zombies mode: our function goes into the game's empty pickup slot
+t = 0       cvp_box_wonder_weapons::start()     every Zombies mode: starts the box watch below
+t ≈ 1 s     cvp_watch_the_box()                 the map's quest has turned the box switch on -> we turn it off (then every 1 s)
 t ≈ 0.1 s   cvp_hook_loadout_built_callback()   wraps the game's "loadout built" callback
 t ≈ 0.1 s   cvp_hook_add_base_attachments()     wraps level.addbaseattachments (on top of Cursed Reimagined)
 t ≈ 0.2 s   cvp_on_loadout_built()              game builds the loadout -> remember pistol + melee
@@ -86,39 +89,39 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 
 | Function | Line | Does |
 |---|---|---|
-| `__init__system__()` | 40 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 45 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log and the picked-up weapons file (and passes it `cvp_build_with_zombie_build`). Stops outside Cursed modes; there switches the two HUD parts on, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the power-up GobbleGums |
-| `cvp_is_zombies_mode()` | 128 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
-| `cvp_is_cursed_mode()` | 133 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `cvp_is_pistol( weapon_name )` | 141 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `cvp_is_melee( weapon_name )` | 150 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `cvp_mp_name( weapon_name )` | 161 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `__init__system__()` | 41 | `autoexec`: registers the system so `init()` runs during level load |
+| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) and the box Wonder Weapons file. Stops outside Cursed modes; there switches the two HUD parts on, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the power-up GobbleGums |
+| `cvp_is_zombies_mode()` | 136 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
+| `cvp_is_cursed_mode()` | 141 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `cvp_is_pistol( weapon_name )` | 149 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `cvp_is_melee( weapon_name )` | 158 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `cvp_mp_name( weapon_name )` | 169 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_loadout_built_callback()` | 174 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
-| `cvp_on_loadout_built( loadout_struct )` | 188 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `cvp_hook_loadout_built_callback()` | 182 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
+| `cvp_on_loadout_built( loadout_struct )` | 196 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_on_player_spawned( params )` | 231 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
-| `cvp_mode_forces_starting_weapons()` | 263 | Reads the game's hashed "forced starting weapons" flag |
-| `cvp_is_loading_saved_round()` | 270 | Asks the game whether a saved round is loading |
-| `cvp_cancel_swap_after_window()` | 277 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `cvp_on_player_spawned( params )` | 239 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
+| `cvp_mode_forces_starting_weapons()` | 271 | Reads the game's hashed "forced starting weapons" flag |
+| `cvp_is_loading_saved_round()` | 278 | Asks the game whether a saved round is loading |
+| `cvp_cancel_swap_after_window()` | 285 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_add_base_attachments()` | 299 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `cvp_on_add_base_attachments( requested_weapon )` | 324 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 360 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `cvp_build_with_zombie_build( weapon_mp_name )` | 412 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after. Also used by the picked-up weapons file, through `level.cvp_build_with_zombie_build_function` |
-| `cvp_is_usable_weapon( candidate_weapon )` | 445 | Defined, a weapon, and not the "no weapon" placeholder |
+| `cvp_hook_add_base_attachments()` | 307 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `cvp_on_add_base_attachments( requested_weapon )` | 332 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 368 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `cvp_build_with_zombie_build( weapon_mp_name )` | 420 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after. Also used by the picked-up weapons file, through `level.cvp_build_with_zombie_build_function` |
+| `cvp_is_usable_weapon( candidate_weapon )` | 453 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_vanilla_plus_armor.gsc`
 
@@ -309,6 +312,23 @@ that, from the item. A weapon knocked out of the Mystery Box lies there with no 
 | `cvp_has_easter_egg_charm( weapon )` | 180 | The weapon has one of the four charms the Hornet Easter egg "roll" counts |
 | `cvp_log_pickup( item, weapon )` | 198 | Log only: one line with what the weapon on the ground carries |
 | `cvp_value_text( value )` | 240 | Text for the log: only text and numbers are written out, never a hashed name |
+
+## Functions: `cursed_vanilla_plus_box_wonder_weapons.gsc`
+
+The Mystery Box leaves the map's own Wonder Weapon out while one switch is on, `level.var_20cf5eda0c956d52`
+(set with `magicbox::function_2e49cd8681e36211( 1 or 0 )`): then its Wonder Weapon roll uses the general list (Ray
+Guns) and the spin leaves the map's weapon out. Every map's Wonder Weapon quest turns it on about 1 s into the
+match and off when the quest is done. We turn it off again whenever it is on, with the game's own function. The
+box's limits (how many of a weapon may exist at once) stay the game's: none blocks a map's own weapon. In every
+Zombies mode.
+
+| Function | Line | Does |
+|---|---|---|
+| `start()` | 37 | Called once by `init()` in every Zombies mode, if `level.cvp_box_map_wonder_weapons` is 1. Sets the constant and starts the watch |
+| `cvp_watch_the_box()` | 54 | Every second, the whole match: turns the switch off when it is on (logs each time), and logs the switch and the limits when they change |
+| `cvp_limits_text()` | 89 | Log only: every box limit as `<weapon>=<in use>/<limit>` |
+| `cvp_weapon_label( item_entry )` | 110 | Log only: the name of a map's own Wonder Weapon entry (`zm_sat_item_weapon_ww_<map>`), else `other` |
+| `cvp_value_text( value )` | 140 | Text for the log: only text and numbers are written out, never a hashed name |
 
 ## Functions: `cursed_vanilla_plus_armor_title_post.lua`
 
@@ -625,6 +645,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.cvp_critical_melee_kill_essence` | `150` | Setting: Essence for a critical melee kill, before Double Points |
 | `level.cvp_power_up_gums_drop_in_front` | `1` | Setting: 1 = six GobbleGums drop their power-up in front of you |
 | `level.cvp_picked_up_weapons_use_zombie_build` | `1` | Setting: 1 = a weapon picked up from the ground gets your full Zombie Build (every Zombies mode) |
+| `level.cvp_box_map_wonder_weapons` | `1` | Setting: 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done (every Zombies mode) |
+| `level.cvp_seconds_between_box_checks` | `1` | How often we look at the box switch (set in the box file) |
 | `level.cvp_zombies_mode_marker` | `"zm_"` | In the name of every Zombies gametype, in no Multiplayer one |
 | `level.cvp_max_pickups_logged` | `40` | Pickups logged per match at most (set in the picked-up weapons file) |
 | `level.cvp_seconds_between_gum_checks` | `1` | How often we look for the GobbleGum entries (set in the GobbleGum file) |
@@ -666,6 +688,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.cvp_earlier_pickup_function` | `cvp_weapon_pickup_builds::start` | A function another mod put in the pickup slot before us (called first), or `undefined` |
 | `level.cvp_build_with_zombie_build_function` | `init` | Our `cvp_build_with_zombie_build`, for the picked-up weapons file |
 | `level.cvp_pickups_logged` | `cvp_on_weapon_pickup` | Pickups logged so far |
+| `level.cvp_box_switch_seen`, `level.cvp_box_limits_seen` | `cvp_watch_the_box` | The switch and limits as last logged (log only) |
+| `level.cvp_box_switch_turned_off` | the same | How often we turned the switch off (log) |
 
 ### Player (`self.`, one set per player)
 
@@ -705,6 +729,11 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.weapon_relic` | Ruby's relic challenge weapon (the item, then its weapon) |
 | `weapon.charmscriptbundle.charmref` | The weapon's charm (`cos_sat_327_beckcat` ...) |
 | `getweaponcamoname( weapon )`, `favoriteweapons[...].camoref` | A weapon's camo; the build's camo |
+| `level.var_20cf5eda0c956d52` | The Mystery Box switch: 1 = the map's own Wonder Weapon is left out (the Wonder Weapon roll uses the general list) |
+| `magicbox::function_2e49cd8681e36211( value )` | Sets that switch; the quests use it too |
+| `level.var_8d848b3dc37f33a9[ item ].itemmax`, `.spawneditems` | The box's limit per item, and the copies it put out; at the limit (players holding one count too) the box rolls again from the normal weapons |
+| `itemspawnentry:zm_sat_item_weapon_ww_<map>` | A map's own Wonder Weapon as a box item (Firefly, Hornet, Locust, Mantis, Ruby, Scarab) |
+| `level.mapname` | The map, such as `zm_sat_mantis` |
 | `nengine_store_set` / `nengine_store_save` | Kronos's storage functions (our log channel) |
 
 ### Cursed Reimagined names we touch
@@ -748,6 +777,9 @@ that the first line (`menu part ready`) is missing if this file loads last.
 12. **Only dropped weapons get the build, and the pickup always gets an item and a weapon back.** A weapon
     a script put on the ground (a quest, a challenge, a wall-buy) may be remembered as that exact weapon:
     Ruby's relic challenge does. On any doubt, give back what came in.
+13. **Only the box switch changes, never a quest.** Turn it off with the game's own function, and set no
+    quest flag and no limit: every quest still turns the switch on and off, raises its limit and gives its
+    reward. Main quests, upgrades and Easter eggs check the Wonder Weapon by name, so a box copy counts.
 
 ## Debug log format
 
@@ -769,4 +801,5 @@ The messages are the same as in v0.1, so old and new logs compare line by line.
 | `MELEE POINTS` | `cvp_points_change` | `MELEE POINTS <name> in=140 added=20 out=320` (out after the map's function) |
 | `MELEE points change` | the slot functions | `ours installed, earlier one there=0`, `another function took the place, ours is back on top and calls it` |
 | `PICKUP` | the picked-up weapons file | `PICKUP sat_sm_otter_mp build=1 camo=camo_none build_camo=... attachments=... source=... pap(item)=- ...`, then `PICKUP sat_sm_otter_mp -> your build: camo=...` or `PICKUP sat_pi_orion_mp left alone: no build for it` |
+| `BOX` | the box Wonder Weapons file | `BOX map=zm_sat_mantis`, `BOX map's Wonder Weapon hidden=1`, `BOX map's Wonder Weapon shown again (time 1)`, `BOX limits 9: ... mantis_ww=0/1 locust_ww=0/1 ruby_ww=0/2 hornet_ww=0/1` |
 | `GUMS` | the GobbleGum file | `GUMS at the start: kill_joy=1 whos_keeping_score=0 ...`, `GUMS kill_joy now drops its power-up`, `GUMS <name> used kill_joy: insta_kill dropped (or started, if no safe spot)`, `GUMS game started a GobbleGum: slaylist` |

@@ -446,3 +446,33 @@ have a Zombie Build for it. Give the player their build instead.
 | Rebuilding a Pack-a-Punched weapon would lose its Pack-a-Punch parts (the 1911's explosive rounds live in the weapon) | Pack-a-Punched weapons and those from the machine stay as they are |
 | Ruby's relic challenge puts a pistol on the ground without a quest mark and remembers that exact weapon | Only dropped weapons (with the game's dropped-weapon info) change; the relic weapon is also left alone by name |
 | Testing a weapon without a build seemed to need hours at the box | A wall weapon goes through the same check: buy it, drop it, pick it up |
+
+## 2026-12-16: The map's Wonder Weapon in the Mystery Box before its quest (branch `feature/wonder-weapons-in-box-without-quest`)
+
+### The goal
+In Black Ops 7 the Mystery Box gives a map's own Wonder Weapon only after its quest. Let the box give it from the start,
+without breaking the quests.
+
+### How it went
+1. Read `magicbox.gsc`: one switch hides the map's weapon, and a limit per weapon. Searched every script that sets the
+   switch or raises a limit: the six quests, Directed mode, Locust survival, a Firefly event.
+2. Log only first (Mantis, Cursed): the quest turns the switch on 1 s in; the Mantis limit is 1 before the quest.
+3. Turned the switch off every second with the game's own function. The Mantis Wonder Weapon came out of the box before
+   the quest, without help. The user's decision: every Zombies mode, as with weapons from the ground.
+4. The user asked whether a quest needs the weapon to come from its quest. Read every main quest, upgrade and Easter egg
+   of the six maps: they check the weapon by name, or wait for the quest itself. One catch: Firefly's reward can't be
+   taken while holding a Firefly Wonder Weapon (the game's rule).
+5. A test tool for luck: first it made every spin a Wonder Weapon roll, which gave Ray Guns and legendary weapons. Then it
+   forced the map's own weapon with the box's own field. With the names of all six limits in the log: none blocks a
+   map's own weapon. Scarab (Cursed) and Firefly (standard) came out too.
+6. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
+   GobbleGum HUD fix (see the table).
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| The first test tool made every spin a Wonder Weapon roll, but it gave mostly Ray Guns and legendary weapons | Inside that roll the box picks by weight, and a pick at its limit or already held rolls again from the normal weapons. The tool now forces the map's own weapon (`level.var_a28a6b70b096f4e5`, as the training course does) |
+| The log could name only 4 of the 9 limits (the names are hashed), so two `0/0` looked like Scarab and Ruby blocked | Guessed the names (`zm_sat_item_weapon_ww_<map>`), compiled them and compared the hashes: all matched. Ruby's limit is 2, Scarab has none |
+| Each mode keeps only its last log, so a day of maps left one match to read | Test one map per mode, or read the log after each match |
+| `perl s/(...)\d+/$1$m{$1}/`: inside the replacement `$1` is already the new match's, so the line numbers came out empty | Save the name in a variable before the substitution |

@@ -20,9 +20,10 @@
 //    In Directed mode the map's Wonder Weapon is then in the box too.
 //
 // Seen in a match (2026-12-16, Mantis): the quest turns the switch on 1 s in; the
-// Mantis, Locust and Hornet Wonder Weapons have a limit of 1 before their quest
-// (Firefly's none), so the box can give one at a time. We turn the switch off
-// with the game's own function whenever it is on, and leave the limits alone.
+// Mantis, Locust and Hornet Wonder Weapons have a limit of 1 before their quest,
+// Ruby's 2, Firefly and Scarab none: no limit blocks a map's own one. We turn
+// the switch off with the game's own function whenever it is on, and leave the
+// limits alone.
 // The quests still run, still raise their limit, and still give their reward.
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
@@ -83,8 +84,8 @@ function private cvp_watch_the_box()
     }
 }
 
-// The box's limits as text: "<weapon>=<in use>/<limit>, ...". The names are hashed,
-// so only the four the quests raise get a name; the others are "other".
+// The box's limits as text: "<weapon>=<in use>/<limit> ...". The names are hashed,
+// so only the six maps' own Wonder Weapons get a name; the others are "other".
 function private cvp_limits_text()
 {
     if ( !isdefined( level.var_8d848b3dc37f33a9 ) || !isarray( level.var_8d848b3dc37f33a9 ) )
