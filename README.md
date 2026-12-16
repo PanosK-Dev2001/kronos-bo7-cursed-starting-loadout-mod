@@ -15,6 +15,8 @@ The normal Cursed modes, with a few improvements:
 - **The map's own Wonder Weapon in the Mystery Box from the start, in every Zombies mode,** without
   doing its quest first. In Survival the box gives only the Ray Guns,
   except with Mister Peeks Mayhem.
+- **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
+  take it out again. You can still pick it as your melee weapon.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
@@ -142,6 +144,9 @@ map's own Wonder Weapon from the start.
   Wonder Weapon accept one from the box. Steps that need the Wonder Weapon *quest* done still need it.
 - On Ashes of the Damned the quest's reward can't be picked up while you hold a Firefly Wonder Weapon
   (the game's rule): swap the one from the box away first.
+- **Cursed box = standard box:** Cursed has its own box whose weapons are the standard ones plus the
+  Ballistic Knife. In the Cursed modes the box uses the standard list, so the Ballistic Knife is not in it.
+  No quest needs it from the box.
 
 ### Pack-a-Punch
 
@@ -247,6 +252,7 @@ Each setting is at the top of its file:
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
 | `level.cvp_box_map_wonder_weapons` in the same file | `1` | `0`: the Mystery Box gives the map's own Wonder Weapon only after its quest, as in Black Ops 7 (and Survival as in Black Ops 7 too) |
+| `level.cvp_box_same_weapons_as_standard` in the same file | `1` | `0`: in Cursed the box also gives the Ballistic Knife, as in Black Ops 7 |
 | `level.cvp_box_survival_only_ray_guns` in the same file | `1` | `0`: in Survival the box can give the map's own Wonder Weapon, as in Black Ops 7. With Mister Peeks Mayhem it always can |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |

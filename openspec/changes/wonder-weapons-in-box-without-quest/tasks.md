@@ -15,3 +15,9 @@
 
 - [ ] 3.1 Finish one Wonder Weapon quest while holding the weapon from the box; verify that it ends and gives its reward
 - [x] 3.2 Play Survival and a standard match; verify in the log that the switch is set as it should be and the box works (standard done 2026-12-16: Rex Infernus and Ashes of the Damned, switch off, the map's weapon came out; standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: Ray Guns only; Cursed Survival with Mister Peeks Mayhem: the user got the map's weapon, and without Mayhem could not; the log of the Mayhem match was written over by the next match, same file)
+
+## 4. The Cursed box gives the standard weapons
+
+- [x] 4.1 Find why the Ballistic Knife comes out of the Cursed box only (public game data) and check the quests
+- [x] 4.2 Put the standard weapon list into the box's field in the Cursed modes, with a setting and a log line
+- [ ] 4.3 Play Cursed: the log shows the list replaced, and many spins give no Ballistic Knife

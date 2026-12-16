@@ -469,7 +469,10 @@ without breaking the quests.
    the mod (no quest runs), so we turn it on instead. The test tool makes every spin a Wonder Weapon roll there.
    Standard Survival and Cursed Survival: Ray Guns only (log). Then, the user's decision: not with Mister Peeks Mayhem.
    In Survival Mayhem is only a rule, so the box asks `cvp_mister_peeks_mayhem::is_on()` every second.
-7. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
+7. The Ballistic Knife came out of the Cursed box but never the standard one. The public game data shows why: Cursed
+   has its own box, with the standard weapon list plus the knife. The user's decision: both the same. We put the
+   standard list into the field the box reads at every spin.
+8. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
    GobbleGum HUD fix (see the table).
 
 ### Pitfalls and their fixes

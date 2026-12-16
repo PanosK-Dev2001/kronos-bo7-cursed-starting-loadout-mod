@@ -614,6 +614,10 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   standard one with one sub-list swapped: `zm_sat_items_magicbox_weapon_misc_list_r_mod` instead of `..._misc_list`, the
   same 8 entries plus `itemspawnentry:zm_sat_item_weapon_me_ballisticknife`. So the Ballistic Knife is in the Cursed box
   only. Not checked: which box Survival and Mister Peeks Mayhem use (their rules are not in the public data).
+  The box reads the list from `level.var_54989577c4e434aa` at every spin (set in `magicbox::setup_magicbox_weapons`,
+  from the box's own `weaponitemspawnlist` or else `level.weaponmetadata[ "magicbox_settings" ].weaponitemspawnlist`).
+  The user's decision (2026-12-16): the Cursed box gives the standard weapons, so we put the standard list in.
+  Quests: the knife's other uses are damage only (`zombie_damage.gsc`, a Kowakujo enemy); none needs it from the box.
 - **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the

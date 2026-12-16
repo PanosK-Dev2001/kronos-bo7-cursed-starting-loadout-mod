@@ -56,3 +56,14 @@ The change SHALL work in every Zombies mode (the user's decision, 2026-12-16), a
 #### Scenario: Multiplayer
 - **WHEN** a match is not a Zombies match
 - **THEN** the mod changes nothing about any box
+
+### Requirement: The Cursed box gives the standard weapons
+In the Cursed modes the Mystery Box SHALL give the same normal weapons as in the standard mode: the Ballistic Knife, which only the Cursed box's list has, SHALL NOT come out of it.
+
+#### Scenario: Cursed box
+- **WHEN** a player uses the Mystery Box in a Cursed match
+- **THEN** the normal weapons come from the standard box list, and the Ballistic Knife is not one of them
+
+#### Scenario: Standard box
+- **WHEN** a player uses the Mystery Box in the standard mode
+- **THEN** nothing changes: the box already uses the standard list

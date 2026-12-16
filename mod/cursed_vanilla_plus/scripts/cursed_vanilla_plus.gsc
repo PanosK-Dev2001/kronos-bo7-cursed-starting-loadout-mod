@@ -54,6 +54,7 @@ function init()
     level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
     level.cvp_box_map_wonder_weapons = 1;    // 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done
     level.cvp_box_survival_only_ray_guns = 1;    // 1 = in Survival the box keeps the map's own Wonder Weapon out: Ray Gun and Ray Gun Mark II only (not with Mister Peeks Mayhem)
+    level.cvp_box_same_weapons_as_standard = 1;    // 1 = in Cursed the box gives the same weapons as in the standard mode (Cursed adds the Ballistic Knife)
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -130,6 +131,10 @@ function init()
     // GobbleGums that give a power-up drop it in front of you:
     // cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
+
+    // The Mystery Box gives the same weapons as in the standard mode:
+    // cursed_vanilla_plus_box_wonder_weapons.gsc.
+    cvp_box_wonder_weapons::use_standard_weapon_list();
 
 
 }

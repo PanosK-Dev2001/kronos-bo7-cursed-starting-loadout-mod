@@ -99,3 +99,10 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 
 - Only `magicbox.gsc` writes the switch, through `function_2e49cd8681e36211`. Every call that sets it to 1 runs once while the map loads: Firefly, Mantis, Ruby and Scarab quests in `init()`, Locust in `post_main()`, Hornet in its map's `main()` thread (which then waits for `completed_ww_step_6` and sets 0), Directed mode in `main()`. None runs when a player starts or advances a quest; the quests only set 0, when done.
 - Our watch runs every second for the whole match, so a later 1 would be turned back off within a second too. Every match log so far shows one `hidden=1` at about 1 s and one `shown again (time 1)`, never a second one.
+
+## The Cursed box gives the standard weapons (the user's decision, 2026-12-16)
+
+- Public game data: the Cursed rules name their own box, `magicbox_sat_zm_r_mod`. Its weapon list is the standard one with the misc sub-list swapped for `zm_sat_items_magicbox_weapon_misc_list_r_mod`: the same 8 entries plus the Ballistic Knife.
+- `magicbox::setup_magicbox_weapons` puts the list into `level.var_54989577c4e434aa` while the map loads; every spin reads it from there. The standard list is `level.weaponmetadata[ "magicbox_settings" ].weaponitemspawnlist`.
+- We put the standard list in, checked every second in the Cursed modes, with its own setting. The standard list is a part of the Cursed one, so the spin's pictures are all there already.
+- Quests checked: the game's scripts use the Ballistic Knife only for damage (`zombie_damage.gsc`, a Kowakujo enemy). None needs it from the box.
