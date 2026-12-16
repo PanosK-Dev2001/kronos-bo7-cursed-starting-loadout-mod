@@ -49,6 +49,9 @@ mod's own debug log, unless marked as a guess.
   already carries the BO6 build.
 - Weapons with no saved build (e.g. `sat_me_maru`, a BO6 pickaxe) also fall
   back to the loadout's built weapon. Works fine.
+- Wall-buys use the build. **Weapons from the Mystery Box do not**, in Cursed and in the standard mode: a weapon
+  knocked out of the box lies there with `camo_none` and the box's attachments (log, 2026-12-15 and 16). See
+  "Weapons picked up from the ground".
 
 ## Cursed Reimagined interaction
 
@@ -62,7 +65,8 @@ mod's own debug log, unless marked as a guess.
   default): moves every non-blueprint build's attachments to
   `.builds_pap_att` / `.builds_pap_ids` and adds them back in the
   `"on_add_pap_attachments"` callback, only those not already on the gun.
-  The mod puts them back for its one build call, then restores the entry.
+  The mod puts them back for its one build call, then restores the entry: for the starting pistol and melee,
+  and for weapons picked up from the ground (the user wants the full build there).
 - Its classic knife (Mocha Maul) code works with any melee; the classic
   hits-to-kill damage only applies to `sat_me_knife_mp`. The BO1-style 1911
   damage only applies to `sat_pi_alcor_mp`.
@@ -456,6 +460,113 @@ instead of their rarity color. Quick look, cause not found:
   with an item list, and the Zombies modes in the game data that have one share the same one. So no difference per mode there.
 - `..._magic_box_bunny_rarity_white` in the Mayhem scripts is only a smoke effect.
 - Next step: compare with normal Survival, and with Cursed Survival without any mod.
+
+## Kill Essence in the Cursed modes
+
+From the public copy of `zombie_mode_modifiers.gsc` and `points.gsc`, all confirmed in the logs of 2026-12-15:
+
+- **The kill callback** (`set_classic_points`, only in Cursed) picks the amount: 60 by default, 50 for legs and arms,
+  70 for the upper torso, 100 for a critical hit, then **130 for any melee kill**. The melee line comes last, so a critical
+  melee kill is 130 too. Later lines lower it again: 50 for explosives, equipment, vehicles, scorestreaks, field upgrades,
+  ammo mods, augments and perks, 10 for traps. Special 250, elite 500, `hvt` 750, boss 1000 (all players who hurt it).
+  Mission and quest zombies (`kiastring` `zombie_kia_mission_kill`, `_special`, `_elite` and `hash_2a7922a73e6eb69`)
+  always give 10. Their `aicategory` is still `normal` (log).
+- **Melee Macchiato** (`m_mod_closing_argument`) adds its bonus there, on top of the 130: **10** (log).
+- **Every hit** that doesn't kill gives 10 too, through the same give-points function, with no score event info.
+- **Critical:** `self.last_dmg_struct.biscritical`. Head and neck melee hits are critical, also a torso hit once (log);
+  arms, torso and "none" mostly not.
+- **Then `points::zm_modify_points`**: adds a GobbleGum bonus, multiplies by `self.zombie_point_scalar` (undefined until the
+  first Double Points, then 1 or 2), then asks the shared function `"zombie"` / `hash_f2c6034e2393f380` for a last change
+  (`self` = the player, args: the score event info, the points). The info has `smeansofdeath = "MOD_MELEE"` for a melee kill.
+  The result is given once; the "+N" on the screen is drawn from that same amount.
+- A moment (1 frame) after each melee kill the game calls that shared function again, with 0 and the melee info. Unknown why.
+- **Order:** our `on_zombie_ai_killed` callback, added in our `init()`, runs **before** the game's (log, every kill).
+- **Ashes of the Damned** (`zm_sat_firefly_bear_attack_quest.gsc`) puts its own function in that shared place about 1 s into
+  the match and does not keep the one before. It doubles melee kills for players with the bear quest reward
+  (`self.var_655852b1b8481deb`), rounded down to a 5. Ours adds the 20 first, so the reward doubles 150: 300, and 320 with
+  Melee Macchiato (log).
+
+### Two compiler traps (acts, found while doing this)
+
+- A local variable that holds the function read with `utility::getsharedfunc` read as "not a function" in our
+  checking loop (it has a `wait`), while the same read into a `level.` field, or in a function without a wait, saw it.
+  Keep such a function in a `level.` field.
+- A local variable named `function_...` (ours was `function_in_slot`) compiles **without a name** (`gscd -a` shows the
+  empty name): the compiler takes `function_` for a hashed name. Never start a name with `function_` or `var_`.
+- To see what the compiler made: `acts.exe gscd -a <name>.out.gscc -o asm`.
+
+## GobbleGums that give a power-up
+
+From the public copy of `bgb.gsc` (hashed `script_aa3bac81ad4fc8e.gsc`) and one file per GobbleGum, confirmed in the
+logs of 2026-12-15:
+
+- **Each GobbleGum** registers with `bgb::register( name, "activated", 1, ..., &validation, &activation )`, which makes
+  the entry `level.bgb[ name ]`. Its field `var_eeaed1eb223197cd` is the activation; the game calls it on the player,
+  without arguments, in `bgb::function_eee93a5975c3c02b`, then sends the callback `on_gobblegum_activated`
+  (`params.name` is text, `params.rarity`). Changing the field changes what the GobbleGum does (log: our function ran).
+- **Six start a power-up at once** (`powerups::powerup_activate`): Kill Joy (`insta_kill`), Who's Keeping Score
+  (`double_points`), Cache Back (`full_ammo`), On the House (`free_perk`), Power Keg (`full_power`; only usable with a
+  field upgrade), Immolation Liquidation (`fire_sale`).
+- **The Black Ops 6 drop is still there**: the shared function `"bgb"` / `hash_6a2d092be9b7041e` (power-up, place, safe),
+  also reached through `bgb::function_9ecd75f64d86a93f`. Reign Drops uses it. With no place and safe = 1 it tries spots
+  about 100 units in front of the player on the navmesh, 6 times, and starts the power-up at once if none works; then
+  `powerups::powerup_drop( ..., "gobblegum" )`. In a match the power-up lay on the ground about 1 s after use (log, Kill Joy).
+- **Not every entry exists at the start.** In Cursed on Ashes of the Damned, Who's Keeping Score and Power Keg were missing
+  at t = 0 and there about 1 s later (log). So we look every second.
+- **Other scripts that touch GobbleGums** (checked 2026-12-15):
+  - The **Z-Tron arcade game** (`ztron_gobblegums.gsc`) sets its own `var_eeaed1eb223197cd` on every GobbleGum when its
+    game resets. We change a GobbleGum only while it holds the game's own function.
+  - **Challenges** (`zombie_challenges.gsc`) count `on_gobblegum_activated` and power-ups picked up with source
+    `"gobblegum"`; both still happen.
+  - The **training course** (`training_course.gsc`) gives a pack with these GobbleGums; it isn't a Cursed mode.
+
+## The GobbleGum HUD
+
+From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `Sourcecode/SAT_S6_Last`) and the
+`[cvp]` log of 2026-12-15 (screen 1920 x 1080):
+
+- **The slots on the right** are `ZMGobbleGumModalList` (type `0x91ac3e89b457d0b1`; its list is the field
+  `0x29dc929234996ed2`), with 3 items `ZMGobbleGumModalHUDItem` (`0x2b865f045351bbd5`), each 420 x 62, 64 apart.
+- **An empty slot:** the item's data field `0x83cf8e8f9081468b` holds the game's "no GobbleGum" value
+  (`GOBBLEGUM[0x145efcb6929e31e1]`, 10 in our matches), and `GOBBLEGUM[0xc1dbbf2e5176f527]( data, player )` is false.
+  GobbleGums in the slots had values like 29, 5 and 93. The game draws an empty slot as a dark circle with an "x".
+- **The START :: EQUIPPED frame** is `GobbleGumStartEquipped` (`0x5118c692e83630c8`). `GobbleGumPack` (695 wide) and
+  `EditGobbleGumLoadoutButton` (688 wide) build it pinned to their left edge, and the row of five GobbleGums (field
+  `0xda540426d753409c`) to their middle. In the menus they line up: the frame is 5 wider than the first three on each side.
+- **In the overview of a match** (Select) the pack is `GobbleGumPack` drawn **870** wide: the row moved, the frame did not.
+  It sat 88 too far left and 5 too low, its bottom on the pack's border. Moving it with `SetAnchorsAndPosition` works
+  (log: 88 off, then 0).
+- Hiding a slot with `SetAlpha( 0, 0 )` keeps the others where they are (log and user, Cursed and standard).
+- **D-pad left** opens the GobbleGum menu in `LUI.GobbleGumLayer.TrapsInput` (Lua, not GSC): it sets the "menu open" value
+  (`0xc79f52deef151ec9`) and tells the server, without asking whether the player has a GobbleGum. The keyboard key
+  (`ToggleListExpansion`) does ask, and does nothing with none. `LUI.GobbleGumLayer[0x2a03d95d9e3a9a1c]( player )` says
+  whether the menu is open. Using a GobbleGum goes to the server as `luinotifyserver` (bgb.gsc).
+- **Beside the slots** (`0xbd508949ec3104f9`, a text) is the D-pad up / down hint of the open menu: see-through (alpha 0)
+  while the menu is closed. D-pad right with the menu closed makes the whole slot list see-through, D-pad left brings it back.
+- **Our Lua files load before the `[cvp]` log file**, so a line written in the first moments is lost unless kept until it is there.
+
+## Weapons picked up from the ground
+
+From the public copy of the game's scripts (`common_item_weapon.gsc`) and our `PICKUP` log lines (2026-12-15 and 16):
+
+- **Every pickup** runs `item_weapon::function_5be1bc100827adc7` on the player. Before it gives the weapon it asks the
+  shared function `"favorite_builds"` / `hash_b2236b923c23b575` ( item, weapon ) and goes on with the `[ item, weapon ]`
+  it gets back. Nobody in the game fills that slot. After it, the game puts the item's Pack-a-Punch level, ammo mod and
+  rarity on the weapon, then calls `#"hash_9aafcac01b1facc6"` and `#"item_weapon_picked_up"` with the weapon given.
+- The starting weapons, wall-buys, box knock-outs and dropped weapons all go through it. Dropped weapons and box
+  knock-outs carry `item.var_6828becb300b1c44` (what the game keeps of a dropped weapon); a weapon a script puts down
+  fresh (wall-buy, quest) does not.
+- **A Pack-a-Punched weapon** carries Pack-a-Punch parts in the weapon itself (the 1911: `sat_zm_pi_alcor_pack`,
+  `sat_rec_pi_alcor_pap`; the Heron: `sat_zm_ar_heron_pack`) and a Pack-a-Punch camo; the item holds only the level.
+- `getweaponcamoname( weapon )` gives the camo; the build's is `favoriteweapons[...].camoref`.
+- Wonder Weapons have no build (Ray Gun: `build=0`).
+- **Game scripts that look at picked-up weapons:** the Hornet Easter egg "roll" (four charms: `cos_sat_327_beckcat`,
+  `cos_sat_328_puffer`, `cos_sat_330_puppet`, `cos_sat_329_ninjakite`), the Cursed script (`item.from_quest`, carousel
+  `item.var_b9ee5f4f2da11ed6`), Ruby's relic challenge (a random Atlas, Orion or Timir without a quest mark, remembered
+  in `level.weapon_relic`), the relic knife (`from_quest`), Pack-a-Punch (`item.pap_owner`), Ruby's Wonder Weapon, the
+  Hornet sword, the Locust crossbow, Z-Tron (own weapons) and Mule Kick (reads the weapon given).
+- **Seen with the mod (log):** Otter, Vulture, Puma, Heron, Shepherd (Cursed) and Timir, Shepherd, Kara (standard) got
+  the build and its camo; the Orion without a build and a Pack-a-Punched Heron stayed as they were.
 
 ## Test results (v0.1)
 
