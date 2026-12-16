@@ -8,7 +8,7 @@
 
 - [x] 2.1 Add the script file that turns the switch off in the Cursed modes; verify with the compile check and in the log that it stays off (2026-12-16, Mantis: turned off at 1 s, stayed off the whole match)
 - [x] 2.2 Not needed: the limit is 1 before the quest (log), so it does not block the weapon
-- [ ] 2.3 Use the box with the test Essence until the map's Wonder Weapon comes out before the quest; verify on two maps
+- [ ] 2.3 Use the box with the test Essence until the map's Wonder Weapon comes out before the quest; verify on two maps (2026-12-16, Mantis: sat_ww_mantis_zm came out of the box before the quest, without the test tool; one more map to go, tools/test_box_wonder_weapons helps)
 - [ ] 2.4 Update README, code guide, notes and devlog; verify that they name the new setting and the test results
 
 ## 3. Whole check
