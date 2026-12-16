@@ -251,7 +251,7 @@ Each setting is at the top of its file:
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
 | `tools/test_essence/` | Test tool: a lot of Essence, to check prices. Not part of the mod |
-| `tools/test_box_wonder_weapons/` | Test tool, every Zombies mode: every Mystery Box spin gives a Wonder Weapon (our switch still picks which list). Not part of the mod. Deploy with `.\deploy.ps1 -TestBox` |
+| `tools/test_box_wonder_weapons/` | Test tool, every Zombies mode: every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit). Not part of the mod. Deploy with `.\deploy.ps1 -TestBox` |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

@@ -65,3 +65,11 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - **`from_ww_quest` and `quest_ww` markers:** set by Firefly, Ruby and Mantis, read by no other server script.
 - **One catch, Firefly:** its reward cannot be picked up by a player who already holds a Firefly Wonder Weapon (`hasweapon`), and the quest waits for that pickup. With a box copy in hand, swap it away first, then take the reward. Not changed by the mod.
 - **Harmless:** Hornet, Mantis, Locust and Firefly put a Wonder Weapon back on the map when its holder dies or leaves; a box copy is treated the same.
+
+## Standard match and the test tool (2026-12-16, Scarab)
+
+- Standard mode: the switch turned off at 1 s; the box gave Ray Guns and Ray Gun Mark IIs; the user saw Scarab's Wonder Weapon in the spin but never got it.
+- How the box picks inside the Wonder Weapon roll: one item from the map's list (Ray Gun, Ray Gun Mark II, the map's own) by weight. When it is at its limit, or the player already holds it, the box rolls again from the **normal weapons** (`level.var_54989577c4e434aa`): the many legendary weapons with the first test tool.
+- The box entries are named `zm_sat_item_weapon_ww_<map>`: compiled, they give the hashes the map scripts use (Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab `hash_4844829b9d56a021`). The log now names all six.
+- Two limits were `0/0` on Scarab. If Scarab's and Ruby's are 0, the box can never give them (their quests raise no limit). To be proven with the new log.
+- The test tool now forces the map's own Wonder Weapon through the box's own field `level.var_a28a6b70b096f4e5` (the training course uses it too). The limit still applies, so the tool shows whether it lets the weapon out.

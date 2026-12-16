@@ -1,15 +1,19 @@
 // Test Box Wonder Weapons: a test tool, not part of Cursed Vanilla Plus.
-// In every Zombies mode every spin of the Mystery Box takes the Wonder Weapon
-// branch, so a test does not wait for luck. Which Wonder Weapon list that branch
-// uses is still decided by the game's switch (and so by our mod): with it on,
-// the general list (Ray Gun ...); with it off, the map's own list.
+// In every Zombies mode every spin of the Mystery Box asks for the map's own
+// Wonder Weapon, so a test does not wait for luck.
 // Deploy with: .\deploy.ps1 -TestBox
 //
-// How (public copy of the game's scripts, magicbox.gsc): each spin rolls 0 to 100
-// against level.s_magicbox_scaling.var_e706c54ff9d8cadc (hashed name), one entry
-// per range of rounds with supportchance, equipmentchance and ultrachance (the
-// Wonder Weapons). Support 0, equipment 0 and Wonder Weapons 100 means every
-// roll lands on the Wonder Weapons.
+// How (public copy of the game's scripts, magicbox.gsc): after the roll, the box
+// takes a forced item when level.var_a28a6b70b096f4e5 (hashed name) holds an item
+// name, and adds "itemspawnentry:" in front. The game's training course uses the
+// same field. The forced item still goes through the box's own checks: when that
+// Wonder Weapon is at its limit, or the player already holds it, the box rolls
+// again from the normal weapons. So this tool shows whether the limit lets the
+// map's own Wonder Weapon out. It does not test the switch our mod turns off
+// (seen working on its own, Mantis, 2026-12-16).
+//
+// Each map's entry is "zm_sat_item_weapon_ww_<map>": the compiler gives the same
+// hashes the map scripts use.
 //
 // Everything this tool adds starts with tb_.
 
@@ -25,12 +29,9 @@ function private autoexec __init__system__()
 
 function init()
 {
-    // SETTINGS
-    level.tb_wonder_weapon_chance = 100;
-
     if ( tb_is_zombies_mode() )
     {
-        level thread tb_keep_wonder_weapon_chance();
+        level thread tb_force_map_wonder_weapon();
     }
 }
 
@@ -41,20 +42,37 @@ function private tb_is_zombies_mode()
     return isstring( mode ) && issubstr( mode, "zm_" );
 }
 
-// Every second, the whole match: the box's chance table may be read late.
-function private tb_keep_wonder_weapon_chance()
+// The box's entry for this map's own Wonder Weapon, or undefined.
+function private tb_map_wonder_weapon_entry()
+{
+    switch ( level.mapname )
+    {
+        case "zm_sat_firefly":
+            return "zm_sat_item_weapon_ww_firefly";
+        case "zm_sat_hornet":
+            return "zm_sat_item_weapon_ww_hornet";
+        case "zm_sat_locust":
+            return "zm_sat_item_weapon_ww_locust";
+        case "zm_sat_mantis":
+            return "zm_sat_item_weapon_ww_mantis";
+        case "zm_sat_ruby":
+            return "zm_sat_item_weapon_ww_ruby";
+        case "zm_sat_scarab":
+            return "zm_sat_item_weapon_ww_scarab";
+    }
+    return undefined;
+}
+
+// Set it every second, in case a map script clears it.
+function private tb_force_map_wonder_weapon()
 {
     level endon( #"game_ended" );
     while ( true )
     {
-        if ( isdefined( level.s_magicbox_scaling ) && isarray( level.s_magicbox_scaling.var_e706c54ff9d8cadc ) )
+        entry = tb_map_wonder_weapon_entry();
+        if ( isdefined( entry ) )
         {
-            foreach ( chances in level.s_magicbox_scaling.var_e706c54ff9d8cadc )
-            {
-                chances.supportchance = 0;
-                chances.equipmentchance = 0;
-                chances.ultrachance = level.tb_wonder_weapon_chance;
-            }
+            level.var_a28a6b70b096f4e5 = entry;
         }
         wait 1;
     }

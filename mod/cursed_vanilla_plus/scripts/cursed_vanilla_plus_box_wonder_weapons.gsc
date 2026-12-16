@@ -104,24 +104,33 @@ function private cvp_limits_text()
     return text;
 }
 
-// The quests raise these four (the map scripts name them like this).
+// Each map's own Wonder Weapon. Its box entry is "zm_sat_item_weapon_ww_<map>": the
+// compiler gives the same hashes the map scripts use (checked 2026-12-16).
 function private cvp_weapon_label( item_entry )
 {
     if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_hornet" )
     {
         return "hornet_ww";
     }
-    if ( item_entry === %"hash_e5db3b642aea010" )
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_firefly" )
     {
         return "firefly_ww";
     }
-    if ( item_entry === %"hash_415cacfc80d21aab" )
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_mantis" )
     {
         return "mantis_ww";
     }
-    if ( item_entry === %"hash_4e5e12b8328b46fd" )
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_locust" )
     {
         return "locust_ww";
+    }
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_scarab" )
+    {
+        return "scarab_ww";
+    }
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_ruby" )
+    {
+        return "ruby_ww";
     }
     return "other";
 }
