@@ -30,11 +30,16 @@
 // there, so without the mod the switch stays off and the map's own Wonder Weapon can
 // come out (the Locust lighthouse even adds it). There we turn the switch on and keep
 // it on: the box gives the Ray Gun and the Ray Gun Mark II only.
+// Except with Mister Peeks Mayhem on (the user's decision, 2026-12-16): there Survival
+// is like the other modes, the map's own Wonder Weapon can come out. In Survival,
+// Mayhem keeps the Survival gametype and only its rules change, so we ask
+// cvp_mister_peeks_mayhem::is_on() every second (the rules may be read late).
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
 #using scripts\mp\magicbox;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
+#using custom_scripts\cursed_vanilla_plus_mister_peeks_mayhem;
 
 #namespace cvp_box_wonder_weapons;
 
@@ -49,12 +54,13 @@ function start()
     level.cvp_seconds_between_box_checks = 1;
     level.cvp_survival_mode_marker = "survival";    // in the Survival gametypes: zm_rb_survival, zm_rb_r_mod_survival
 
-    // 1 = keep the switch on (Survival), 0 = keep it off (every other Zombies mode)
-    level.cvp_box_keep_map_weapon_out = 0;
+    // 1 in Survival when the setting is on; the watch still lets Mister Peeks Mayhem through
+    level.cvp_box_is_survival = 0;
     if ( istrue( level.cvp_box_survival_only_ray_guns ) && isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_survival_mode_marker ) )
     {
-        level.cvp_box_keep_map_weapon_out = 1;
+        level.cvp_box_is_survival = 1;
     }
+    level.cvp_box_keep_map_weapon_out = undefined;    // 1 = keep the switch on, 0 = keep it off: set by the watch
 
     level.cvp_box_switch_seen = undefined;
     level.cvp_box_limits_seen = undefined;
@@ -68,7 +74,7 @@ function start()
 function private cvp_watch_the_box()
 {
     level endon( #"game_ended" );
-    cvp_debug_log::add_line( "BOX map=" + cvp_value_text( level.mapname ) + " survival: Ray Guns only=" + level.cvp_box_keep_map_weapon_out );
+    cvp_debug_log::add_line( "BOX map=" + cvp_value_text( level.mapname ) + " survival=" + level.cvp_box_is_survival );
     while ( true )
     {
         switch_now = "not set";
@@ -80,6 +86,12 @@ function private cvp_watch_the_box()
         {
             level.cvp_box_switch_seen = switch_now;
             cvp_debug_log::add_line( "BOX map's Wonder Weapon hidden=" + switch_now );
+        }
+        keep_out = level.cvp_box_is_survival && !cvp_mister_peeks_mayhem::is_on();
+        if ( !isdefined( level.cvp_box_keep_map_weapon_out ) || level.cvp_box_keep_map_weapon_out != keep_out )
+        {
+            level.cvp_box_keep_map_weapon_out = keep_out;
+            cvp_debug_log::add_line( "BOX Ray Guns only=" + keep_out + " (survival=" + level.cvp_box_is_survival + ", Mister Peeks Mayhem=" + cvp_mister_peeks_mayhem::is_on() + ")" );
         }
         if ( level.cvp_box_keep_map_weapon_out )
         {

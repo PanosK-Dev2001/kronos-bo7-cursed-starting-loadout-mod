@@ -20,6 +20,9 @@
 // that. So there every spin takes the Wonder Weapon roll instead: the box's chance
 // table (level.s_magicbox_scaling.var_e706c54ff9d8cadc, hashed name) gets support 0,
 // equipment 0 and Wonder Weapons 100. Then only Ray Guns should come out.
+// Survival with Mister Peeks Mayhem is like the other modes for our mod (the map's own
+// one can come out), so there the tool forces it too. Mayhem in Survival is a rule:
+// level.gametypebundle.var_2a42ba6a1a4e260d (hashed name), read every second.
 //
 // Everything this tool adds starts with tb_.
 
@@ -39,12 +42,7 @@ function init()
     {
         return;
     }
-    if ( issubstr( game_utility::getgametype(), "survival" ) )
-    {
-        level thread tb_every_spin_a_wonder_weapon_roll();
-        return;
-    }
-    level thread tb_force_map_wonder_weapon();
+    level thread tb_set_the_box();
 }
 
 // Every Zombies gametype has zm_ in its name (zm_rb is the standard mode).
@@ -75,36 +73,39 @@ function private tb_map_wonder_weapon_entry()
     return undefined;
 }
 
-// Set it every second, in case a map script clears it.
-function private tb_force_map_wonder_weapon()
+// Every second, the whole match: the box's rules may be read late.
+function private tb_set_the_box()
 {
     level endon( #"game_ended" );
     while ( true )
     {
-        entry = tb_map_wonder_weapon_entry();
-        if ( isdefined( entry ) )
+        is_mayhem = isdefined( level.gametypebundle ) && istrue( level.gametypebundle.var_2a42ba6a1a4e260d );
+        if ( issubstr( game_utility::getgametype(), "survival" ) && !is_mayhem )
         {
-            level.var_a28a6b70b096f4e5 = entry;
+            tb_every_spin_a_wonder_weapon_roll();
+        }
+        else
+        {
+            entry = tb_map_wonder_weapon_entry();
+            if ( isdefined( entry ) )
+            {
+                level.var_a28a6b70b096f4e5 = entry;
+            }
         }
         wait 1;
     }
 }
 
-// Survival: every second, the whole match (the box's chance table may be read late).
+// Survival: every spin takes the Wonder Weapon roll.
 function private tb_every_spin_a_wonder_weapon_roll()
 {
-    level endon( #"game_ended" );
-    while ( true )
+    if ( isdefined( level.s_magicbox_scaling ) && isarray( level.s_magicbox_scaling.var_e706c54ff9d8cadc ) )
     {
-        if ( isdefined( level.s_magicbox_scaling ) && isarray( level.s_magicbox_scaling.var_e706c54ff9d8cadc ) )
+        foreach ( chances in level.s_magicbox_scaling.var_e706c54ff9d8cadc )
         {
-            foreach ( chances in level.s_magicbox_scaling.var_e706c54ff9d8cadc )
-            {
-                chances.supportchance = 0;
-                chances.equipmentchance = 0;
-                chances.ultrachance = 100;
-            }
+            chances.supportchance = 0;
+            chances.equipmentchance = 0;
+            chances.ultrachance = 100;
         }
-        wait 1;
     }
 }

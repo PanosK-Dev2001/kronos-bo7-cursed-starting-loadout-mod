@@ -87,3 +87,10 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - **How:** in a gametype with `survival` in its name (`zm_rb_survival`, `zm_rb_r_mod_survival`), the same watch turns the switch **on** whenever it is off, every second, with the game's own function (it only sets the field). Setting `level.cvp_box_survival_only_ray_guns`.
 - **Checked:** no Survival quest needs the map's Wonder Weapon from the box: the only Survival script that touches the box is the Locust lighthouse (limit and switch). Firefly's start-room event turns the switch off; if it runs in Survival, we turn it back on.
 - The test tool can't force the map's weapon there (it would go past the switch), so in Survival it makes every spin a Wonder Weapon roll instead: only Ray Guns should come out.
+
+## Survival with Mister Peeks Mayhem (the user's decision, 2026-12-16)
+
+- Tested first: standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only` from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
+- The user wants Mister Peeks Mayhem in Survival to give the map's own Wonder Weapon, like the other modes.
+- In Survival, Mayhem keeps the gametype `zm_rb_r_mod_survival`; only the rules change. `cvp_mister_peeks_mayhem::is_on()` reads the rule (`level.gametypebundle.var_2a42ba6a1a4e260d`), as the armor and ammo prices do. The watch asks every second, so a rule read late still counts: Ray Guns only = Survival and not Mayhem, logged when it changes.
+- The test tool reads the same rule: in Mayhem Survival it forces the map's own Wonder Weapon, as in the other modes.

@@ -466,7 +466,10 @@ without breaking the quests.
    forced the map's own weapon with the box's own field. With the names of all six limits in the log: none blocks a
    map's own weapon. Scarab (Cursed) and Firefly (standard) came out too.
 6. The user's decision: Survival keeps the map's Wonder Weapon out, Ray Guns only. There the switch is never on without
-   the mod (no quest runs), so we turn it on instead. The test tool makes every spin a Wonder Weapon roll there.. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
+   the mod (no quest runs), so we turn it on instead. The test tool makes every spin a Wonder Weapon roll there.
+   Standard Survival and Cursed Survival: Ray Guns only (log). Then, the user's decision: not with Mister Peeks Mayhem.
+   In Survival Mayhem is only a rule, so the box asks `cvp_mister_peeks_mayhem::is_on()` every second.
+7. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
    GobbleGum HUD fix (see the table).
 
 ### Pitfalls and their fixes
@@ -477,3 +480,4 @@ without breaking the quests.
 | The log could name only 4 of the 9 limits (the names are hashed), so two `0/0` looked like Scarab and Ruby blocked | Guessed the names (`zm_sat_item_weapon_ww_<map>`), compiled them and compared the hashes: all matched. Ruby's limit is 2, Scarab has none |
 | Each mode keeps only its last log, so a day of maps left one match to read | Test one map per mode, or read the log after each match |
 | `perl s/(...)\d+/$1$m{$1}/`: inside the replacement `$1` is already the new match's, so the line numbers came out empty | Save the name in a variable before the substitution |
+| A Perl replacement wrote `$N7` meaning "line break, then 7.": Perl read it as a variable `$N7` and the step ran into the one before | Write `${N}7`, and read the result back |

@@ -607,7 +607,10 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
 - **Survival** (`zm_rb_survival`, `zm_rb_r_mod_survival`): the Wonder Weapon quests don't run there (Kronos turns them
   on only outside Survival), so without the mod the switch is never on and the map's own weapon can come out. The
   Locust lighthouse raises its limit by 3 and turns the switch off at `magicbox_ready`. Our mod keeps it on there
-  (the user's decision): Ray Guns only.
+  (the user's decision): Ray Guns only. Not with Mister Peeks Mayhem on (the rule `var_2a42ba6a1a4e260d`): there
+  the map's own weapon can come out, as in the other modes.
+- **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
+  from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
   Damned, standard, with the test tool): the switch was off from 1 s and the map's own weapon came out of the box.
 

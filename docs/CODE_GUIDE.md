@@ -14,7 +14,7 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that 
 | `scripts/cursed_vanilla_plus.gsc` | The mod: settings, constants, remembering the picks, the swap |
 | `scripts/cursed_vanilla_plus_armor.gsc` | The start without an armor vest (namespace `cvp_armor`), started by `init()` as `cvp_armor::start()` |
 | `scripts/cursed_vanilla_plus_ammo_prices.gsc` | Our prices at the ammo crate (namespace `cvp_ammo_prices`), started by `init()` as `cvp_ammo_prices::start()` |
-| `scripts/cursed_vanilla_plus_mister_peeks_mayhem.gsc` | One question, for the armor and the ammo prices: is Mister Peeks Mayhem on? (`cvp_mister_peeks_mayhem::is_on()`) |
+| `scripts/cursed_vanilla_plus_mister_peeks_mayhem.gsc` | One question, for the armor, the ammo prices and the box Wonder Weapons: is Mister Peeks Mayhem on? (`cvp_mister_peeks_mayhem::is_on()`) |
 | `scripts/cursed_vanilla_plus_pack_a_punch_fix.gsc` | Fixes a bug of the game: no second gun from the Pack-a-Punch machine (namespace `cvp_pack_a_punch_fix`), started by `init()` |
 | `scripts/cursed_vanilla_plus_melee_essence.gsc` | 150 Essence for a critical melee kill (namespace `cvp_melee_essence`), started by `init()` |
 | `scripts/cursed_vanilla_plus_power_up_gums.gsc` | Six GobbleGums drop their power-up in front of you (namespace `cvp_power_up_gums`), started by `init()` |
@@ -320,15 +320,16 @@ The Mystery Box leaves the map's own Wonder Weapon out while one switch is on, `
 Guns) and the spin leaves the map's weapon out. Every map's Wonder Weapon quest turns it on about 1 s into the
 match and off when the quest is done. We turn it off again whenever it is on, with the game's own function. The
 box's limits (how many of a weapon may exist at once) stay the game's: none blocks a map's own weapon. In every
-Zombies mode. In Survival the other way round: the switch is kept **on**, so the box gives only the Ray Guns.
+Zombies mode. In Survival the other way round: the switch is kept **on**, so the box gives only the Ray Guns; not with
+Mister Peeks Mayhem on (`cvp_mister_peeks_mayhem::is_on()`, asked every second).
 
 | Function | Line | Does |
 |---|---|---|
-| `start()` | 42 | Called once by `init()` in every Zombies mode, if `level.cvp_box_map_wonder_weapons` is 1. Sets the constants, decides whether to keep the switch on (Survival, `level.cvp_box_survival_only_ray_guns`) and starts the watch |
-| `cvp_watch_the_box()` | 68 | Every second, the whole match: turns the switch off when it is on (in Survival: on when it is off), logs each time, and logs the switch and the limits when they change |
-| `cvp_limits_text()` | 113 | Log only: every box limit as `<weapon>=<in use>/<limit>` |
-| `cvp_weapon_label( item_entry )` | 134 | Log only: the name of a map's own Wonder Weapon entry (`zm_sat_item_weapon_ww_<map>`), else `other` |
-| `cvp_value_text( value )` | 164 | Text for the log: only text and numbers are written out, never a hashed name |
+| `start()` | 47 | Called once by `init()` in every Zombies mode, if `level.cvp_box_map_wonder_weapons` is 1. Sets the constants, notes whether this is Survival (with `level.cvp_box_survival_only_ray_guns` on) and starts the watch |
+| `cvp_watch_the_box()` | 74 | Every second, the whole match: Ray Guns only = Survival and not Mister Peeks Mayhem (logged when it changes); turns the switch off when it is on (with Ray Guns only: on when it is off), logs each time, and logs the switch and the limits when they change |
+| `cvp_limits_text()` | 125 | Log only: every box limit as `<weapon>=<in use>/<limit>` |
+| `cvp_weapon_label( item_entry )` | 146 | Log only: the name of a map's own Wonder Weapon entry (`zm_sat_item_weapon_ww_<map>`), else `other` |
+| `cvp_value_text( value )` | 176 | Text for the log: only text and numbers are written out, never a hashed name |
 
 ## Functions: `cursed_vanilla_plus_armor_title_post.lua`
 
@@ -646,7 +647,7 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.cvp_power_up_gums_drop_in_front` | `1` | Setting: 1 = six GobbleGums drop their power-up in front of you |
 | `level.cvp_picked_up_weapons_use_zombie_build` | `1` | Setting: 1 = a weapon picked up from the ground gets your full Zombie Build (every Zombies mode) |
 | `level.cvp_box_map_wonder_weapons` | `1` | Setting: 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done (every Zombies mode) |
-| `level.cvp_box_survival_only_ray_guns` | `1` | Setting: 1 = in Survival the box keeps the map's own Wonder Weapon out (Ray Guns only) |
+| `level.cvp_box_survival_only_ray_guns` | `1` | Setting: 1 = in Survival the box keeps the map's own Wonder Weapon out (Ray Guns only), not with Mister Peeks Mayhem |
 | `level.cvp_seconds_between_box_checks` | `1` | How often we look at the box switch (set in the box file) |
 | `level.cvp_survival_mode_marker` | `"survival"` | In the name of the Survival gametypes (`zm_rb_survival`, `zm_rb_r_mod_survival`) (set in the box file) |
 | `level.cvp_zombies_mode_marker` | `"zm_"` | In the name of every Zombies gametype, in no Multiplayer one |
@@ -691,7 +692,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
 | `level.cvp_build_with_zombie_build_function` | `init` | Our `cvp_build_with_zombie_build`, for the picked-up weapons file |
 | `level.cvp_pickups_logged` | `cvp_on_weapon_pickup` | Pickups logged so far |
 | `level.cvp_box_switch_seen`, `level.cvp_box_limits_seen` | `cvp_watch_the_box` | The switch and limits as last logged (log only) |
-| `level.cvp_box_keep_map_weapon_out` | `cvp_box_wonder_weapons::start` | 1 in Survival (keep the switch on), else 0 |
+| `level.cvp_box_is_survival` | `cvp_box_wonder_weapons::start` | 1 in Survival when the setting is on |
+| `level.cvp_box_keep_map_weapon_out` | `cvp_watch_the_box` | 1 = keep the switch on (Survival, not Mister Peeks Mayhem), 0 = keep it off |
 | `level.cvp_box_switch_turned_off`, `level.cvp_box_switch_turned_on` | `cvp_watch_the_box` | How often we turned the switch off, or on in Survival (log) |
 
 ### Player (`self.`, one set per player)
@@ -804,5 +806,5 @@ The messages are the same as in v0.1, so old and new logs compare line by line.
 | `MELEE POINTS` | `cvp_points_change` | `MELEE POINTS <name> in=140 added=20 out=320` (out after the map's function) |
 | `MELEE points change` | the slot functions | `ours installed, earlier one there=0`, `another function took the place, ours is back on top and calls it` |
 | `PICKUP` | the picked-up weapons file | `PICKUP sat_sm_otter_mp build=1 camo=camo_none build_camo=... attachments=... source=... pap(item)=- ...`, then `PICKUP sat_sm_otter_mp -> your build: camo=...` or `PICKUP sat_pi_orion_mp left alone: no build for it` |
-| `BOX` | the box Wonder Weapons file | `BOX map=zm_sat_mantis survival: Ray Guns only=0`, `BOX Survival: map's Wonder Weapon kept out, Ray Guns only (time 1)`, `BOX map's Wonder Weapon hidden=1`, `BOX map's Wonder Weapon shown again (time 1)`, `BOX limits 9: ... mantis_ww=0/1 locust_ww=0/1 ruby_ww=0/2 hornet_ww=0/1` |
+| `BOX` | the box Wonder Weapons file | `BOX map=zm_sat_mantis survival=1`, `BOX Ray Guns only=1 (survival=1, Mister Peeks Mayhem=0)`, `BOX Survival: map's Wonder Weapon kept out, Ray Guns only (time 1)`, `BOX map's Wonder Weapon hidden=1`, `BOX map's Wonder Weapon shown again (time 1)`, `BOX limits 9: ... mantis_ww=0/1 locust_ww=0/1 ruby_ww=0/2 hornet_ww=0/1` |
 | `GUMS` | the GobbleGum file | `GUMS at the start: kill_joy=1 whos_keeping_score=0 ...`, `GUMS kill_joy now drops its power-up`, `GUMS <name> used kill_joy: insta_kill dropped (or started, if no safe spot)`, `GUMS game started a GobbleGum: slaylist` |

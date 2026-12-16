@@ -18,7 +18,7 @@ In every Zombies mode except Survival, on every map with its own Wonder Weapon, 
 - **THEN** the box can still give the map's own Wonder Weapon
 
 ### Requirement: Survival gives only the Ray Guns
-In the Survival modes (standard and Cursed Survival) the Mystery Box SHALL NOT give the map's own Wonder Weapon; its Wonder Weapons SHALL be the Ray Gun and the Ray Gun Mark II only (the user's decision, 2026-12-16).
+In the Survival modes (standard and Cursed Survival), except with Mister Peeks Mayhem on, the Mystery Box SHALL NOT give the map's own Wonder Weapon; its Wonder Weapons SHALL be the Ray Gun and the Ray Gun Mark II only (the user's decision, 2026-12-16).
 
 #### Scenario: Survival match
 - **WHEN** the box picks a Wonder Weapon in a Survival match
@@ -27,6 +27,10 @@ In the Survival modes (standard and Cursed Survival) the Mystery Box SHALL NOT g
 #### Scenario: A map script adds it in Survival
 - **WHEN** a Survival map script lets the box give the map's own Wonder Weapon (the Locust lighthouse does)
 - **THEN** the box still gives only the Ray Guns
+
+#### Scenario: Survival with Mister Peeks Mayhem
+- **WHEN** the box picks a Wonder Weapon in a Cursed Survival match with Mister Peeks Mayhem on
+- **THEN** the map's own Wonder Weapon is one of the possible results, as in the other modes
 
 ### Requirement: The chance stays the same
 The mod SHALL NOT change how often the Mystery Box gives a Wonder Weapon.
