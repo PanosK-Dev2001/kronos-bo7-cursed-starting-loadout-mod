@@ -43,3 +43,10 @@ Every script that calls the switch (`magicbox::function_2e49cd8681e36211`) or ra
 | Firefly start-room event | 0 | none |
 
 Only `magicbox.gsc` reads the switch. To read before task 3.1: Scarab adds `player_item_drop`, `player_death` and `player_disconnect` callbacks when its quest is done, probably to follow its Wonder Weapon. Step 1.1 logs the switch and every limit (in use / limit) when they change.
+
+## Seen in a match (2026-12-16, Mantis, step 1.1)
+
+- `BOX map=zm_sat_mantis`; the switch was not set at 0 s and turned on at about 1 s.
+- 9 limits: Mantis, Locust and Hornet Wonder Weapons 1 each, Firefly's has none (its quest's +4 then does nothing). The others are 1, 1, 1, 0, 0 and 2 (names hashed).
+- **Decision:** the limit does not block, so we leave it alone (task 2.2 not needed). With it, the box gives one at a time before the quest; the quest raises it as usual.
+- Scarab's callbacks after its quest put its Wonder Weapon back on the map when its holder drops it, dies or leaves. They start only after the quest and also cover a weapon from the box. Not affected.

@@ -2,12 +2,12 @@
 
 ## 1. See what the game does
 
-- [ ] 1.1 Log the switch every time it changes, and the limits with their current numbers. Verify in the log of one Cursed match that the switch is on before the quest, and note the limit of the map's Wonder Weapon
+- [x] 1.1 Log the switch every time it changes, and the limits with their current numbers. Verify in the log of one Cursed match that the switch is on before the quest, and note the limit of the map's Wonder Weapon (2026-12-16, Mantis: switch on 1 s in; limits Mantis, Locust, Hornet 1, Firefly none)
 
 ## 2. Open the box
 
 - [ ] 2.1 Add the script file that turns the switch off in the Cursed modes; verify with the compile check and in the log that it stays off
-- [ ] 2.2 Raise the limit if 1.1 shows that it blocks the weapon; verify in the log that the weapon is below its limit
+- [x] 2.2 Not needed: the limit is 1 before the quest (log), so it does not block the weapon
 - [ ] 2.3 Use the box with the test Essence until the map's Wonder Weapon comes out before the quest; verify on two maps
 - [ ] 2.4 Update README, code guide, notes and devlog; verify that they name the new setting and the test results
 

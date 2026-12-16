@@ -18,10 +18,15 @@
 //    Hornet and Firefly then raise their weapon's limit by 4, Locust and Mantis by 3.
 //  - Directed mode turns it on; Locust survival and a Firefly event turn it off.
 //
-// STEP 1 (now): only logs the switch and the limits, and changes nothing.
+// Seen in a match (2026-12-16, Mantis): the quest turns the switch on 1 s in; the
+// Mantis, Locust and Hornet Wonder Weapons have a limit of 1 before their quest
+// (Firefly's none), so the box can give one at a time. We turn the switch off
+// with the game's own function whenever it is on, and leave the limits alone.
+// The quests still run, still raise their limit, and still give their reward.
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
+#using scripts\mp\magicbox;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
 
 #namespace cvp_box_wonder_weapons;
@@ -38,10 +43,12 @@ function start()
 
     level.cvp_box_switch_seen = undefined;
     level.cvp_box_limits_seen = undefined;
+    level.cvp_box_switch_turned_off = 0;    // how often we turned it off (log)
     level thread cvp_watch_the_box();
 }
 
-// Every second, the whole match: logs the switch and the limits when they change.
+// Every second, the whole match: turns the switch off when a map script turned it
+// on, and logs the switch and the limits when they change.
 function private cvp_watch_the_box()
 {
     level endon( #"game_ended" );
@@ -57,6 +64,13 @@ function private cvp_watch_the_box()
         {
             level.cvp_box_switch_seen = switch_now;
             cvp_debug_log::add_line( "BOX map's Wonder Weapon hidden=" + switch_now );
+        }
+        if ( istrue( level.var_20cf5eda0c956d52 ) )
+        {
+            level magicbox::function_2e49cd8681e36211( 0 );
+            level.cvp_box_switch_turned_off++;
+            level.cvp_box_switch_seen = "0";
+            cvp_debug_log::add_line( "BOX map's Wonder Weapon shown again (time " + level.cvp_box_switch_turned_off + ")" );
         }
         limits_now = cvp_limits_text();
         if ( !isdefined( level.cvp_box_limits_seen ) || level.cvp_box_limits_seen != limits_now )
