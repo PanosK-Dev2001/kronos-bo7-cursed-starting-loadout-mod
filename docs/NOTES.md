@@ -49,6 +49,9 @@ mod's own debug log, unless marked as a guess.
   already carries the BO6 build.
 - Weapons with no saved build (e.g. `sat_me_maru`, a BO6 pickaxe) also fall
   back to the loadout's built weapon. Works fine.
+- Wall-buys use the build. **Weapons from the Mystery Box do not**, in Cursed and in the standard mode: a weapon
+  knocked out of the box lies there with `camo_none` and the box's attachments (log, 2026-12-15 and 16). See
+  "Weapons picked up from the ground".
 
 ## Cursed Reimagined interaction
 
@@ -62,7 +65,8 @@ mod's own debug log, unless marked as a guess.
   default): moves every non-blueprint build's attachments to
   `.builds_pap_att` / `.builds_pap_ids` and adds them back in the
   `"on_add_pap_attachments"` callback, only those not already on the gun.
-  The mod puts them back for its one build call, then restores the entry.
+  The mod puts them back for its one build call, then restores the entry: for the starting pistol and melee,
+  and for weapons picked up from the ground (the user wants the full build there).
 - Its classic knife (Mocha Maul) code works with any melee; the classic
   hits-to-kill damage only applies to `sat_me_knife_mp`. The BO1-style 1911
   damage only applies to `sat_pi_alcor_mp`.
@@ -540,6 +544,29 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
 - **Beside the slots** (`0xbd508949ec3104f9`, a text) is the D-pad up / down hint of the open menu: see-through (alpha 0)
   while the menu is closed. D-pad right with the menu closed makes the whole slot list see-through, D-pad left brings it back.
 - **Our Lua files load before the `[cvp]` log file**, so a line written in the first moments is lost unless kept until it is there.
+
+## Weapons picked up from the ground
+
+From the public copy of the game's scripts (`common_item_weapon.gsc`) and our `PICKUP` log lines (2026-12-15 and 16):
+
+- **Every pickup** runs `item_weapon::function_5be1bc100827adc7` on the player. Before it gives the weapon it asks the
+  shared function `"favorite_builds"` / `hash_b2236b923c23b575` ( item, weapon ) and goes on with the `[ item, weapon ]`
+  it gets back. Nobody in the game fills that slot. After it, the game puts the item's Pack-a-Punch level, ammo mod and
+  rarity on the weapon, then calls `#"hash_9aafcac01b1facc6"` and `#"item_weapon_picked_up"` with the weapon given.
+- The starting weapons, wall-buys, box knock-outs and dropped weapons all go through it. Dropped weapons and box
+  knock-outs carry `item.var_6828becb300b1c44` (what the game keeps of a dropped weapon); a weapon a script puts down
+  fresh (wall-buy, quest) does not.
+- **A Pack-a-Punched weapon** carries Pack-a-Punch parts in the weapon itself (the 1911: `sat_zm_pi_alcor_pack`,
+  `sat_rec_pi_alcor_pap`; the Heron: `sat_zm_ar_heron_pack`) and a Pack-a-Punch camo; the item holds only the level.
+- `getweaponcamoname( weapon )` gives the camo; the build's is `favoriteweapons[...].camoref`.
+- Wonder Weapons have no build (Ray Gun: `build=0`).
+- **Game scripts that look at picked-up weapons:** the Hornet Easter egg "roll" (four charms: `cos_sat_327_beckcat`,
+  `cos_sat_328_puffer`, `cos_sat_330_puppet`, `cos_sat_329_ninjakite`), the Cursed script (`item.from_quest`, carousel
+  `item.var_b9ee5f4f2da11ed6`), Ruby's relic challenge (a random Atlas, Orion or Timir without a quest mark, remembered
+  in `level.weapon_relic`), the relic knife (`from_quest`), Pack-a-Punch (`item.pap_owner`), Ruby's Wonder Weapon, the
+  Hornet sword, the Locust crossbow, Z-Tron (own weapons) and Mule Kick (reads the weapon given).
+- **Seen with the mod (log):** Otter, Vulture, Puma, Heron, Shepherd (Cursed) and Timir, Shepherd, Kara (standard) got
+  the build and its camo; the Orion without a build and a Pack-a-Punched Heron stayed as they were.
 
 ## Test results (v0.1)
 

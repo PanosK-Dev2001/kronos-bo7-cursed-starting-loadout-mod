@@ -33,6 +33,7 @@
 #using custom_scripts\cursed_vanilla_plus_pack_a_punch_fix;    // our fifth file: no second gun from the Pack-a-Punch machine
 #using custom_scripts\cursed_vanilla_plus_melee_essence;    // our sixth file: 150 Essence for a critical melee kill
 #using custom_scripts\cursed_vanilla_plus_power_up_gums;    // our seventh file: power-up GobbleGums drop it in front of you
+#using custom_scripts\cursed_vanilla_plus_weapon_pickup_builds;    // our eighth file: weapons picked up from the ground use your Zombie Build
 
 #namespace cursed_vanilla_plus;
 
@@ -49,12 +50,14 @@ function init()
     level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
     level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
     level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
+    level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
     level.cvp_mode_cursed = "zm_rb_r_mod";
     level.cvp_mode_cursed_survival = "zm_rb_r_mod_survival";
     level.cvp_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
+    level.cvp_zombies_mode_marker = "zm_";    // every Zombies gametype has it (zm_rb is the standard mode); Multiplayer ones do not
 
     // The weapons the Cursed modes force at spawn.
     level.cvp_weapon_1911 = "sat_pi_alcor";
@@ -78,15 +81,26 @@ function init()
     // Off first, so no other mode keeps the 1 of an earlier match.
     setdvar( "cvp_self_revive_icon_on_portrait", "0" );
     setdvar( "cvp_show_only_area_name", "0" );
+    if ( !cvp_is_zombies_mode() )
+    {
+        return;
+    }
+    // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
+    cvp_debug_log::start_if_enabled();
+    cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
+
+    // In every Zombies mode (the user's decision, 2026-12-15): weapons picked up
+    // from the ground use your full Zombie Build:
+    // cursed_vanilla_plus_weapon_pickup_builds.gsc. It builds them with ours.
+    level.cvp_build_with_zombie_build_function = &cvp_build_with_zombie_build;
+    cvp_weapon_pickup_builds::start();
+
     if ( !cvp_is_cursed_mode() )
     {
         return;
     }
     setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
     setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
-    // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
-    cvp_debug_log::start_if_enabled();
-    cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
 
     level callback::add( #"player_spawned", &cvp_on_player_spawned );
     level thread cvp_hook_loadout_built_callback();
@@ -108,6 +122,12 @@ function init()
     // GobbleGums that give a power-up drop it in front of you:
     // cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
+
+}
+
+function private cvp_is_zombies_mode()
+{
+    return isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_zombies_mode_marker );
 }
 
 function private cvp_is_cursed_mode()

@@ -10,6 +10,8 @@ The normal Cursed modes, with a few improvements:
 - **Start without an armor vest** and buy your way up from level 1.
 - **Other ammo crate prices,** lower in Mister Peeks Mayhem.
 - **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
+- **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
+  the Mystery Box comes with your attachments and camo.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
@@ -29,10 +31,11 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus and the GobbleGum HUD change (see Menus and HUD).
+  matches are untouched; only the menus, the GobbleGum HUD and weapons picked up from the ground change
+  (see Menus, HUD and Weapons from the ground).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
-  Reimagined's "Zombie Builds = PaP" option is on. Everything else (Mystery Box,
+  Reimagined's "Zombie Builds = PaP" option is on. So does a weapon you pick up from the ground. Everything else (Mystery Box,
   wall-buys, Pack-a-Punch) keeps Cursed Reimagined's behaviour.
 - Pack-a-Punch, rarity upgrades and going down all work normally. The stock
   game still makes the 1911 akimbo when you Pack-a-Punch it.
@@ -104,6 +107,20 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - Reign Drops and all other GobbleGums work as the game made them.
 - In the Cursed modes only. In every other mode GobbleGums work as in Black Ops 7.
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
+
+### Weapons from the ground
+
+A weapon on the ground keeps the attachments it lies there with. A weapon knocked out of the Mystery Box
+has random attachments and no camo, even when you have a Zombie Build for it. With this mod, picking it
+up gives you your Zombie Build of that weapon: its attachments, camo and everything else.
+
+- In **every Zombies mode**, the standard one too. Multiplayer is untouched.
+- Always the full build, also when Cursed Reimagined's "Zombie Builds = PaP" option is on.
+- Rarity and ammo stay as they were on the ground.
+- Left as they are: weapons you have no Zombie Build for (Wonder Weapons too), Pack-a-Punched weapons
+  (they keep their Pack-a-Punch parts, such as the 1911's explosive rounds), weapons from the
+  Pack-a-Punch machine, and weapons a quest or challenge puts on the ground (such as the relic pistol
+  on Ruby and the Hornet Easter egg weapons with their charms).
 
 ### Pack-a-Punch
 
@@ -207,6 +224,7 @@ Each setting is at the top of its file:
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
+| `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |

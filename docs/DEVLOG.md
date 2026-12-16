@@ -420,3 +420,28 @@ START :: EQUIPPED frame over the first three GobbleGums (it covered about two an
 | After all slots were empty and a GobbleGum came back, the D-pad up / down hint stayed on the screen | We had hidden it with the Open prompt, thinking it was a keyboard prompt. It is the open menu's hint, see-through while the menu is closed, and our "hide" wrote down 1 instead of its 0, so "show" made it visible. Now we never touch it, and "hide" keeps an alpha of 0 as 0 |
 | Our "ready" lines never reached the log: our file runs before the log file loads | Lines wait until the log is there |
 | The game opens the GobbleGum menu on D-pad left with no GobbleGum (its keyboard key checks) | Wrap `LUI.GobbleGumLayer.TrapsInput` and keep that one press from the game while every slot is empty |
+
+## 2026-12-15 and 16: Weapons from the ground get your Zombie Build (branch `feature/picked-up-weapons-use-zombie-build`)
+
+### The goal
+A weapon knocked out of the Mystery Box, or left by another player, comes with random or foreign attachments, even when you
+have a Zombie Build for it. Give the player their build instead.
+
+### How it went
+1. Read the weapon pickup in the public copy: it asks an empty shared function slot (`"favorite_builds"`) before it gives the
+   weapon. Checked every script that looks at picked-up weapons (Hornet Easter egg charms, Cursed quest and carousel marks).
+2. Log only first. The first log looked like the box already used the build: every weapon had a full attachment list.
+   The user saw no camo and other attachments. With the camo in the log it was clear: box weapons have `camo_none`.
+3. Gave the build back in the slot. Box weapons got the build and camo; a wall weapon without a build and a
+   Pack-a-Punched weapon stayed as they were (log).
+4. The user's decisions: every Zombies mode, and always the full build, also with Cursed Reimagined's "Zombie Builds = PaP".
+   The quest check for every mode found Ruby's relic challenge; now only dropped weapons change. Standard mode: works (log).
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| A full attachment list in the log looked like the build, so we nearly closed the spec as "nothing to do" | Compare with the build, not with "has attachments". The camo told them apart; the user's eyes were right |
+| Rebuilding a Pack-a-Punched weapon would lose its Pack-a-Punch parts (the 1911's explosive rounds live in the weapon) | Pack-a-Punched weapons and those from the machine stay as they are |
+| Ruby's relic challenge puts a pistol on the ground without a quest mark and remembers that exact weapon | Only dropped weapons (with the game's dropped-weapon info) change; the relic weapon is also left alone by name |
+| Testing a weapon without a build seemed to need hours at the box | A wall weapon goes through the same check: buy it, drop it, pick it up |
