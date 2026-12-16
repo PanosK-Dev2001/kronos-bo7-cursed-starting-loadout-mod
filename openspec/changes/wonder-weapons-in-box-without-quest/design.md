@@ -73,3 +73,9 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - The box entries are named `zm_sat_item_weapon_ww_<map>`: compiled, they give the hashes the map scripts use (Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab `hash_4844829b9d56a021`). The log now names all six.
 - Two limits were `0/0` on Scarab. If Scarab's and Ruby's are 0, the box can never give them (their quests raise no limit). To be proven with the new log.
 - The test tool now forces the map's own Wonder Weapon through the box's own field `level.var_a28a6b70b096f4e5` (the training course uses it too). The limit still applies, so the tool shows whether it lets the weapon out.
+
+## Every map's limit (2026-12-16, new log)
+
+- The box has the same 9 limits on every map: Mantis, Locust and Hornet 1, **Ruby 2**, three others 1, two others 0 (not a map Wonder Weapon). **Scarab and Firefly have none**, so nothing stops them.
+- So no map's own Wonder Weapon is blocked by a limit before its quest; no limit change is needed (task 2.2 stays not needed).
+- Proven in-game: Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the Damned, standard) with the test tool: `sat_ww_scarab_zm` and `sat_ww_firefly_zm` came out of the box before their quests.
