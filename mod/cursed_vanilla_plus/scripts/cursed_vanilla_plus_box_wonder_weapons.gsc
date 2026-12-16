@@ -17,6 +17,7 @@
 //    turn the switch on when the match starts and off when the quest is done.
 //    Hornet and Firefly then raise their weapon's limit by 4, Locust and Mantis by 3.
 //  - Directed mode turns it on; Locust survival and a Firefly event turn it off.
+//    In Directed mode the map's Wonder Weapon is then in the box too.
 //
 // Seen in a match (2026-12-16, Mantis): the quest turns the switch on 1 s in; the
 // Mantis, Locust and Hornet Wonder Weapons have a limit of 1 before their quest
@@ -31,7 +32,7 @@
 
 #namespace cvp_box_wonder_weapons;
 
-// Called once by init() in the main file, in the Cursed modes only.
+// Called once by init() in the main file, in every Zombies mode (the user's decision).
 function start()
 {
     if ( !istrue( level.cvp_box_map_wonder_weapons ) )

@@ -6,7 +6,7 @@ Until a map's Wonder Weapon quest is done, the Mystery Box does not offer that m
 
 ## What Changes
 
-- In the Cursed modes, the Mystery Box can give the map's own Wonder Weapon from the start of the match, on every map that has one.
+- In every Zombies mode (the user's decision, 2026-12-16), the Mystery Box can give the map's own Wonder Weapon from the start of the match, on every map that has one.
 - The chance for a Wonder Weapon stays the same. Only which ones can come out changes.
 - The Wonder Weapon quest can still be played and finished.
 

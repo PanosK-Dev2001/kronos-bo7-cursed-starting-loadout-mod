@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines which Wonder Weapons the Mystery Box can give in the Cursed modes, so that a map's own Wonder Weapon does not depend on its quest.
+Defines which Wonder Weapons the Mystery Box can give in the Cursed modes, so that a map's own Wonder Weapon does not depend on its quest, in every Zombies mode.
 
 ## ADDED Requirements
 
 ### Requirement: The map's Wonder Weapon is in the box from the start
-In the Cursed modes, on every map with its own Wonder Weapon, the Mystery Box SHALL be able to give that weapon without the Wonder Weapon quest being completed.
+In every Zombies mode, on every map with its own Wonder Weapon, the Mystery Box SHALL be able to give that weapon without the Wonder Weapon quest being completed.
 
 #### Scenario: Quest not done
 - **WHEN** nobody has completed the Wonder Weapon quest and the box picks a Wonder Weapon
@@ -31,9 +31,13 @@ Getting the Wonder Weapon from the box SHALL NOT stop the players from finishing
 - **WHEN** a player has the map's Wonder Weapon from the box and then completes the quest
 - **THEN** the quest finishes and gives its reward as usual
 
-### Requirement: Only the Cursed modes change
-Outside the Cursed modes the mod SHALL NOT change what the Mystery Box gives.
+### Requirement: Every Zombies mode, no other mode
+The change SHALL work in every Zombies mode (the user's decision, 2026-12-16), and SHALL NOT change anything outside Zombies.
 
 #### Scenario: Standard mode
 - **WHEN** the quest is not done in a standard match
-- **THEN** the box does not give the map's own Wonder Weapon
+- **THEN** the box can give the map's own Wonder Weapon
+
+#### Scenario: Multiplayer
+- **WHEN** a match is not a Zombies match
+- **THEN** the mod changes nothing about any box

@@ -11,6 +11,8 @@ The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also 
 Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
 Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
+So does the map's own Wonder Weapon in the Mystery Box before its quest
+(`scripts/cursed_vanilla_plus_box_wonder_weapons.gsc`, the user's decision, 2026-12-16).
 
 ## Read first
 

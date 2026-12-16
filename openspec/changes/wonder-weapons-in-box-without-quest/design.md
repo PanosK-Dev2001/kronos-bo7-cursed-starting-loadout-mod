@@ -50,3 +50,7 @@ Only `magicbox.gsc` reads the switch. To read before task 3.1: Scarab adds `play
 - 9 limits: Mantis, Locust and Hornet Wonder Weapons 1 each, Firefly's has none (its quest's +4 then does nothing). The others are 1, 1, 1, 0, 0 and 2 (names hashed).
 - **Decision:** the limit does not block, so we leave it alone (task 2.2 not needed). With it, the box gives one at a time before the quest; the quest raises it as usual.
 - Scarab's callbacks after its quest put its Wonder Weapon back on the map when its holder drops it, dies or leaves. They start only after the quest and also cover a weapon from the box. Not affected.
+
+## Every Zombies mode (the user's decision, 2026-12-16)
+
+The file starts in the every-Zombies-mode part of `init()`, next to the picked-up weapons, so the standard mode gets the map's Wonder Weapon from the box before the quest too. Directed mode turns the switch on for the whole match; there it is turned off as well. The quest scripts are the same in every mode (see the table above). The test tool `tools/test_box_wonder_weapons` also works in every Zombies mode.

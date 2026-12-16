@@ -97,6 +97,11 @@ function init()
     level.cvp_build_with_zombie_build_function = &cvp_build_with_zombie_build;
     cvp_weapon_pickup_builds::start();
 
+    // Also in every Zombies mode (the user's decision, 2026-12-16): the map's own
+    // Wonder Weapon in the Mystery Box from the start:
+    // cursed_vanilla_plus_box_wonder_weapons.gsc.
+    cvp_box_wonder_weapons::start();
+
     if ( !cvp_is_cursed_mode() )
     {
         return;
@@ -125,9 +130,6 @@ function init()
     // cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
 
-    // The map's Wonder Weapon in the Mystery Box from the start:
-    // cursed_vanilla_plus_box_wonder_weapons.gsc.
-    cvp_box_wonder_weapons::start();
 
 }
 

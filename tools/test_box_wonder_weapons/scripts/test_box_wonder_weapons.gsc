@@ -1,5 +1,5 @@
 // Test Box Wonder Weapons: a test tool, not part of Cursed Vanilla Plus.
-// In the Cursed modes every spin of the Mystery Box takes the Wonder Weapon
+// In every Zombies mode every spin of the Mystery Box takes the Wonder Weapon
 // branch, so a test does not wait for luck. Which Wonder Weapon list that branch
 // uses is still decided by the game's switch (and so by our mod): with it on,
 // the general list (Ray Gun ...); with it off, the map's own list.
@@ -28,17 +28,17 @@ function init()
     // SETTINGS
     level.tb_wonder_weapon_chance = 100;
 
-    if ( tb_is_cursed_mode() )
+    if ( tb_is_zombies_mode() )
     {
         level thread tb_keep_wonder_weapon_chance();
     }
 }
 
-// Cursed, Cursed Survival and Mister Peeks Mayhem.
-function private tb_is_cursed_mode()
+// Every Zombies gametype has zm_ in its name (zm_rb is the standard mode).
+function private tb_is_zombies_mode()
 {
     mode = game_utility::getgametype();
-    return mode == "zm_rb_r_mod" || mode == "zm_rb_r_mod_survival" || mode == "zm_rb_rh_mod";
+    return isstring( mode ) && issubstr( mode, "zm_" );
 }
 
 // Every second, the whole match: the box's chance table may be read late.

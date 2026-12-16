@@ -14,4 +14,4 @@
 ## 3. Whole check
 
 - [ ] 3.1 Finish one Wonder Weapon quest while holding the weapon from the box; verify that it ends and gives its reward
-- [ ] 3.2 Play Cursed Survival and a standard match; verify that the box works, and that the switch is untouched in the standard match
+- [ ] 3.2 Play Cursed Survival and a standard match; verify in the log that the switch is turned off in both and the box works (every Zombies mode, the user's decision)
