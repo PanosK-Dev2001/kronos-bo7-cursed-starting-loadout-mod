@@ -15,6 +15,12 @@
 // Each map's entry is "zm_sat_item_weapon_ww_<map>": the compiler gives the same
 // hashes the map scripts use.
 //
+// In Survival (a gametype with "survival" in its name) it does something else: our
+// mod keeps the map's own Wonder Weapon out there, and forcing it would go past
+// that. So there every spin takes the Wonder Weapon roll instead: the box's chance
+// table (level.s_magicbox_scaling.var_e706c54ff9d8cadc, hashed name) gets support 0,
+// equipment 0 and Wonder Weapons 100. Then only Ray Guns should come out.
+//
 // Everything this tool adds starts with tb_.
 
 #using scripts\common\system;
@@ -29,10 +35,16 @@ function private autoexec __init__system__()
 
 function init()
 {
-    if ( tb_is_zombies_mode() )
+    if ( !tb_is_zombies_mode() )
     {
-        level thread tb_force_map_wonder_weapon();
+        return;
     }
+    if ( issubstr( game_utility::getgametype(), "survival" ) )
+    {
+        level thread tb_every_spin_a_wonder_weapon_roll();
+        return;
+    }
+    level thread tb_force_map_wonder_weapon();
 }
 
 // Every Zombies gametype has zm_ in its name (zm_rb is the standard mode).
@@ -73,6 +85,25 @@ function private tb_force_map_wonder_weapon()
         if ( isdefined( entry ) )
         {
             level.var_a28a6b70b096f4e5 = entry;
+        }
+        wait 1;
+    }
+}
+
+// Survival: every second, the whole match (the box's chance table may be read late).
+function private tb_every_spin_a_wonder_weapon_roll()
+{
+    level endon( #"game_ended" );
+    while ( true )
+    {
+        if ( isdefined( level.s_magicbox_scaling ) && isarray( level.s_magicbox_scaling.var_e706c54ff9d8cadc ) )
+        {
+            foreach ( chances in level.s_magicbox_scaling.var_e706c54ff9d8cadc )
+            {
+                chances.supportchance = 0;
+                chances.equipmentchance = 0;
+                chances.ultrachance = 100;
+            }
         }
         wait 1;
     }

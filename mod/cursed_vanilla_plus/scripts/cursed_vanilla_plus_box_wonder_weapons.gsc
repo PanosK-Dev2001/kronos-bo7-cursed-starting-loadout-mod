@@ -26,6 +26,11 @@
 // limits alone.
 // The quests still run, still raise their limit, and still give their reward.
 //
+// Survival is the other way round (the user's decision, 2026-12-16): no quest runs
+// there, so without the mod the switch stays off and the map's own Wonder Weapon can
+// come out (the Locust lighthouse even adds it). There we turn the switch on and keep
+// it on: the box gives the Ray Gun and the Ray Gun Mark II only.
+//
 // Started by the main file, cursed_vanilla_plus.gsc.
 
 #using scripts\mp\magicbox;
@@ -42,19 +47,28 @@ function start()
     }
     // CONSTANTS (set once here and never changed)
     level.cvp_seconds_between_box_checks = 1;
+    level.cvp_survival_mode_marker = "survival";    // in the Survival gametypes: zm_rb_survival, zm_rb_r_mod_survival
+
+    // 1 = keep the switch on (Survival), 0 = keep it off (every other Zombies mode)
+    level.cvp_box_keep_map_weapon_out = 0;
+    if ( istrue( level.cvp_box_survival_only_ray_guns ) && isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_survival_mode_marker ) )
+    {
+        level.cvp_box_keep_map_weapon_out = 1;
+    }
 
     level.cvp_box_switch_seen = undefined;
     level.cvp_box_limits_seen = undefined;
     level.cvp_box_switch_turned_off = 0;    // how often we turned it off (log)
+    level.cvp_box_switch_turned_on = 0;     // how often we turned it on, in Survival (log)
     level thread cvp_watch_the_box();
 }
 
 // Every second, the whole match: turns the switch off when a map script turned it
-// on, and logs the switch and the limits when they change.
+// on (in Survival: on when it is off), and logs the switch and the limits when they change.
 function private cvp_watch_the_box()
 {
     level endon( #"game_ended" );
-    cvp_debug_log::add_line( "BOX map=" + cvp_value_text( level.mapname ) );
+    cvp_debug_log::add_line( "BOX map=" + cvp_value_text( level.mapname ) + " survival: Ray Guns only=" + level.cvp_box_keep_map_weapon_out );
     while ( true )
     {
         switch_now = "not set";
@@ -67,7 +81,17 @@ function private cvp_watch_the_box()
             level.cvp_box_switch_seen = switch_now;
             cvp_debug_log::add_line( "BOX map's Wonder Weapon hidden=" + switch_now );
         }
-        if ( istrue( level.var_20cf5eda0c956d52 ) )
+        if ( level.cvp_box_keep_map_weapon_out )
+        {
+            if ( !istrue( level.var_20cf5eda0c956d52 ) )
+            {
+                level magicbox::function_2e49cd8681e36211( 1 );
+                level.cvp_box_switch_turned_on++;
+                level.cvp_box_switch_seen = "1";
+                cvp_debug_log::add_line( "BOX Survival: map's Wonder Weapon kept out, Ray Guns only (time " + level.cvp_box_switch_turned_on + ")" );
+            }
+        }
+        else if ( istrue( level.var_20cf5eda0c956d52 ) )
         {
             level magicbox::function_2e49cd8681e36211( 0 );
             level.cvp_box_switch_turned_off++;

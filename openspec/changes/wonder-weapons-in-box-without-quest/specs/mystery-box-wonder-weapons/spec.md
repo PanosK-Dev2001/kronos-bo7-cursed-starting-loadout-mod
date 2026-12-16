@@ -7,7 +7,7 @@ Defines which Wonder Weapons the Mystery Box can give in the Cursed modes, so th
 ## ADDED Requirements
 
 ### Requirement: The map's Wonder Weapon is in the box from the start
-In every Zombies mode, on every map with its own Wonder Weapon, the Mystery Box SHALL be able to give that weapon without the Wonder Weapon quest being completed.
+In every Zombies mode except Survival, on every map with its own Wonder Weapon, the Mystery Box SHALL be able to give that weapon without the Wonder Weapon quest being completed.
 
 #### Scenario: Quest not done
 - **WHEN** nobody has completed the Wonder Weapon quest and the box picks a Wonder Weapon
@@ -16,6 +16,17 @@ In every Zombies mode, on every map with its own Wonder Weapon, the Mystery Box 
 #### Scenario: Quest done
 - **WHEN** the Wonder Weapon quest is completed
 - **THEN** the box can still give the map's own Wonder Weapon
+
+### Requirement: Survival gives only the Ray Guns
+In the Survival modes (standard and Cursed Survival) the Mystery Box SHALL NOT give the map's own Wonder Weapon; its Wonder Weapons SHALL be the Ray Gun and the Ray Gun Mark II only (the user's decision, 2026-12-16).
+
+#### Scenario: Survival match
+- **WHEN** the box picks a Wonder Weapon in a Survival match
+- **THEN** it is a Ray Gun or a Ray Gun Mark II, and the map's own Wonder Weapon is not in the spin
+
+#### Scenario: A map script adds it in Survival
+- **WHEN** a Survival map script lets the box give the map's own Wonder Weapon (the Locust lighthouse does)
+- **THEN** the box still gives only the Ray Guns
 
 ### Requirement: The chance stays the same
 The mod SHALL NOT change how often the Mystery Box gives a Wonder Weapon.

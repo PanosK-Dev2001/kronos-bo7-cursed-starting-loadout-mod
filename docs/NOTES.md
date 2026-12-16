@@ -604,6 +604,10 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   any Ruby Wonder Weapon not from the box (`loot_source != "magicbox"`), only once its reward lies there.
 - **Firefly's reward** can't be picked up by a player who holds a Firefly Wonder Weapon (`hasweapon`), and the quest
   waits for that pickup.
+- **Survival** (`zm_rb_survival`, `zm_rb_r_mod_survival`): the Wonder Weapon quests don't run there (Kronos turns them
+  on only outside Survival), so without the mod the switch is never on and the map's own weapon can come out. The
+  Locust lighthouse raises its limit by 3 and turns the switch off at `magicbox_ready`. Our mod keeps it on there
+  (the user's decision): Ray Guns only.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
   Damned, standard, with the test tool): the switch was off from 1 s and the map's own weapon came out of the box.
 

@@ -465,7 +465,8 @@ without breaking the quests.
 5. A test tool for luck: first it made every spin a Wonder Weapon roll, which gave Ray Guns and legendary weapons. Then it
    forced the map's own weapon with the box's own field. With the names of all six limits in the log: none blocks a
    map's own weapon. Scarab (Cursed) and Firefly (standard) came out too.
-6. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
+6. The user's decision: Survival keeps the map's Wonder Weapon out, Ray Guns only. There the switch is never on without
+   the mod (no quest runs), so we turn it on instead. The test tool makes every spin a Wonder Weapon roll there.. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
    GobbleGum HUD fix (see the table).
 
 ### Pitfalls and their fixes

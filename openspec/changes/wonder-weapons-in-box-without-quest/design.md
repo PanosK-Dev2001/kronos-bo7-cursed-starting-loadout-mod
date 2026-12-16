@@ -79,3 +79,11 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - The box has the same 9 limits on every map: Mantis, Locust and Hornet 1, **Ruby 2**, three others 1, two others 0 (not a map Wonder Weapon). **Scarab and Firefly have none**, so nothing stops them.
 - So no map's own Wonder Weapon is blocked by a limit before its quest; no limit change is needed (task 2.2 stays not needed).
 - Proven in-game: Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the Damned, standard) with the test tool: `sat_ww_scarab_zm` and `sat_ww_firefly_zm` came out of the box before their quests.
+
+## Survival: only the Ray Guns (the user's decision, 2026-12-16)
+
+- In Survival the Wonder Weapon quests don't run (Kronos turns them on only outside Survival), so without the mod the switch is never on there and the map's own Wonder Weapon can already come out; the Locust lighthouse even raises its limit by 3 and turns the switch off at `magicbox_ready`.
+- The user wants Survival to keep it out: the box's Wonder Weapons there are the Ray Gun and the Ray Gun Mark II only.
+- **How:** in a gametype with `survival` in its name (`zm_rb_survival`, `zm_rb_r_mod_survival`), the same watch turns the switch **on** whenever it is off, every second, with the game's own function (it only sets the field). Setting `level.cvp_box_survival_only_ray_guns`.
+- **Checked:** no Survival quest needs the map's Wonder Weapon from the box: the only Survival script that touches the box is the Locust lighthouse (limit and switch). Firefly's start-room event turns the switch off; if it runs in Survival, we turn it back on.
+- The test tool can't force the map's weapon there (it would go past the switch), so in Survival it makes every spin a Wonder Weapon roll instead: only Ray Guns should come out.
