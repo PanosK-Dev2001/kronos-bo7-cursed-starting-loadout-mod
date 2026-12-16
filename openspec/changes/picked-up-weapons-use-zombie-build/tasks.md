@@ -14,5 +14,5 @@
 ## 3. Whole check
 
 - [ ] 3.1 With Cursed Reimagined and its option "Zombie Builds = PaP": verify that a picked-up weapon still gets the full build (not testable now: Cursed Reimagined is not installed)
-- [ ] 3.2 In a standard Zombies match, knock a box weapon out and pick it up; verify that it gets the build (log)
+- [x] 3.2 In a standard Zombies match, knock a box weapon out and pick it up; verify that it gets the build (log) (2026-12-16: standard match, Timir, Shepherd and Kara from the box got the build and its camo)
 - [ ] 3.3 Hornet: pick up a weapon with one of the four Easter egg charms; verify in the log that it was left alone
