@@ -609,6 +609,11 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   Locust lighthouse raises its limit by 3 and turns the switch off at `magicbox_ready`. Our mod keeps it on there
   (the user's decision): Ray Guns only. Not with Mister Peeks Mayhem on (the rule `var_2a42ba6a1a4e260d`): there
   the map's own weapon can come out, as in the other modes.
+- **Ballistic Knife (public game data, scriptbundle `itemspawnlist/hashed/ingame_zm.json`):** Cursed has its own box,
+  `magicbox:magicbox_sat_zm_r_mod`, named by the Cursed rules (`gametypebundle/zm_rb_r_mod.json`). Its weapon list is the
+  standard one with one sub-list swapped: `zm_sat_items_magicbox_weapon_misc_list_r_mod` instead of `..._misc_list`, the
+  same 8 entries plus `itemspawnentry:zm_sat_item_weapon_me_ballisticknife`. So the Ballistic Knife is in the Cursed box
+  only. Not checked: which box Survival and Mister Peeks Mayhem use (their rules are not in the public data).
 - **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
