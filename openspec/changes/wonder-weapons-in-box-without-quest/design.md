@@ -54,3 +54,14 @@ Only `magicbox.gsc` reads the switch. To read before task 3.1: Scarab adds `play
 ## Every Zombies mode (the user's decision, 2026-12-16)
 
 The file starts in the every-Zombies-mode part of `init()`, next to the picked-up weapons, so the standard mode gets the map's Wonder Weapon from the box before the quest too. Directed mode turns the switch on for the whole match; there it is turned off as well. The quest scripts are the same in every mode (see the table above). The test tool `tools/test_box_wonder_weapons` also works in every Zombies mode.
+
+## Main quests, upgrades and Easter eggs that need the Wonder Weapon (checked 2026-12-16)
+
+The user asked: does any quest need the Wonder Weapon to come from its own quest? Read in every server script of the six maps, plus the hashed Mantis quest and Mantis upgrade (`charge_the_weapon`, `script_1eeb27472f818925`).
+
+- **Checked by the weapon's name, so a box copy counts:** main quest steps (Firefly kills and shots with `sat_ww_firefly_zm`, Hornet with `sat_ww_hornet_zm`, Mantis with `sat_ww_mantis_zm`, Ruby with `sat_ww_ruby_zm`), Scarab's Pack-a-Punch step (`sat_ww_scarab_papd`), the Mantis Wonder Weapon upgrade (any `sat_ww_mantis_zm` without `sat_bar_ww_mantis`), the Scarab anvil Easter egg and Scarab's challenges.
+- **Checked by the quest being done, not by the weapon:** these still need the Wonder Weapon quest, as without the mod: Firefly's Pluto upgrade (`is_ww_quest_complete`), Hornet main quest (`completed_ww_step_6`), Ruby main quest (`ruby_wwq_complete`), Locust (`ww_step_07`, `ww_step_08`), Scarab (`WW_STEP_6_COMPLETE`, one of four ways in).
+- **The quest's own reward is recognised as that exact item,** so a box copy never finishes a quest by mistake: Mantis, Scarab, Firefly. Ruby finishes on any Ruby Wonder Weapon not from the box, but only once its reward is on the ground (its last step).
+- **`from_ww_quest` and `quest_ww` markers:** set by Firefly, Ruby and Mantis, read by no other server script.
+- **One catch, Firefly:** its reward cannot be picked up by a player who already holds a Firefly Wonder Weapon (`hasweapon`), and the quest waits for that pickup. With a box copy in hand, swap it away first, then take the reward. Not changed by the mod.
+- **Harmless:** Hornet, Mantis, Locust and Firefly put a Wonder Weapon back on the map when its holder dies or leaves; a box copy is treated the same.
