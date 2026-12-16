@@ -34,6 +34,7 @@
 #using custom_scripts\cursed_vanilla_plus_melee_essence;    // our sixth file: 150 Essence for a critical melee kill
 #using custom_scripts\cursed_vanilla_plus_power_up_gums;    // our seventh file: power-up GobbleGums drop it in front of you
 #using custom_scripts\cursed_vanilla_plus_weapon_pickup_builds;    // our eighth file: weapons picked up from the ground use your Zombie Build
+#using custom_scripts\cursed_vanilla_plus_box_wonder_weapons;    // our ninth file: the map's Wonder Weapon in the Mystery Box from the start
 
 #namespace cursed_vanilla_plus;
 
@@ -51,6 +52,7 @@ function init()
     level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
     level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
     level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
+    level.cvp_box_map_wonder_weapons = 1;    // 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done (step 1: only logged)
 
     // CONSTANTS (GSC has no const keyword: these are set once here and never changed)
     // Gametypes the mod runs in (internal mode names, confirmed in-game).
@@ -122,6 +124,10 @@ function init()
     // GobbleGums that give a power-up drop it in front of you:
     // cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
+
+    // The map's Wonder Weapon in the Mystery Box from the start:
+    // cursed_vanilla_plus_box_wonder_weapons.gsc.
+    cvp_box_wonder_weapons::start();
 
 }
 

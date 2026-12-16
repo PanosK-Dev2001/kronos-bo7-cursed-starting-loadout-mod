@@ -1,0 +1,126 @@
+// Cursed Vanilla Plus: the map's own Wonder Weapon is in the Mystery Box from the start.
+// Until a map's Wonder Weapon quest is done, the box gives only the general Wonder
+// Weapons (the Ray Gun ...), not the map's own one.
+//
+// How (public copy of the game's scripts, magicbox.gsc):
+//  - One switch decides it: level.var_20cf5eda0c956d52 (hashed name), set with
+//    magicbox::function_2e49cd8681e36211( 1 or 0 ). While it is 1, the box takes
+//    its Wonder Weapon from the general list and leaves the map's one out of the
+//    spinning weapons.
+//  - The box also has a limit per weapon: how many may exist at once,
+//    level.var_8d848b3dc37f33a9[ item ].itemmax (hashed name). At the limit, the
+//    box rolls again.
+//
+// Quests and other game scripts that use the switch or the limit (checked
+// 2026-12-16, see the design of the OpenSpec change):
+//  - The Wonder Weapon quests of Firefly, Hornet, Locust, Mantis, Ruby and Scarab
+//    turn the switch on when the match starts and off when the quest is done.
+//    Hornet and Firefly then raise their weapon's limit by 4, Locust and Mantis by 3.
+//  - Directed mode turns it on; Locust survival and a Firefly event turn it off.
+//
+// STEP 1 (now): only logs the switch and the limits, and changes nothing.
+//
+// Started by the main file, cursed_vanilla_plus.gsc.
+
+#using custom_scripts\cursed_vanilla_plus_debug_log;
+
+#namespace cvp_box_wonder_weapons;
+
+// Called once by init() in the main file, in the Cursed modes only.
+function start()
+{
+    if ( !istrue( level.cvp_box_map_wonder_weapons ) )
+    {
+        return;
+    }
+    // CONSTANTS (set once here and never changed)
+    level.cvp_seconds_between_box_checks = 1;
+
+    level.cvp_box_switch_seen = undefined;
+    level.cvp_box_limits_seen = undefined;
+    level thread cvp_watch_the_box();
+}
+
+// Every second, the whole match: logs the switch and the limits when they change.
+function private cvp_watch_the_box()
+{
+    level endon( #"game_ended" );
+    cvp_debug_log::add_line( "BOX map=" + cvp_value_text( level.mapname ) );
+    while ( true )
+    {
+        switch_now = "not set";
+        if ( isdefined( level.var_20cf5eda0c956d52 ) )
+        {
+            switch_now = "" + istrue( level.var_20cf5eda0c956d52 );
+        }
+        if ( !isdefined( level.cvp_box_switch_seen ) || level.cvp_box_switch_seen != switch_now )
+        {
+            level.cvp_box_switch_seen = switch_now;
+            cvp_debug_log::add_line( "BOX map's Wonder Weapon hidden=" + switch_now );
+        }
+        limits_now = cvp_limits_text();
+        if ( !isdefined( level.cvp_box_limits_seen ) || level.cvp_box_limits_seen != limits_now )
+        {
+            level.cvp_box_limits_seen = limits_now;
+            cvp_debug_log::add_line( "BOX limits " + limits_now );
+        }
+        wait level.cvp_seconds_between_box_checks;
+    }
+}
+
+// The box's limits as text: "<weapon>=<in use>/<limit>, ...". The names are hashed,
+// so only the four the quests raise get a name; the others are "other".
+function private cvp_limits_text()
+{
+    if ( !isdefined( level.var_8d848b3dc37f33a9 ) || !isarray( level.var_8d848b3dc37f33a9 ) )
+    {
+        return "not set";
+    }
+    text = level.var_8d848b3dc37f33a9.size + ":";
+    foreach ( item_entry, limit in level.var_8d848b3dc37f33a9 )
+    {
+        in_use = 0;
+        if ( isdefined( limit.spawneditems ) && isarray( limit.spawneditems ) )
+        {
+            in_use = limit.spawneditems.size;
+        }
+        text = text + " " + cvp_weapon_label( item_entry ) + "=" + in_use + "/" + cvp_value_text( limit.itemmax );
+    }
+    return text;
+}
+
+// The quests raise these four (the map scripts name them like this).
+function private cvp_weapon_label( item_entry )
+{
+    if ( item_entry === %"itemspawnentry:zm_sat_item_weapon_ww_hornet" )
+    {
+        return "hornet_ww";
+    }
+    if ( item_entry === %"hash_e5db3b642aea010" )
+    {
+        return "firefly_ww";
+    }
+    if ( item_entry === %"hash_415cacfc80d21aab" )
+    {
+        return "mantis_ww";
+    }
+    if ( item_entry === %"hash_4e5e12b8328b46fd" )
+    {
+        return "locust_ww";
+    }
+    return "other";
+}
+
+// A value for the log: only text and numbers, never a hashed name.
+function private cvp_value_text( value )
+{
+    if ( !isdefined( value ) )
+    {
+        return "-";
+    }
+    if ( isstring( value ) || isnumber( value ) )
+    {
+        return "" + value;
+    }
+    return "(set, not text)";
+}

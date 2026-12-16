@@ -25,3 +25,21 @@ Read in the public copy of the game's scripts (`magicbox.gsc` and the quest file
 - [A limit too low before the quest] → Logged first. If needed, raise it once by the amount the map itself uses, and take that into account when the quest adds its own.
 - [A quest that expects nobody to hold the weapon yet] → Finish one quest with the weapon from the box in hand before calling this done. Read that map's last step first.
 - [The chance is low, so testing takes long] → Test with much Essence (`tools/test_essence`) and log the list the box uses on every spin, so that the proof does not depend on luck.
+
+## Quests and other game scripts checked (2026-12-16)
+
+Every script that calls the switch (`magicbox::function_2e49cd8681e36211`) or raises a limit (`magicbox::function_6c4ffb8218367c4b`):
+
+| Script | Switch | Limit |
+|---|---|---|
+| Firefly Wonder Weapon quest | 1 at the start, 0 when done | +4 when done |
+| Hornet (`zm_sat_hornet.gsc`) | 1 at the start, 0 at `completed_ww_step_6` | +4 |
+| Mantis quest (hashed `script_5d7ec2b299be2712`) | 1 at the start, 0 when done | +3 |
+| Locust Wonder Weapon quest | 1 at the start, 0 when done | +3 |
+| Ruby Wonder Weapon quest | 1 at the start, 0 when done | none |
+| Scarab Wonder Weapon quest | 1 at the start, 0 when done | none |
+| Directed mode (`zm_guided.gsc`) | 1 | none |
+| Locust survival (lighthouse) | 0 when the box is ready | +3 |
+| Firefly start-room event | 0 | none |
+
+Only `magicbox.gsc` reads the switch. To read before task 3.1: Scarab adds `player_item_drop`, `player_death` and `player_disconnect` callbacks when its quest is done, probably to follow its Wonder Weapon. Step 1.1 logs the switch and every limit (in use / limit) when they change.
