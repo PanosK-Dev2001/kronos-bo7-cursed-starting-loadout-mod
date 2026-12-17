@@ -23,7 +23,8 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
-| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and sorts operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and sorts operators on the operator select screen, in the user's order (`docs/OPERATOR_ORDER.md`) |
+| `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | Gives chosen operators the crew's purple background on the operator select screen |
 | `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
@@ -448,6 +449,7 @@ game start   the fix files put themselves in CursedVanillaPlusMenuFixes
 later        you open Map Selection     -> the game asks for its maps      -> map order
              you open the operators     -> the game asks for its operators -> operators
              you open Camos             -> the game builds its tiles       -> camo categories
+             (operator screen)          -> the game builds its tiles       -> operator backgrounds
 ```
 
 | Field of a fix | Meaning |
@@ -484,17 +486,33 @@ first tile (read in the code, not tried).
 | Name | Meaning |
 |---|---|
 | `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
-| `FIRST_OPERATORS` | Setting. The loot ids that come first, in this order |
-| `SORT_OTHER_OPERATORS` | Setting. `true` sorts the others by name, BlackCell last; `false` keeps the game's order |
-| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
+| `OPERATOR_ORDER` | Setting. The order of the screen, by loot id: the user's own choice, also in `docs/OPERATOR_ORDER.md`. Keep the two the same |
+| `SORT_OTHER_OPERATORS` | Setting. For operators not in `OPERATOR_ORDER`: `true` sorts them by name, BlackCell last; `false` keeps the game's order |
+| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator as the screen shows it: place (shuffle tile = 1), name, loot id and number of skins, to find a loot id |
 | `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
-| `log_operators( operators, log_line, controller )` | Writes that list, once |
+| `log_operators( operators, log_line, controller )` | Writes our finished list, once |
 | `leave_out_hidden( operators )` | The list without the hidden ones, and how many of those were unlocked |
 | `readable_name( operator )` | The name in the player's language, in capitals; empty if the game has none |
 | `is_blackcell( operator )` | Asks the game's own check, the one that also colours the tile |
 | `sort_by_name( operators, log_line )` | The others by name, BlackCell last. Same name: the game's order. Writes the names to the log |
-| `put_in_our_order( operators, log_line )` | The fixed ones first, then the others. A fixed one that is not there is skipped |
+| `put_in_our_order( operators, log_line )` | `OPERATOR_ORDER` first, then the others. One of the list that is not there is skipped |
 
+## Functions: `cursed_vanilla_plus_menu_operator_backgrounds_post.lua`
+
+Every operator tile (widget `0x830b559187400e41`) has a crew image (part `0x3281713f79b37c0c`) behind the
+operator's picture. The game shows it only for operators made for this game, the Zombies crew: the tile
+function `0x5bd0e218f082370c` decides, each time the tile gets an operator. That image is the purple
+background and an animated effect in one. `crew` shows that image (the user's choice); `plain` puts a colour of our own
+under the picture instead, for the background without the effect. We wrap that tile function on every tile the game builds
+(`MenuBuilder.BuildRegisteredType`, only for that widget); the screen reuses its tiles while you scroll,
+so it runs again for every operator a tile gets.
+
+| Name | Meaning |
+|---|---|
+| `BACKGROUND_OPERATORS` | Setting. `[loot id] = "plain"` (only our colour) or `"crew"` (the game's crew image, with its effect) |
+| `PLAIN_BACKGROUND_COLOR` | Setting. `{ r, g, b }` from 0 to 1. The screen shows it about 1.5 times as bright |
+| `plain_background_of( tile )` | Our background, made once per tile, under the picture (`addElementBefore`) |
+| `give_background( tile, log_line )` | After the game's choice: the look for the operator the tile shows now (`tile._operatorLootID`); hides ours again for any other |
 ## Functions: `cursed_vanilla_plus_menu_camo_categories_post.lua`
 
 The Camos screen uses its tile widgets again while you scroll. The BlackCell look hides the name,

@@ -663,7 +663,9 @@ Still untested: see "Test results (armor and HUD)" below.
 | Map order | Rogue Run | Right order (user) |
 | Hidden operators | Operator select screen | The eight are gone (user, log) |
 | Moved operators | Operator select screen | Cowboy and skeleton officer are blocks 10 and 11 (user, log) |
-| Sorted operators | Operator select screen | 11 fixed, 41 by name, the 4 BlackCell ones last: Catalyst, Cipher, Revenant, Valkyrie (log) |
+| Sorted operators | Operator select screen | 11 fixed, 41 by name, the 4 BlackCell ones last: Catalyst, Cipher, Revenant, Valkyrie (log). Replaced 2026-12-17 by the user's own order, `docs/OPERATOR_ORDER.md` |
+| Operator names and loot ids | Operator select screen | All 52 shown ones logged with name, loot id and skins (log, 2026-12-17), in `docs/OPERATOR_ORDER.md` |
+| Crew background | Operator select screen | The game's crew image on THE WARDEN: purple background and the animated effect in one image (user, screenshot). A plain colour of ours under the picture works; the first one was too blue (user, screenshot, 2026-12-17). The user then chose the crew image for both |
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
@@ -747,6 +749,16 @@ From the same public copies, checked with the log (2026-12-14).
   (`displayOrder`). So there is no better default to fall back on: this is the order that looks random.
 - **Is it a BlackCell operator?** `OPERATOR[0x8c28fc94b77fed2a]( ref, season )`, with the season from the
   operator's details, field `0x28dfd5e2759ba3f8`. The tile asks the same for its colour.
+- **The operator tile** is widget `0x830b559187400e41` (`ButtonOperatorSelect`). Its picture is part
+  `0x2ab612888528489a`; behind it, part `0x3281713f79b37c0c` is the crew image (purple background with
+  an animated effect, one image). The tile function `0x5bd0e218f082370c`( tile, operator details ) shows it
+  when `OPERATOR[0xb60abd1d0ee08560]( details )` is true: the operator's list of games (field
+  `0xd55de59fd0461c20`) has this game in it. The game first calls `SetOperatorLootID`, so
+  `tile._operatorLootID` is the operator's loot id by then. The part exists only in some modes (the
+  condition `CONDITIONS[0x6597dbc5b9c78590]`, true in the Zombies menus).
+- **Colours:** `SetRGB` takes `{ r, g, b }` from 0 to 1 (or the game's colour numbers). On the operator
+  screen a colour shows about 1.5 times as bright as set. `a:addElementBefore( b )` puts `a` in `b`'s
+  parent, just under `b`.
 - **Camo categories:** `WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]` fills the list of tiles in
   `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]`. Only BlackCell has `isPremium` there.
 - **MWII, MWIII, BO6 and BO7 Cut Content are tiles Kronos adds**, in `LUIFPSCounter.lua`

@@ -25,6 +25,7 @@ So does the map's own Wonder Weapon in the Mystery Box before its quest
 | `docs/CODE_GUIDE.md` | What every function and variable in the mod does, and the rules the code must keep |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, Cursed Reimagined, weapon names, test results |
 | `docs/DEVLOG.md` | How we got here, and every pitfall we hit |
+| `docs/OPERATOR_ORDER.md` | The user's own order of the operator select screen (2026-12-17): keep it |
 
 ## How we work
 

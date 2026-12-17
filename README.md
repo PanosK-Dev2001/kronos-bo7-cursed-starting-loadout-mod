@@ -193,9 +193,12 @@ shared with the rest of the game, so you may see those two changes outside Zombi
 
 **Operators.** The operator select screen hides eight operators: the empty and magenta placeholder tiles, two
 robots, two soldiers in grey masks, and a monster without a name. They are only hidden, not locked.
-The first eleven operators have a fixed place. The others follow by name, and the BlackCell ones come
-last, also by name. The lists are `HIDDEN_OPERATORS` and `FIRST_OPERATORS` in
-`lua/cursed_vanilla_plus_menu_operators_post.lua`.
+The others are in our own order: the Zombies crew first, then a fixed list chosen by hand (see
+[docs/OPERATOR_ORDER.md](docs/OPERATOR_ORDER.md)). An operator the game adds later comes after them, by name,
+the BlackCell ones last. THE WARDEN and T.E.D.D., right after the crew, get the crew's purple
+background, with its animated effect. The lists are `HIDDEN_OPERATORS` and `OPERATOR_ORDER` in
+`lua/cursed_vanilla_plus_menu_operators_post.lua`, and `BACKGROUND_OPERATORS` in
+`lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua`.
 
 **Camos.** In the Gunsmith, under Camos > Universal, the BO6 tile showed the BlackCell logo, so there
 seemed to be two BlackCell tiles. It now says BO6 and looks like the other tiles.
@@ -271,9 +274,11 @@ Each setting is at the top of its file:
 | `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |
 | `MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER` in `lua/cursed_vanilla_plus_menu_map_order_post.lua` | see Menus | The order of the maps |
 | `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua` | 8 operators | Operators that are not shown. Remove a line to bring one back |
-| `FIRST_OPERATORS` in the same file | 11 operators | The operators that come first, in this order |
-| `SORT_OTHER_OPERATORS` in the same file | `true` | `true` puts the others in order of their names, BlackCell last; `false` keeps the game's order |
-| `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
+| `OPERATOR_ORDER` in the same file | 52 operators | The order of the screen, by loot id; see `docs/OPERATOR_ORDER.md` |
+| `SORT_OTHER_OPERATORS` in the same file | `true` | For operators not in `OPERATOR_ORDER`: `true` puts them in order of their names, BlackCell last; `false` keeps the game's order |
+| `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators as the screen shows them, with place, name and id, to find the id of one |
+| `BACKGROUND_OPERATORS` in `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | THE WARDEN, T.E.D.D. (`crew`) | Operators with a crew background: `crew` (the game's crew image, with its effect) or `plain` (only a colour of ours) |
+| `PLAIN_BACKGROUND_COLOR` in the same file | crew purple | The colour of the `plain` background, red, green and blue from 0 to 1 |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
 | `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |
