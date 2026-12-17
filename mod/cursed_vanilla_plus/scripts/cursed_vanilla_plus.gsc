@@ -8,7 +8,7 @@
 // Zombie Build, the map's Wonder Weapon is in the Mystery Box, GobbleGums drop
 // their power-up in front of you, and the HUD changes. Multiplayer is untouched.
 //
-// How (all confirmed in-game with the starting_loadout_diag test build):
+// How (all confirmed in-game with the starting_loadout_diag test build, now in git history only):
 //  1. At spawn the game calls its "loadout built" callback with the player's
 //     loadout (starting weapon + melee). We remember the pistol / melee pick.
 //  2. ~1 s after spawn the game builds the 1911 and the knife to hand them

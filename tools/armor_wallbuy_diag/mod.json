@@ -1,7 +1,0 @@
-{
-  "name": "Armor Wall Buy Diagnostic",
-  "author": "AmazzingKappa (PanosK-Dev2001)",
-  "version": "1.3",
-  "type": "ui",
-  "description": "Test build, Cursed modes only. Starts you with no armor vest (armor hidden on the HUD) and 65000 Essence. The armor wall buy sells level 1 (blue), 2 (purple), 3 (orange), then gold when gold is for sale. Logs to cod25/kronos/armor_diag/report_<mode>.json."
-}

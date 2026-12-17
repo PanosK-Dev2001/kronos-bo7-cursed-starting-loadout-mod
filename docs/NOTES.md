@@ -3,6 +3,8 @@
 Findings from building and testing the mod (December 2026, Kronos BO7).
 Everything here was checked in-game with `tools/starting_loadout_diag` or the
 mod's own debug log, unless marked as a guess.
+The diagnostic tools named here (`starting_loadout_diag`, `loadout_menu_diag`, `armor_wallbuy_diag`) were
+removed from the repo on 2026-12-17, once their work was done; they are in the git history before that.
 
 ## How the starting weapons are handed out
 
@@ -594,7 +596,7 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   use: Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab
   `hash_4844829b9d56a021` (a way to name a hashed item: guess, compile, compare).
 - **A forced box result:** `level.var_a28a6b70b096f4e5` = an item name (without `itemspawnentry:`) replaces the roll;
-  the limit still applies. The game's training course uses it; our test tool `tools/test_box` too (Wonder Weapons switch).
+  the limit still applies. The game's training course uses it; our test tool `tools/test_tools` too (Wonder Weapons switch; `tools/test_box` until 2026-12-17).
 - **Quests that need the Wonder Weapon** check it by name (`weapon.basename == "sat_ww_mantis_zm"` ...), so a box copy
   counts: main quest kills and shots (Firefly, Hornet, Mantis, Ruby), Scarab's Pack-a-Punch step, the Mantis
   upgrade (`charge_the_weapon`), Scarab's anvil Easter egg and challenges. Others wait for the quest itself:

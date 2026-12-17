@@ -11,7 +11,7 @@
 --   piece    a small picture in the full rarity colour over the box's left edge
 -- The game shows box III's piece, but hides the pieces of boxes I and II (each
 -- piece's visibility follows a different setting of the game). Seen in a match
--- with tools/hud_numeral_diag (poi_reg.log, 2026-12-17): box III's piece was
+-- with the HUD numeral diagnostic, now tools/ui_inspector (poi_reg.log, 2026-12-17): box III's piece was
 -- on the screen in every look, the other two never.
 --
 -- What we do: show the pieces of boxes I and II whenever their numeral shows.

@@ -595,7 +595,7 @@ while our script has set the dvar `cvp_bright_weapon_slot_numerals` to 1 (settin
 The game's widget `HudActiveWeapon` (`0x9caf71225181fa24`) draws each box as three parts: the box in the rarity colour
 at 40 percent, the numeral, and a small piece in the full rarity colour on the box's left edge. The game shows box III's
 piece (`0xcc78ab6175bb65bb`) but hides those of boxes I (`0x103cc972c3535ea9`) and II (`0x6e181d2f481b0b91`): each
-follows a different setting. So box III looked brighter (found with `tools/hud_numeral_diag`, 2026-12-17). We only make
+follows a different setting. So box III looked brighter (found with the HUD numeral diagnostic, now `tools/ui_inspector`, 2026-12-17). We only make
 the two pieces visible; the game still colours them and fades them with the selected box.
 
 | Function | Does |
