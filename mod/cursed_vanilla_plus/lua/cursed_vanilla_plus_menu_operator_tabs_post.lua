@@ -39,27 +39,29 @@ do
   -- No stick event for this long also counts as back in the middle.
   local STICK_QUIET_MS = 300
   -- The header's place in the screen's own units (1920 wide, 1080 high), right
-  -- of the "124/124" count above the grid.
-  local HEADER_PLACE = { left = 245, top = 654, width = 250, height = 40 }
+  -- of the "124/124" count above the grid. Scaled down like the weapon lists' header
+  -- (the user, 2026-12-18): 34 high instead of 40, with the same middle.
+  local HEADER_PLACE = { left = 245, top = 657, width = 210, height = 34 }
   -- The tabs: their left edge in the header and the width of each. A tab shows
   -- its picture, the user's own (images/cvp_tab_bo7.png and cvp_tab_bo6.png, 2:1
   -- like the tab); without it, "BO" in white and the number in its colour.
   local TAB_PICTURES = { "cvp_tab_bo7", "cvp_tab_bo6" }
-  local TABS_LEFT = 50
-  local TAB_PLACE = { width = 80 }
-  local TAB_GAP = 24                                     -- empty space between the tabs
+  local TABS_LEFT = 40
+  local TAB_PLACE = { width = 68 }                        -- 2 wide for 1 high, like the pictures
+  local TAB_GAP = 20                                     -- empty space between the tabs
   local TAB_LETTERS = "BO"
   local TAB_NUMBERS = { "7", "6" }
   -- Where "BO" ends and the number starts, from the tab's left edge.
-  local NUMBER_LEFT = 45
-  local TAB_TEXT_SIZE = 26
+  local NUMBER_LEFT = 38
+  local TAB_TEXT_SIZE = 22
   -- Heavier than the bold font: each text is drawn twice, this far apart.
   local EXTRA_BOLD = 1
   local LETTERS_COLOR = { r = 1, g = 1, b = 1 }
   local NUMBER_COLORS = { { r = 0.62, g = 0.3, b = 1 },       -- BO7: purple
                           { r = 1, g = 0.5, b = 0.1 } }        -- BO6: orange
   local OTHER_TAB_ALPHA = 0.45                           -- the tab not chosen, dimmed
-  local TEXT_SIZE = 24
+  local STICK_ICON_SIZE = 18                             -- 0.75 of the first build's 24
+  local STICK_ICON_WIDTH = 36
   -- Red, green and blue, from 0 to 1.
   local LINE_COLOR = { r = 0.18, g = 0.84, b = 1 }    -- under the chosen tab
   local CHECK_EVERY_MS = 150
@@ -150,7 +152,8 @@ do
   -- alignment: "Center" (the default), "Left" or "Right"; bold: the bold font.
   local function new_text(parent, text, left, width, size, alignment, bold)
     local label = LUI.UIText.new()
-    label:SetAnchorsAndPosition(0, 1, 0, 1, left, left + width, 6, 6 + size)
+    local top = (HEADER_PLACE.height - size) / 2                -- in the middle of the header's height
+    label:SetAnchorsAndPosition(0, 1, 0, 1, left, left + width, top, top + size)
     pcall(function()
       local fonts = rawget(_G, "FONT_HANDLE")
       label:SetFont(bold and fonts.PrimaryBold or fonts.PrimaryRegular or fonts.Primary)
@@ -217,7 +220,7 @@ do
     header:SetAnchorsAndPosition(0, 1, 0, 1, HEADER_PLACE.left, HEADER_PLACE.left + HEADER_PLACE.width,
       HEADER_PLACE.top, HEADER_PLACE.top + HEADER_PLACE.height)
     screen:addElement(header)
-    local stick_icon = new_text(header, STICK_ICON, 0, 44, TEXT_SIZE)
+    local stick_icon = new_text(header, STICK_ICON, 0, STICK_ICON_WIDTH, STICK_ICON_SIZE)
     local tab_looks = {}
     for tab in ipairs(TAB_NAMES) do
       tab_looks[tab] = build_tab(header, screen, tab, log_line)
@@ -229,7 +232,7 @@ do
     end)
     local line = LUI.UIImage.new()
     line:SetRGB(LINE_COLOR)
-    line:SetAnchorsAndPosition(0, 1, 0, 1, 60, 110, HEADER_PLACE.height - 3, HEADER_PLACE.height)   -- never the whole header
+    line:SetAnchorsAndPosition(0, 1, 0, 1, TABS_LEFT + 8, TABS_LEFT + TAB_PLACE.width - 8, HEADER_PLACE.height - 3, HEADER_PLACE.height)   -- never the whole header
     header:addElement(line)
     return { widget = header, stick_icon = stick_icon, tabs = tab_looks, line = line }
   end
@@ -239,7 +242,7 @@ do
       button:SetAlpha(each_tab == tab and 1 or OTHER_TAB_ALPHA)
     end
     local left = tab_left(tab)
-    header.line:SetAnchorsAndPosition(0, 1, 0, 1, left + 10, left + TAB_PLACE.width - 10,
+    header.line:SetAnchorsAndPosition(0, 1, 0, 1, left + 8, left + TAB_PLACE.width - 8,
       HEADER_PLACE.height - 3, HEADER_PLACE.height)
   end
 

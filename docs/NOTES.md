@@ -796,6 +796,15 @@ From the same public copies, checked with the log (2026-12-14).
   `0x7ad14c6e7156b923` is the normal one.
 - **Watching a value:** `widget:AddDataSourceSubscriber( target, get_value_from_data, on_value )`.
   It is called again when the widget gets other data.
+- **Picking a BO6 operator does not work in Kronos (seen 2026-12-18, Cursed Vanilla Plus off, so not ours).**
+  The pick is saved (Kronos's log line `lobby: local operators west <ref> east <ref>` changes with each pick;
+  east was NIKOLAI, `6eb958c258f756f0`), but the lobby shows the operator picked before, and a match loads with
+  T.E.D.D. instead. Once, after BO6 picks, no pick changed the saved operator at all, BO7 ones too, and a map load
+  hung; later runs saved picks again without any change of settings (cause unknown). In the match log Kronos builds
+  its BO6 skin table only after the match scripts link ("BO6 pack is loaded now - running the skin table build
+  again"), which may be too late for the player's operator. A copy of the saves from that day is in
+  `cod25\players_backup_2026-12-18_0049`. Kronos's settings have a match option "BO6 Operator" (`bo6_operator`) that
+  switches to a BO6 operator during a match.
 
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:

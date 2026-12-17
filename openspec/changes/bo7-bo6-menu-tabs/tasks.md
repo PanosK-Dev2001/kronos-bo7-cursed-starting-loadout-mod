@@ -13,7 +13,7 @@
 - [x] 2.1 Keep the operator order working for both games: BO7 in the user's order, then BO6 by name, BlackCell last; the hidden operators stay hidden. Verify with the offline test `test_operators.lua` (extended for BO6 operators) and in the log
 - [x] 2.2 Add the operator tabs (route chosen in 1.5): first log the operator screen's texts once (it is the OPERATORS tab of the lobby menu) and stop if a game tab row is there; BO7 = operators with `lootIndex`, BO6 = without; BO7 and BO6 only, opening on BO7, right stick switches. Verify with an offline test of the filtering and in-game: both tabs, the right items in each, the shuffle tile on BO7
 - [ ] 2.3 No BO6 operators: verify in-game with BO6 Operators off in Kronos that no tabs are shown and the screen is as before
-- [ ] 2.4 Pick a BO6 operator from its tab and start a Cursed match; verify that the player plays as that operator (ops log line "player 1: operator: BO6 ...")
+- [ ] 2.4 Pick a BO6 operator from its tab and start a Cursed match; verify that the player plays as that operator (ops log line "player 1: operator: BO6 ..."). BLOCKED (2026-12-18): Kronos itself does not keep a BO6 pick (T.E.D.D. in the match, also with Cursed Vanilla Plus off); see docs/NOTES.md, "The operator and camo screens"
 - [ ] 2.5 Update README, code guide, notes and devlog for the operator tabs; verify that they name the file, its settings and the test results
 
 ## 3. Weapon list tabs
