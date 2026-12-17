@@ -9,7 +9,7 @@ The normal Cursed modes, with a few improvements:
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
 - **Other ammo crate prices,** lower in Mister Peeks Mayhem.
-- **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
+- **GobbleGums drop their power-up in front of you, in every Zombies mode,** as in BO6, instead of starting it at once.
 - **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
   the Mystery Box comes with your attachments and camo.
 - **The map's own Wonder Weapon in the Mystery Box from the start, in every Zombies mode,** without
@@ -17,11 +17,13 @@ The normal Cursed modes, with a few improvements:
   except with Mister Peeks Mayhem.
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
-- **A tidier HUD** to go with that.
+- **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
+  and the Roman numeral boxes beside the ammo all as bright.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
-  duplicate operators, and the BO6 camos under their own name.
+  duplicate operators, the BO6 camos under their own name, and the camo categories in our order, with
+  Kronos's BO7 cut content split into BO7 Cut and BO7 PAP.
 - **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
-  circle, and the START :: EQUIPPED frame sits on the first three GobbleGums.
+  circle, and the START :: EQUIPPED frame and its text sit on the first three GobbleGums.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -36,8 +38,8 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus, the GobbleGum HUD, weapons picked up from the ground and the
-  Mystery Box's Wonder Weapons change (see Menus, HUD, Weapons from the ground and Wonder Weapons in the Mystery Box).
+  matches are untouched; only the menus, the HUD, the power-up GobbleGums, weapons picked up from the ground and the
+  Mystery Box's Wonder Weapons change (see Menus, HUD, GobbleGums, Weapons from the ground and Wonder Weapons in the Mystery Box).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. So does a weapon you pick up from the ground. Everything else (Mystery Box,
@@ -110,7 +112,7 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - The game looks for a safe spot in front of you first, so the power-up shows up about a second
   later. With no safe spot (a wall, a ledge), it starts at once, as before.
 - Reign Drops and all other GobbleGums work as the game made them.
-- In the Cursed modes only. In every other mode GobbleGums work as in Black Ops 7.
+- In every Zombies mode: Cursed, standard and Survival (since 2026-12-17; before, Cursed only).
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
 
 ### Weapons from the ground
@@ -155,12 +157,16 @@ gave you a second gun at the Pack-a-Punch machine.
 
 ### HUD
 
-Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
+In every Zombies mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
 With any other theme you get the game's normal HUD. To have them with every theme, set
 `ONLY_WITH_AETHERIUM` to `false` (see Settings).
 
 - **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
+
+**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
+HUD theme: the box of the weapon in your hands lights up in its rarity colour, equally bright for every slot. The
+game drew box III brighter: only box III got the small full-colour piece on its left edge. Boxes I and II get it too now.
 
 **GobbleGums,** in every Zombies mode and with every HUD theme:
 
@@ -170,6 +176,8 @@ With any other theme you get the game's normal HUD. To have them with every them
   empty GobbleGum menu: it goes straight to your weapon (select fire, double tap to inspect).
 - **The START :: EQUIPPED frame** in the overview (Select during a match) covers the first three
   GobbleGums. The game drew it 88 pixels too far left and 5 too low, over two and a half GobbleGums.
+  Its "START :: EQUIPPED" text sits centred above the second GobbleGum, clear of the frame (the game
+  left it behind, with the tail of the Q inside the frame).
 
 ### Menus
 
@@ -186,12 +194,22 @@ shared with the rest of the game, so you may see those two changes outside Zombi
 
 **Operators.** The operator select screen hides eight operators: the empty and magenta placeholder tiles, two
 robots, two soldiers in grey masks, and a monster without a name. They are only hidden, not locked.
-The first eleven operators have a fixed place. The others follow by name, and the BlackCell ones come
-last, also by name. The lists are `HIDDEN_OPERATORS` and `FIRST_OPERATORS` in
-`lua/cursed_vanilla_plus_menu_operators_post.lua`.
+The others are in our own order: the Zombies crew first, then a fixed list chosen by hand (see
+[docs/OPERATOR_ORDER.md](docs/OPERATOR_ORDER.md)). An operator the game adds later comes after them, by name,
+the BlackCell ones last. THE WARDEN and T.E.D.D., right after the crew, get the crew's purple
+background, with its animated effect. The lists are `HIDDEN_OPERATORS` and `OPERATOR_ORDER` in
+`lua/cursed_vanilla_plus_menu_operators_post.lua`, and `BACKGROUND_OPERATORS` in
+`lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua`.
 
 **Camos.** In the Gunsmith, under Camos > Universal, the BO6 tile showed the BlackCell logo, so there
 seemed to be two BlackCell tiles. It now says BO6 and looks like the other tiles.
+
+The camo categories are in our order, read across the rows: Unlocked, Events, Prestige, Ranked Play, CDL,
+BlackCell, Promotional on top; Weeklies, Other Camos, BO7 PAP, BO6, MWIII, MWII, BO7 Cut below. Kronos's
+BO7 Cut Content is split in two: **BO7 Cut** keeps the 10 camos cut from the game, **BO7 PAP** has the maps'
+34 Pack-a-Punch and relic camos (the one that is also in another category last). The `<` `>` arrows inside a
+category follow the same order, through every category. The settings are at the top of
+`lua/cursed_vanilla_plus_menu_camo_order_post.lua`.
 
 **After a game or Kronos update** these fixes are built to step aside: if one no longer fits, you
 get the menu as the game makes it. `cod25/poi_reg.log` then says why, in the lines with `[cvp]`.
@@ -228,7 +246,8 @@ Options:
 | `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
 | `-MenuDiag` | Also deploys the menu diagnostic (`tools/loadout_menu_diag`). Never enable it together with the mod |
 | `-ArmorDiag` | Also deploys the armor diagnostic (`tools/armor_wallbuy_diag`). Never enable it together with the mod |
-| `-TestEssence` | Also deploys a test tool that gives you 900000 Essence in the Cursed modes (`tools/test_essence`) |
+| `-TestTools` | Also deploys the test tools (`tools/test_tools`): Wonder Weapons from the box, Ballistic Knife counts, 900000 Essence. Switches at the top of its script |
+| `-UiInspector` | Also deploys the UI inspector (`tools/ui_inspector`), which logs HUD and menu parts. Changes nothing |
 | `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
 
 Why `-ExecutionPolicy Bypass`: Windows blocks local `.ps1` scripts by default.
@@ -248,6 +267,7 @@ Each setting is at the top of its file:
 | `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
+| `level.cvp_bright_weapon_slot_numerals` in the same file | `1` | `0`: the Roman numeral boxes I and II stay dimmer than III, as in Black Ops 7 |
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
@@ -262,13 +282,22 @@ Each setting is at the top of its file:
 | `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |
 | `MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER` in `lua/cursed_vanilla_plus_menu_map_order_post.lua` | see Menus | The order of the maps |
 | `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua` | 8 operators | Operators that are not shown. Remove a line to bring one back |
-| `FIRST_OPERATORS` in the same file | 11 operators | The operators that come first, in this order |
-| `SORT_OTHER_OPERATORS` in the same file | `true` | `true` puts the others in order of their names, BlackCell last; `false` keeps the game's order |
-| `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
+| `OPERATOR_ORDER` in the same file | 52 operators | The order of the screen, by loot id; see `docs/OPERATOR_ORDER.md` |
+| `SORT_OTHER_OPERATORS` in the same file | `true` | For operators not in `OPERATOR_ORDER`: `true` puts them in order of their names, BlackCell last; `false` keeps the game's order |
+| `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators as the screen shows them, with place, name and id, to find the id of one |
+| `BACKGROUND_OPERATORS` in `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | THE WARDEN, T.E.D.D. (`crew`) | Operators with a crew background: `crew` (the game's crew image, with its effect) or `plain` (only a colour of ours) |
+| `PLAIN_BACKGROUND_COLOR` in the same file | crew purple | The colour of the `plain` background, red, green and blue from 0 to 1 |
+| `TILE_ORDER` in `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | see Menus | The order of the camo categories after Unlocked, as you read the screen. Categories not in it come after |
+| `READ_ACROSS_ROWS` in the same file | `true` | `false`: the order goes down each column instead (the screen fills its two rows column by column) |
+| `PAP_CAMO_NAMES` in the same file | `sat_camo_pap_`, `sat_camo_relic_` | Which camos of Kronos's BO7 Cut Content go to BO7 PAP; the rest stays in BO7 Cut |
+| `LAST_PAP_CAMO_NAMES` in the same file | `sat_camo_pap_global_` | BO7 PAP camos shown last |
+| `LOG_CAMO_TILES` in the same file | `false` | `true` writes the tile order and the split to the log |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
 | `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |
 | `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
+| `CENTRE_LABEL_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED text where the game puts it |
+| `LABEL_GAP_ABOVE_FRAME` in the same file | `5` | Pixels (on a screen 1080 high) between that text and the frame |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
 ## Repository layout
@@ -277,10 +306,10 @@ Each setting is at the top of its file:
 |---|---|
 | `mod/cursed_vanilla_plus/` | The mod |
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
-| `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
-| `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
-| `tools/test_essence/` | Test tool: a lot of Essence, to check prices. Not part of the mod |
-| `tools/test_box/` | Test tool, every Zombies mode, two switches at the top of its script (1 = on). **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_box/rolls_<mode>.json` |
+| `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both. Deploy with `.\deploy.ps1 -MenuDiag` |
+| `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both. Deploy with `.\deploy.ps1 -ArmorDiag` |
+| `tools/test_tools/` | Test tools, every Zombies mode, three switches at the top of its script (1 = on). Not part of the mod. **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_tools/rolls_<mode>.json`. **Essence:** every player gets 900000 Essence when round 1 starts, to check prices. Deploy with `.\deploy.ps1 -TestTools` |
+| `tools/ui_inspector/` | Test tool for HUD and menu work. Changes nothing; writes `[uii]` lines to `cod25/poi_reg.log`. Settings at the top of its file: a part of the screen to log after each weapon switch or every few seconds; widgets to follow, hidden parts too; a list of every widget the game builds. Found why the Roman numeral boxes differ. Deploy with `.\deploy.ps1 -UiInspector` |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

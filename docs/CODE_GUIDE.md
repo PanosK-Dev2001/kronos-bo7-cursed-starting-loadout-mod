@@ -5,7 +5,7 @@
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
-After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that also work outside the Cursed modes.
+After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes, the GobbleGum HUD fixes, the area name and self-revive icon, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons.
 
 ## Files
 
@@ -23,12 +23,15 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that 
 | `scripts/cursed_vanilla_plus_debug_log.gsc` | The debug log only (namespace `cvp_debug_log`). Changes nothing in the game |
 | `lua/cursed_vanilla_plus_menu_loadout_post.lua` | The menu part: opens the pistol and melee slots before a Cursed match. Kronos runs every `lua/*_post.lua` of a `"type": "ui"` mod in the menus |
 | `lua/cursed_vanilla_plus_menu_map_order_post.lua` | The order of the maps on the Map Selection screen, in every Zombies mode |
-| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and sorts operators on the operator select screen |
+| `lua/cursed_vanilla_plus_menu_operators_post.lua` | Hides and sorts operators on the operator select screen, in the user's order (`docs/OPERATOR_ORDER.md`) |
+| `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | Gives chosen operators the crew's purple background on the operator select screen |
 | `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
+| `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | The camo categories in the user's order, and Kronos's BO7 Cut Content split into BO7 Cut and BO7 PAP |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
-| `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame, in every Zombies mode |
+| `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame and its text, in every Zombies mode |
+| `lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua` | Makes the Roman numeral boxes I and II beside the ammo as bright as box III, in every Zombies mode |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
 | `lua/cursed_vanilla_plus_hud_theme_post.lua` | Tells the icon and area name parts if the HUD theme is Aetherium |
 | `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
@@ -61,7 +64,7 @@ every name without knowing the engine.
 ## Timeline of one match
 
 ```
-t = 0       init()                              constants; Zombies check: debug log, picked-up weapons, box Wonder Weapons; Cursed check; register callbacks; start threads
+t = 0       init()                              constants; Zombies check: debug log, picked-up weapons, box Wonder Weapons, power-up GobbleGums, HUD switches; Cursed check; register callbacks; start threads
 t = 0       cvp_weapon_pickup_builds::start()   every Zombies mode: our function goes into the game's empty pickup slot
 t = 0       cvp_box_wonder_weapons::start()     every Zombies mode: starts the box watch below
 t ≈ 1 s     cvp_watch_the_box()                 the map's quest has turned the box switch on -> we turn it off (then every 1 s)
@@ -92,7 +95,7 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 41 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) and the box Wonder Weapons file. Stops outside Cursed modes; there switches the two HUD parts on, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence, the power-up GobbleGums and the standard box weapon list |
+| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the three HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
 | `cvp_is_zombies_mode()` | 142 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
 | `cvp_is_cursed_mode()` | 147 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
 | `cvp_is_pistol( weapon_name )` | 155 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
@@ -290,7 +293,7 @@ look every second for the whole match.
 
 | Function | Line | Does |
 |---|---|---|
-| `start()` | 31 | Called once by `init()` if `level.cvp_power_up_gums_drop_in_front` is 1. Constants, starts `cvp_keep_power_up_gums_changed()`, registers `on_gobblegum_activated` for the log |
+| `start()` | 31 | Called once by `init()` in every Zombies mode; acts if `level.cvp_power_up_gums_drop_in_front` is 1. Constants, starts `cvp_keep_power_up_gums_changed()`, registers `on_gobblegum_activated` for the log |
 | `cvp_keep_power_up_gums_changed()` | 49 | Logs which of the six exist at the start. Then every second: reads the drop function (into a level field) and calls `cvp_change_gum_if_there()` for each of the six |
 | `cvp_gum_exists( gum_name )` | 81 | The entry is there and holds a function |
 | `cvp_change_gum_if_there( gum_name, our_use )` | 91 | Saves the game's function and puts ours in, if the entry is there and still holds the game's own function. If something else changed it after us (the Z-Tron arcade game), leaves it alone and logs it once |
@@ -447,6 +450,9 @@ game start   the fix files put themselves in CursedVanillaPlusMenuFixes
 later        you open Map Selection     -> the game asks for its maps      -> map order
              you open the operators     -> the game asks for its operators -> operators
              you open Camos             -> the game builds its tiles       -> camo categories
+                                        -> just before the tab is built    -> camo order
+             back from a camo category  -> just before the tab function    -> camo order (open tab)
+             (operator screen)          -> the game builds its tiles       -> operator backgrounds
 ```
 
 | Field of a fix | Meaning |
@@ -454,7 +460,8 @@ later        you open Map Selection     -> the game asks for its maps      -> ma
 | `module_name` | The game module the function is in, such as `Lobby` |
 | `function_hash` or `function_name` | The name of the function: as a hash, or as text for the few that have one |
 | `only_for` | Optional hash. Calls with another first argument are left alone; needed for functions the game uses everywhere |
-| `change_answers( answers, log_line, ... )` | Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
+| `change_answers( answers, log_line, ... )` | Optional. Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
+| `before_call( log_line, ... )` | Optional. Runs just before the game function, with what the game gave it |
 | `game_hash` | Filled in by the runner, see below |
 
 | Function | Does |
@@ -483,17 +490,33 @@ first tile (read in the code, not tried).
 | Name | Meaning |
 |---|---|
 | `HIDDEN_OPERATORS` | Setting. The loot ids to hide; not places, those change when operators are added |
-| `FIRST_OPERATORS` | Setting. The loot ids that come first, in this order |
-| `SORT_OTHER_OPERATORS` | Setting. `true` sorts the others by name, BlackCell last; `false` keeps the game's order |
-| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator with place, loot id and number of skins, to find a loot id |
+| `OPERATOR_ORDER` | Setting. The order of the screen, by loot id: the user's own choice, also in `docs/OPERATOR_ORDER.md`. Keep the two the same |
+| `SORT_OTHER_OPERATORS` | Setting. For operators not in `OPERATOR_ORDER`: `true` sorts them by name, BlackCell last; `false` keeps the game's order |
+| `LOG_OPERATOR_LIST` | Setting. `true` logs every operator as the screen shows it: place (shuffle tile = 1), name, loot id and number of skins, to find a loot id |
 | `skin_count( operator, controller )` | How many skins an operator has, as the game counts them on the tile |
-| `log_operators( operators, log_line, controller )` | Writes that list, once |
+| `log_operators( operators, log_line, controller )` | Writes our finished list, once |
 | `leave_out_hidden( operators )` | The list without the hidden ones, and how many of those were unlocked |
 | `readable_name( operator )` | The name in the player's language, in capitals; empty if the game has none |
 | `is_blackcell( operator )` | Asks the game's own check, the one that also colours the tile |
 | `sort_by_name( operators, log_line )` | The others by name, BlackCell last. Same name: the game's order. Writes the names to the log |
-| `put_in_our_order( operators, log_line )` | The fixed ones first, then the others. A fixed one that is not there is skipped |
+| `put_in_our_order( operators, log_line )` | `OPERATOR_ORDER` first, then the others. One of the list that is not there is skipped |
 
+## Functions: `cursed_vanilla_plus_menu_operator_backgrounds_post.lua`
+
+Every operator tile (widget `0x830b559187400e41`) has a crew image (part `0x3281713f79b37c0c`) behind the
+operator's picture. The game shows it only for operators made for this game, the Zombies crew: the tile
+function `0x5bd0e218f082370c` decides, each time the tile gets an operator. That image is the purple
+background and an animated effect in one. `crew` shows that image (the user's choice); `plain` puts a colour of our own
+under the picture instead, for the background without the effect. We wrap that tile function on every tile the game builds
+(`MenuBuilder.BuildRegisteredType`, only for that widget); the screen reuses its tiles while you scroll,
+so it runs again for every operator a tile gets.
+
+| Name | Meaning |
+|---|---|
+| `BACKGROUND_OPERATORS` | Setting. `[loot id] = "plain"` (only our colour) or `"crew"` (the game's crew image, with its effect) |
+| `PLAIN_BACKGROUND_COLOR` | Setting. `{ r, g, b }` from 0 to 1. The screen shows it about 1.5 times as bright |
+| `plain_background_of( tile )` | Our background, made once per tile, under the picture (`addElementBefore`) |
+| `give_background( tile, log_line )` | After the game's choice: the look for the operator the tile shows now (`tile._operatorLootID`); hides ours again for any other |
 ## Functions: `cursed_vanilla_plus_menu_camo_categories_post.lua`
 
 The Camos screen uses its tile widgets again while you scroll. The BlackCell look hides the name,
@@ -511,6 +534,36 @@ every camo tile the game builds (`MenuBuilder.BuildRegisteredType`, only for tha
 Rule to keep: **don't hook the function that builds the list of tiles**
 (`WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]`). Kronos wraps it to add its own tiles, and does it again
 when it finds another wrapper on top: its tiles could then be there twice.
+
+## Functions: `cursed_vanilla_plus_menu_camo_order_post.lua`
+
+When the Camos tab opens, the game fills the tile list `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]` (Unlocked,
+then its categories), Kronos adds MWII, MWIII, BO6 and BO7 Cut Content at the end, and the tab is shown. We
+change that list in place just before the tab shows: two runner fixes call the same step, `camo order` before the tab
+`0x362dd8d6deed5589` is built, and `camo order (open tab)` before `TAB[0xe48c3b2eb6514028]`, which keeps the open tab
+when you come back from a category (the game fills the list again then). Then four game functions that turn a
+tile's number into its category answer from our note, while the screen shows our list. Kronos wraps the
+tile-number function too, so each time the tab shows we put ours back on top if needed (`keep_on_top`), outside
+the runner.
+
+| Name | Meaning |
+|---|---|
+| `TILE_ORDER` | Setting. The categories after Unlocked in reading order: the game's by their `ref` (`event`, `special`...), Kronos's and ours by their tile name |
+| `READ_ACROSS_ROWS`, `ROWS` | Setting. The screen fills its 2 rows column by column; `true` places the tiles so `TILE_ORDER` reads across the rows |
+| `PAP_CAMO_NAMES`, `LAST_PAP_CAMO_NAMES` | Setting. Lua patterns on the camo's name in the game files: to BO7 PAP, and last in it |
+| `LOG_CAMO_TILES` | Setting. `true` logs the split and the finished list |
+| `PAP_CATEGORY` | BO7 PAP's category: a table of our own (global, so a reloaded file keeps the same one) |
+| `screen` | What the screen shows now: our list, the tiles before category number 1, number -> category, the reading order, positions, Kronos's BO7 Cut Content category |
+| `shows_our_list()` | True while the game's tile list is still the one we put in order |
+| `split_camos( camos, get_camo )` | Kronos's camos as BO7 Cut and BO7 PAP, the last ones moved to the end |
+| `count_text( kronos_text, owned, total )` | Kronos's coloured "44/44" with our numbers |
+| `make_tile( kronos_tile, name, category, camos, controller )` | A tile like Kronos's: preview of 5, counts, its command |
+| `put_tiles_in_order( controller, log_line )` | Splits the tile, orders the list, writes it back into the game's table, fills `screen` |
+| `category_at( previous )` | Our `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]`: tile number -> its category |
+| `neighbour_category( previous, step )` | Our arrows (`0xe3f525aa32807849` back, `0x3b7ace65b86ba5d5` on): through every category in reading order, round at the ends |
+| `show_category_camos( previous, log_line )` | Our `WEAPON_CAMO[0xcc8ead9ead6e2a32]`: BO7 Cut and BO7 PAP get Kronos's camos, then `keep_camos_of` keeps the right ones and sets the grid's count |
+| `keep_on_top( module_name, function_hash, make_ours, log_line )` | Puts our function on top unless it is already |
+| `before_the_tab_shows( log_line, controller )` | The step both fixes run |
 
 ## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
 
@@ -534,7 +587,7 @@ looks maps up there by position; moving them could start the wrong map. A row ca
 
 Runs during the match, and only acts when our script has set the dvar
 `cvp_self_revive_icon_on_portrait` to 1 (setting
-`level.cvp_self_revive_icon_on_portrait`, Cursed modes only). The game still
+`level.cvp_self_revive_icon_on_portrait`, every Zombies mode). The game still
 decides when the icon shows.
 
 The card's scale is unknown and the game moves the icon back when its state
@@ -565,31 +618,53 @@ and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
 Two GobbleGum fixes, in every Zombies mode and with every HUD theme. The file catches two widgets when the
 game builds them (`MenuBuilder.BuildRegisteredType`): the slot list on the match HUD (`ZMGobbleGumModalList`)
 and the START :: EQUIPPED frame (`GobbleGumStartEquipped`). Every 100 ms it hides empty slots and centres
-each frame on the first three GobbleGums of its row.
+each frame on the first three GobbleGums of its row, and its START :: EQUIPPED text (`0x00c5df7b7eff8b6a`, a sibling of the frame) above them.
 
 | Function | Does |
 |---|---|
 | `log_line( message )` | Passes a line to the shared log, at most 200 per match. Lines from before the log file is loaded wait for it |
 | `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
 | `measure( widget )`, `describe( rectangle )` | Where a widget really is on the screen; write it in the log |
+| `move_on_screen( widget, rectangle, distance, distance_down )` | Moves a widget by screen pixels: scales the distance to its own units first (the screen may scale it). False when it has no usable place |
+| `place_label( entry, parent, first_three, frame_rectangle )` | Centres the START :: EQUIPPED text on the first three GobbleGums (so above the second) with its bottom `LABEL_GAP_ABOVE_FRAME` above the frame. The game centres it on the frame's first place, so it stayed behind and the tail of the Q reached inside the frame. Gives up after 20 moves in a row |
 | `children_of( widget )`, `keep( list, entry )` | A widget's children in order; keep at most 6 caught widgets of a kind |
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the slot list (with its player) and the frames |
 | `slot_has_gobblegum( slot, player )` | true / false / nil (can't tell). Asks the game's own check (`GOBBLEGUM`, `0xc1dbbf2e5176f527`), else compares the slot's GobbleGum with the game's "no GobbleGum" value |
 | `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, also 0, set again every check); give that alpha back |
 | `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`). The D-pad up / down hint beside the slots (`0xbd508949ec3104f9`) is never touched: the game shows it only while the menu is open |
-| `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
+| `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). Calls `place_label` first. More than 1.5 off: moves the frame by the difference, side to side and up and down, with `move_on_screen`. Gives up after 20 moves in a row |
 | `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
 | `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says skip the menu |
 | `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press skips the game's function and gets `false` (not the HUD's), so it reaches the weapon: select fire, a double tap inspects. `true` would take it from the weapon too (2026-12-16). Everything else, the release too, goes to the game |
 | `state.stop()` | Undoes both wrappers and shows hidden slots again when the file is loaded again |
 
-Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY` and `CENTRE_FRAME_ON_FIRST_THREE`.
+Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY`, `CENTRE_FRAME_ON_FIRST_THREE`, `CENTRE_LABEL_ON_FIRST_THREE` and `LABEL_GAP_ABOVE_FRAME`.
+
+## Functions: `cursed_vanilla_plus_weapon_slot_numerals_post.lua`
+
+The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode and with every HUD theme,
+while our script has set the dvar `cvp_bright_weapon_slot_numerals` to 1 (setting `level.cvp_bright_weapon_slot_numerals`).
+The game's widget `HudActiveWeapon` (`0x9caf71225181fa24`) draws each box as three parts: the box in the rarity colour
+at 40 percent, the numeral, and a small piece in the full rarity colour on the box's left edge. The game shows box III's
+piece (`0xcc78ab6175bb65bb`) but hides those of boxes I (`0x103cc972c3535ea9`) and II (`0x6e181d2f481b0b91`): each
+follows a different setting. So box III looked brighter (found with the HUD numeral diagnostic, now `tools/ui_inspector`, 2026-12-17). We only make
+the two pieces visible; the game still colours them and fades them with the selected box.
+
+| Function | Does |
+|---|---|
+| `log_line`, `to_hash`, `get_field`, `call_method`, `keep_all_results` | The same helpers as in the GobbleGum HUD file (at most 100 lines) |
+| `read_switch()` | true while the dvar is 1 |
+| `describe( part )` | "shown 1.00", "hidden" or "-", for the log |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch `HudActiveWeapon` (at most 6 kept) |
+| `brighten( entry )` | Every 100 ms: the piece of box I and of box II is visible exactly while its numeral (`0x2404156586a83911`, `0xf771aff3d07c0099`) is: no weapon in that slot, no piece. Logs when a piece shows or hides |
+| `undo()` | Switched off (another mode, or the file loaded again): hides the pieces we showed |
+| `state.stop()` | Undoes the wrapper and the pieces when the file is loaded again |
 
 ## Functions: `cursed_vanilla_plus_area_name_post.lua`
 
 Hides the compass at the top of the screen, except the name of the area. Runs
 only while our script has set the dvar `cvp_show_only_area_name` to 1 (setting
-`level.cvp_show_only_area_name`, Cursed modes only). The name is a text inside
+`level.cvp_show_only_area_name`, every Zombies mode). The name is a text inside
 the compass, so the file hides everything around it, part by part, every 50 ms:
 the game's animations can show a part again. It moves the name up, shows it for
 5 seconds when you enter another area, then fades it out. The game fills in the
@@ -785,7 +860,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
    unchanged, so the worst case is the normal 1911 / knife.
 9. **Mode gate.** Nothing is installed outside the three Cursed modes. The menu fixes and the
    GobbleGum HUD fixes are the exception: they only touch menus and the HUD, and work everywhere. So are
-   picked-up weapons (the user's decision): every Zombies mode, never Multiplayer (`cvp_is_zombies_mode()`).
+   picked-up weapons, the box Wonder Weapons, the power-up GobbleGums and the two HUD changes (the user's
+   decisions): every Zombies mode, never Multiplayer (`cvp_is_zombies_mode()`).
 10. **Never lose the map's points change function.** Never store ours as the earlier one, and never act on
     an empty read of the slot. Keep what you read from the slot in a `level.` field, not in a local variable
     (one read as "not a function" while the slot held ours), and never name a variable `function_...`

@@ -9,6 +9,10 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
 The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
 Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
+So do the power-up GobbleGums that drop in front of you, the area name without the compass and the self-revive
+icon on the portrait (the user's decision, 2026-12-17; the two HUD changes still only with the Aetherium theme).
+So do the equally bright Roman numeral boxes beside the ammo
+(`lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua`, with every HUD theme, 2026-12-17).
 Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
 So does the map's own Wonder Weapon in the Mystery Box before its quest
@@ -21,6 +25,7 @@ So does the map's own Wonder Weapon in the Mystery Box before its quest
 | `docs/CODE_GUIDE.md` | What every function and variable in the mod does, and the rules the code must keep |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, Cursed Reimagined, weapon names, test results |
 | `docs/DEVLOG.md` | How we got here, and every pitfall we hit |
+| `docs/OPERATOR_ORDER.md` | The user's own order of the operator select screen (2026-12-17): keep it |
 
 ## How we work
 
@@ -54,7 +59,7 @@ So does the map's own Wonder Weapon in the Mystery Box before its quest
 
 1. Edit in this repo (`mod/cursed_vanilla_plus/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
-   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`, `-TestEssence` `tools/test_essence`, `-TestBox` `tools/test_box`). It clears the compiled
+   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`, `-TestTools` `tools/test_tools` (box Wonder Weapons, Ballistic Knife counts, Essence), `-UiInspector` `tools/ui_inspector` (logs HUD and menu parts)). It clears the compiled
    cache so Kronos recompiles.
    The game keeps Lua files loaded: it must be closed completely and started again.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).

@@ -486,3 +486,49 @@ without breaking the quests.
 | Each mode keeps only its last log, so a day of maps left one match to read | Test one map per mode, or read the log after each match |
 | `perl s/(...)\d+/$1$m{$1}/`: inside the replacement `$1` is already the new match's, so the line numbers came out empty | Save the name in a variable before the substitution |
 | A Perl replacement wrote `$N7` meaning "line break, then 7.": Perl read it as a variable `$N7` and the step ran into the one before | Write `${N}7`, and read the result back |
+
+## 2026-12-17: The user's own operator order, and a crew background (branch `chore/standard-modes-gums-and-hud`)
+
+### The goal
+
+The user read out a whole new order for the operator select screen, as places of the old screen (shuffle tile = 1), and
+asked that THE WARDEN and T.E.D.D. (places 10 and 11) get the crew's purple background, without its animated effect or
+outline. The order is written down in `docs/OPERATOR_ORDER.md`, so it is never lost.
+
+### How it went
+
+1. The old log of 2026-12-14 had every loot id, but only hashed names, and many tiles share a skin count (five with 21,
+   five with 1, four COMPETITORs). So one test build logged the screen's order with readable names and loot ids, which
+   turned the user's places into loot ids. Checked by script: 52 ids, each once, equal to the spoken order.
+2. In the public game scripts the tile (`ButtonOperatorSelect`) has a crew image behind the picture, shown only for
+   operators made for this game. The same test build showed that image on THE WARDEN and a plain colour of ours on
+   T.E.D.D. The crew image is background and effect in one, so the user's "only the background" is the plain colour.
+3. The first colour was too blue. Measured on the user's screenshot (Windows' own decoder through WPF, no Python
+   here): crew purple about 116, 68, 120; ours 142, 83, 224. The screen shows a colour about 1.5 times as bright as set,
+   so the new one is set darker and redder.
+4. Seeing the plain colour beside the crew, the user chose the crew's own image (with its effect) for both. The plain
+   colour stays as the `plain` setting.
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| The user saw the test build's order unchanged and thought it had failed | The first build only logged the order; say so in the test steps in plain words, as the expected result |
+| PowerShell variables ignore case: `$r` and `$R` were one variable, so every average came out 0 | Use different names (`$sum_red`, `$pixel_red`) |
+
+## 2026-12-17: Camo categories in the user's order, BO7 Cut and BO7 PAP (branch `chore/standard-modes-gums-and-hud`)
+
+The user asked to split Kronos's BO7 Cut Content (44 camos) into BO7 Cut (10 cut camos) and BO7 PAP (the maps'
+Pack-a-Punch and relic camos, the duplicate last) and to put the categories in their own order.
+
+1. A log-only build listed the camos by name (`sat_camo_exotic_`, `sat_camo_pap_`, `sat_camo_relic_`) and found
+   that `debug.getupvalue` does not exist here, so Kronos's note of its wrapped functions can't be reached.
+2. Kronos re-wraps its three camo functions before every widget build, so we change the tile list in place just
+   before the Camos tab is built, and answer the tile-number, arrow and category-camos functions from our note.
+3. Coming back from a category mixed the old and new order: the game fills the list again but
+   `TAB[0xe48c3b2eb6514028]` keeps the open tab. The same step now also runs before that function.
+
+| Pitfall | Fix |
+|---|---|
+| Our step hung on the tab's build, which doesn't happen when the tab is already open | Also run it before the tab function, which the Gunsmith calls after every fill |
+| Kronos logs its fill a dozen times per weapon | Normal: count the fills against our log lines to find a missed path |

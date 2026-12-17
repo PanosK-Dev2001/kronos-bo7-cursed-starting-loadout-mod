@@ -1,6 +1,0 @@
-{
-  "name": "Test Mystery Box",
-  "author": "AmazzingKappa (PanosK-Dev2001)",
-  "version": "0.2",
-  "description": "Test tool, every Zombies mode. Two switches at the top of scripts/test_box.gsc: Wonder Weapons (every box spin asks for the map's own Wonder Weapon; in Survival without Mister Peeks Mayhem every spin is a Wonder Weapon roll) and Ballistic Knife (a few seconds into a match it rolls the box's weapon lists 3000 times each and writes the knife counts to kronos/test_box/rolls_<mode>.json)."
-}

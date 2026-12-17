@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the GobbleGum slots on the match HUD and the GobbleGum overview look, so that empty slots are not shown and the "START :: EQUIPPED" frame marks the right GobbleGums.
+Defines how the GobbleGum slots on the match HUD and the GobbleGum overview look, so that empty slots are not shown and the "START :: EQUIPPED" frame and its text mark the right GobbleGums.
 
 ## Requirements
 
@@ -31,3 +31,14 @@ In every Zombies mode and with every HUD theme, the "START :: EQUIPPED" frame SH
 #### Scenario: Pack screen in the menus
 - **WHEN** a player looks at a GobbleGum pack in the menus
 - **THEN** the frame surrounds the first three GobbleGums, as before
+
+### Requirement: The text sits above the second GobbleGum
+In every Zombies mode and with every HUD theme, the "START :: EQUIPPED" text SHALL be centred above the second GobbleGum of the pack, wholly above the frame.
+
+#### Scenario: Overview in a match
+- **WHEN** a player opens the overview during a match
+- **THEN** the text is centred over the first three GobbleGums, and no letter reaches into the frame
+
+#### Scenario: Pack screen in the menus
+- **WHEN** a player looks at a GobbleGum pack in the menus
+- **THEN** the text is centred over the first three GobbleGums, above the frame

@@ -1,13 +1,16 @@
-// Test Mystery Box: a test tool, not part of Cursed Vanilla Plus.
-// Deploy with: .\deploy.ps1 -TestBox
+// Test Tools: test tools, not part of Cursed Vanilla Plus. Every Zombies mode.
+// Deploy with: .\deploy.ps1 -TestTools
+// (Before 2026-12-17 two tools: test_box and test_essence.)
 //
-// Two tests, each with its switch below (1 = on, 0 = off). They don't get in each
-// other's way, but turn on only the one you are testing:
+// Three tests, each with its switch below (1 = on, 0 = off). They don't get in each
+// other's way, but turn on only what you are testing:
 // - Wonder Weapons: every spin of the Mystery Box asks for the map's own Wonder
 //   Weapon, so a test does not wait for luck.
 // - Ballistic Knife: counts the Ballistic Knives in 3000 rolls of each box weapon
-//   list, without spinning the box. Writes kronos/test_box/rolls_<mode>.json.
-// Everything this tool adds starts with tb_.
+//   list, without spinning the box. Writes kronos/test_tools/rolls_<mode>.json.
+// - Essence: every player gets a lot of Essence once, when round 1 starts, to
+//   check prices without playing for it.
+// Everything this tool adds starts with tt_.
 //
 // WONDER WEAPONS. How (public copy of the game's scripts, magicbox.gsc): after the
 // roll, the box takes a forced item when level.var_a28a6b70b096f4e5 (hashed name)
@@ -36,44 +39,58 @@
 //   (Cursed: the standard one plus the knife; standard mode: none, it uses the next)
 // - the standard list: level.weaponmetadata[ "magicbox_settings" ].weaponitemspawnlist
 // The knife is about 1 roll in 100 in the Cursed list, so about 30 in 3000.
+//
+// ESSENCE. Given 1 s after the game's flag "begin_round_logic" (round 1 has
+// started): earlier, the game could still set the starting Essence over ours.
 
+#using scripts\common\callbacks;
 #using scripts\common\system;
+#using scripts\common\utility;
 #using scripts\mp\common\utility\game_utility;
+#using scripts\mp\currency;
 #using scripts\mp\loot\common_item;
 #using scripts\mp\magicbox;
 
-#namespace test_box;
+#namespace test_tools;
 
 function private autoexec __init__system__()
 {
-    system::register( #"test_box", undefined, &init, undefined );
+    system::register( #"test_tools", undefined, &init, undefined );
 }
 
 function init()
 {
     // SWITCHES: 1 = on, 0 = off
-    level.tb_test_wonder_weapons = 1;     // every box spin asks for the map's own Wonder Weapon
-    level.tb_test_ballistic_knife = 0;    // count Ballistic Knives in 3000 rolls of each box list
+    level.tt_test_wonder_weapons = 1;     // every box spin asks for the map's own Wonder Weapon
+    level.tt_test_ballistic_knife = 0;    // count Ballistic Knives in 3000 rolls of each box list
+    level.tt_give_essence = 0;            // every player gets level.tt_essence when round 1 starts
+
+    // SETTINGS
+    level.tt_essence = 900000;    // the game's own maximum is 999999
 
     // CONSTANTS
-    level.tb_rolls_per_list = 3000;
-    level.tb_rolls_between_waits = 100;    // a short wait now and then, so the game does not stall
-    level.tb_seconds_after_box_is_set = 5;    // our mod puts the standard list in within 1 s
-    level.tb_log_store = "test_box";    // kronos/test_box/
+    level.tt_rolls_per_list = 3000;
+    level.tt_rolls_between_waits = 100;    // a short wait now and then, so the game does not stall
+    level.tt_seconds_after_box_is_set = 5;    // our mod puts the standard list in within 1 s
+    level.tt_log_store = "test_tools";    // kronos/test_tools/
 
     mode = game_utility::getgametype();
     if ( !isstring( mode ) || !issubstr( mode, "zm_" ) )
     {
         return;
     }
-    if ( level.tb_test_wonder_weapons )
+    if ( level.tt_test_wonder_weapons )
     {
-        level thread tb_set_the_box( mode );
+        level thread tt_set_the_box( mode );
     }
-    if ( level.tb_test_ballistic_knife )
+    if ( level.tt_test_ballistic_knife )
     {
-        level.tb_lines = [];
-        level thread tb_count_knives( mode );
+        level.tt_lines = [];
+        level thread tt_count_knives( mode );
+    }
+    if ( level.tt_give_essence )
+    {
+        level callback::add( #"player_spawned", &tt_on_player_spawned );
     }
 }
 
@@ -82,7 +99,7 @@ function init()
 // ---------------------------------------------------------------------
 
 // The box's entry for this map's own Wonder Weapon, or undefined.
-function private tb_map_wonder_weapon_entry()
+function private tt_map_wonder_weapon_entry()
 {
     switch ( level.mapname )
     {
@@ -103,7 +120,7 @@ function private tb_map_wonder_weapon_entry()
 }
 
 // Every second, the whole match: the box's rules may be read late.
-function private tb_set_the_box( mode )
+function private tt_set_the_box( mode )
 {
     level endon( #"game_ended" );
     while ( true )
@@ -111,11 +128,11 @@ function private tb_set_the_box( mode )
         is_mayhem = isdefined( level.gametypebundle ) && istrue( level.gametypebundle.var_2a42ba6a1a4e260d );
         if ( issubstr( mode, "survival" ) && !is_mayhem )
         {
-            tb_every_spin_a_wonder_weapon_roll();
+            tt_every_spin_a_wonder_weapon_roll();
         }
         else
         {
-            entry = tb_map_wonder_weapon_entry();
+            entry = tt_map_wonder_weapon_entry();
             if ( isdefined( entry ) )
             {
                 level.var_a28a6b70b096f4e5 = entry;
@@ -126,7 +143,7 @@ function private tb_set_the_box( mode )
 }
 
 // Survival: every spin takes the Wonder Weapon roll.
-function private tb_every_spin_a_wonder_weapon_roll()
+function private tt_every_spin_a_wonder_weapon_roll()
 {
     if ( isdefined( level.s_magicbox_scaling ) && isarray( level.s_magicbox_scaling.var_e706c54ff9d8cadc ) )
     {
@@ -143,14 +160,14 @@ function private tb_every_spin_a_wonder_weapon_roll()
 // Ballistic Knife
 // ---------------------------------------------------------------------
 
-function private tb_count_knives( mode )
+function private tt_count_knives( mode )
 {
     level endon( #"game_ended" );
     while ( !isdefined( level.var_54989577c4e434aa ) )
     {
         wait 1;
     }
-    wait level.tb_seconds_after_box_is_set;
+    wait level.tt_seconds_after_box_is_set;
 
     standard_list = undefined;
     if ( isdefined( level.weaponmetadata ) && isdefined( level.weaponmetadata[ "magicbox_settings" ] ) )
@@ -164,27 +181,27 @@ function private tb_count_knives( mode )
         own_list = box_bundle.weaponitemspawnlist;
     }
 
-    tb_add_line( "mode=" + mode + " map=" + level.mapname + " rolls per list=" + level.tb_rolls_per_list );
-    tb_add_line( "the box's own list: " + tb_list_state( own_list ) + ", the same as standard=" + tb_same( own_list, standard_list ) );
-    tb_add_line( "the list the box uses now, the same as standard=" + tb_same( level.var_54989577c4e434aa, standard_list ) );
-    tb_save( mode );
-    tb_add_line( "knives from the list the box uses now: " + tb_count_in_rolls( level.var_54989577c4e434aa ) );
-    tb_save( mode );
+    tt_add_line( "mode=" + mode + " map=" + level.mapname + " rolls per list=" + level.tt_rolls_per_list );
+    tt_add_line( "the box's own list: " + tt_list_state( own_list ) + ", the same as standard=" + tt_same( own_list, standard_list ) );
+    tt_add_line( "the list the box uses now, the same as standard=" + tt_same( level.var_54989577c4e434aa, standard_list ) );
+    tt_save( mode );
+    tt_add_line( "knives from the list the box uses now: " + tt_count_in_rolls( level.var_54989577c4e434aa ) );
+    tt_save( mode );
     if ( isdefined( own_list ) )
     {
-        tb_add_line( "knives from the box's own list: " + tb_count_in_rolls( own_list ) );
-        tb_save( mode );
+        tt_add_line( "knives from the box's own list: " + tt_count_in_rolls( own_list ) );
+        tt_save( mode );
     }
     if ( isdefined( standard_list ) )
     {
-        tb_add_line( "knives from the standard list: " + tb_count_in_rolls( standard_list ) );
+        tt_add_line( "knives from the standard list: " + tt_count_in_rolls( standard_list ) );
     }
-    tb_add_line( "done" );
-    tb_save( mode );
+    tt_add_line( "done" );
+    tt_save( mode );
 }
 
 // "<knives> (rolls with no item: <n>)"
-function private tb_count_in_rolls( list )
+function private tt_count_in_rolls( list )
 {
     if ( !isdefined( list ) )
     {
@@ -193,7 +210,7 @@ function private tb_count_in_rolls( list )
     knife_entry = %"itemspawnentry:zm_sat_item_weapon_me_ballisticknife";
     knives = 0;
     empty_rolls = 0;
-    for ( roll = 1; roll <= level.tb_rolls_per_list; roll++ )
+    for ( roll = 1; roll <= level.tt_rolls_per_list; roll++ )
     {
         rolled = common_item::items_selectfromlist( list, 1 );
         if ( !isarray( rolled ) || rolled.size == 0 || !isdefined( rolled[ 0 ] ) )
@@ -204,7 +221,7 @@ function private tb_count_in_rolls( list )
         {
             knives++;
         }
-        if ( roll % level.tb_rolls_between_waits == 0 )
+        if ( roll % level.tt_rolls_between_waits == 0 )
         {
             wait 0.05;
         }
@@ -212,7 +229,7 @@ function private tb_count_in_rolls( list )
     return knives + " (rolls with no item: " + empty_rolls + ")";
 }
 
-function private tb_list_state( list )
+function private tt_list_state( list )
 {
     if ( isdefined( list ) )
     {
@@ -221,7 +238,7 @@ function private tb_list_state( list )
     return "none (the box uses the standard one)";
 }
 
-function private tb_same( list, standard_list )
+function private tt_same( list, standard_list )
 {
     if ( !isdefined( list ) || !isdefined( standard_list ) )
     {
@@ -230,24 +247,48 @@ function private tb_same( list, standard_list )
     return "" + ( list == standard_list );
 }
 
-function private tb_add_line( text )
+function private tt_add_line( text )
 {
-    level.tb_lines[ level.tb_lines.size ] = "t" + gettime() + " " + text;
+    level.tt_lines[ level.tt_lines.size ] = "t" + gettime() + " " + text;
 }
 
 // nengine_store_set / nengine_store_save: Kronos's storage functions; they write
 // cod25/kronos/<store>/<file>.json (keys l000, l001, ...).
-function private tb_save( mode )
+function private tt_save( mode )
 {
-    nengine_store_set( level.tb_log_store, "count", level.tb_lines.size );
-    for ( line_number = 0; line_number < level.tb_lines.size; line_number++ )
+    nengine_store_set( level.tt_log_store, "count", level.tt_lines.size );
+    for ( line_number = 0; line_number < level.tt_lines.size; line_number++ )
     {
         key = "l00" + line_number;
         if ( line_number >= 10 )
         {
             key = "l0" + line_number;
         }
-        nengine_store_set( level.tb_log_store, key, level.tb_lines[ line_number ] );
+        nengine_store_set( level.tt_log_store, key, level.tt_lines[ line_number ] );
     }
-    nengine_store_save( level.tb_log_store, "rolls_" + mode );
+    nengine_store_save( level.tt_log_store, "rolls_" + mode );
+}
+
+// ---------------------------------------------------------------------
+// Essence
+// ---------------------------------------------------------------------
+
+// self = player. Runs at every spawn; gives once per player.
+function private tt_on_player_spawned( params )
+{
+    if ( !isplayer( self ) || istrue( self.tt_got_essence ) )
+    {
+        return;
+    }
+    self.tt_got_essence = 1;
+    self thread tt_give_essence();
+}
+
+function private tt_give_essence()
+{
+    self endon( #"disconnect" );
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    wait 1;
+    self currency::add_currency_amount( #"essence", level.tt_essence, #"test_tools" );
 }

@@ -594,7 +594,7 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   use: Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab
   `hash_4844829b9d56a021` (a way to name a hashed item: guess, compile, compare).
 - **A forced box result:** `level.var_a28a6b70b096f4e5` = an item name (without `itemspawnentry:`) replaces the roll;
-  the limit still applies. The game's training course uses it; our test tool `tools/test_box` too (Wonder Weapons switch).
+  the limit still applies. The game's training course uses it; our test tool `tools/test_tools` too (Wonder Weapons switch; `tools/test_box` until 2026-12-17).
 - **Quests that need the Wonder Weapon** check it by name (`weapon.basename == "sat_ww_mantis_zm"` ...), so a box copy
   counts: main quest kills and shots (Firefly, Hornet, Mantis, Ruby), Scarab's Pack-a-Punch step, the Mantis
   upgrade (`charge_the_weapon`), Scarab's anvil Easter egg and challenges. Others wait for the quest itself:
@@ -620,6 +620,16 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   Quests: the knife's other uses are damage only (`zombie_damage.gsc`, a Kowakujo enemy); none needs it from the box.
   **Seen (test tool, Cursed, Paradox Junction, 2026-12-17):** 3000 rolls of each list with the box's own roll: the Cursed
   list 26 Ballistic Knives, the standard list 0, and the list the box uses with the mod 0 (the same as standard).
+- **Nothing else changes with the standard list in Cursed** (checked 2026-12-17 in the public data, for the user's
+  question about the map-only Ultra weapons of Totenreich, Kowakujo and Rex Infernus). The standard box list
+  (`hash_337bdd61e4585be`) and the Cursed one (`hash_ae08efc47d42818`) share the same seven sub-lists with the same
+  weights; only the misc one differs, and `..._misc_list_r_mod` is `..._misc_list` entry for entry (same weights,
+  same two entries without a weight) plus the Ballistic Knife: 55 against 56 weapons. The per-map item list files
+  (`itemspawnlist/hashed/zm_sat_<map>.json`) replace none of these lists, and the per-map Wonder Weapon lists are
+  the same in both boxes (Ray Gun, Ray Gun Mark II, the map's own). The box's other lists (support, equipment,
+  Wonder Weapons, misc, the map's extra list) are not touched by this change.
+  How the names were matched: the data keys lists by the game's FNV-1a hash (start `0x47F5817A5EF961BA`, prime
+  `0x100000001B3`, lowercase, 63 bits) of `itemspawnlist:<name>`, and items of `itemspawnentry:<name>`.
 - **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
@@ -663,8 +673,11 @@ Still untested: see "Test results (armor and HUD)" below.
 | Map order | Rogue Run | Right order (user) |
 | Hidden operators | Operator select screen | The eight are gone (user, log) |
 | Moved operators | Operator select screen | Cowboy and skeleton officer are blocks 10 and 11 (user, log) |
-| Sorted operators | Operator select screen | 11 fixed, 41 by name, the 4 BlackCell ones last: Catalyst, Cipher, Revenant, Valkyrie (log) |
+| Sorted operators | Operator select screen | 11 fixed, 41 by name, the 4 BlackCell ones last: Catalyst, Cipher, Revenant, Valkyrie (log). Replaced 2026-12-17 by the user's own order, `docs/OPERATOR_ORDER.md` |
+| Operator names and loot ids | Operator select screen | All 52 shown ones logged with name, loot id and skins (log, 2026-12-17), in `docs/OPERATOR_ORDER.md` |
+| Crew background | Operator select screen | The game's crew image on THE WARDEN: purple background and the animated effect in one image (user, screenshot). A plain colour of ours under the picture works; the first one was too blue (user, screenshot, 2026-12-17). The user then chose the crew image for both |
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
+| Camo category order, BO7 Cut and BO7 PAP | Gunsmith > Camos > Universal | The user's order across the rows, BO7 Cut 10, BO7 PAP 34, also after coming back from a category (user, screenshots, log, 2026-12-17). 1911, Ballistic Knife, Samar, Ray Gun; the Ray Gun has 56 in Kronos's category, 22 stay in BO7 Cut |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
@@ -747,12 +760,38 @@ From the same public copies, checked with the log (2026-12-14).
   (`displayOrder`). So there is no better default to fall back on: this is the order that looks random.
 - **Is it a BlackCell operator?** `OPERATOR[0x8c28fc94b77fed2a]( ref, season )`, with the season from the
   operator's details, field `0x28dfd5e2759ba3f8`. The tile asks the same for its colour.
+- **The operator tile** is widget `0x830b559187400e41` (`ButtonOperatorSelect`). Its picture is part
+  `0x2ab612888528489a`; behind it, part `0x3281713f79b37c0c` is the crew image (purple background with
+  an animated effect, one image). The tile function `0x5bd0e218f082370c`( tile, operator details ) shows it
+  when `OPERATOR[0xb60abd1d0ee08560]( details )` is true: the operator's list of games (field
+  `0xd55de59fd0461c20`) has this game in it. The game first calls `SetOperatorLootID`, so
+  `tile._operatorLootID` is the operator's loot id by then. The part exists only in some modes (the
+  condition `CONDITIONS[0x6597dbc5b9c78590]`, true in the Zombies menus).
+- **Colours:** `SetRGB` takes `{ r, g, b }` from 0 to 1 (or the game's colour numbers). On the operator
+  screen a colour shows about 1.5 times as bright as set. `a:addElementBefore( b )` puts `a` in `b`'s
+  parent, just under `b`.
 - **Camo categories:** `WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]` fills the list of tiles in
   `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]`. Only BlackCell has `isPremium` there.
 - **MWII, MWIII, BO6 and BO7 Cut Content are tiles Kronos adds**, in `LUIFPSCounter.lua`
   ("camo categories: cut content tiles" in the log).
 - **Grids use their widgets again** while scrolling (`virtualizeDataSource`). A widget that changes
   its look for one tile must change it back for the next; the camo tile doesn't.
+- **Kronos's extra camo categories** (`LUIFPSCounter.lua`, read 2026-12-17): each is a list of camo groups (one camo,
+  its loot ids on all weapons); for a weapon it shows the groups none of whose ids is in another category. It runs its
+  camo set-up before every widget the game builds and wraps three functions again when another one is there: the
+  tile fill, `WEAPON_CAMO_CATEGORY[0xa5b4e3922e70bfe6]` (a category's camos) and `WEAPON_CAMO[0xb31cc9599692e6fd]`.
+  It also wraps the tile-number function `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]`, answering for its own tiles by
+  their place. Its notes are locals: this game's `debug` has `getinfo` and `traceback`, but no `getupvalue` (log).
+- **BO7 Cut Content's camos by name** (log, 1911): `sat_camo_exotic_01`..`10` (cut from the game),
+  `sat_camo_pap_<map>_01`..`03` and `sat_camo_relic_<map>_01`..`03` (the maps' Pack-a-Punch camos), and
+  `sat_camo_pap_global_04`, also in another category.
+- **The Camos tab** is widget `0x362dd8d6deed5589` (`CamoCategories`), a grid of 2 rows filled column by column. The
+  Gunsmith fills the tile list and then calls `TAB[0xe48c3b2eb6514028]( menu, tab type, ... )`, which does nothing when
+  that tab is already open: coming back from a category, the list is new but the tab is not.
+- **Opening a tile:** the game asks `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]( controller, place - tiles before )`
+  (`0x6c9c8cfe88a4825e` gives "tiles before", 1 for Unlocked) and then `WEAPON_CAMO[0xcc8ead9ead6e2a32]( controller,
+  category )`, which fills `WEAPON_CAMO[0x5e80d963c7f29703]` and sets the grid's count. The `<` `>` arrows use
+  `0xe3f525aa32807849` and `0x3b7ace65b86ba5d5` on the game's own categories only.
 - `ACTIONS[0x52ba1b6fe5fa3c7b]( widget, controller, look )` gives a widget another look;
   `0x7ad14c6e7156b923` is the normal one.
 - **Watching a value:** `widget:AddDataSourceSubscriber( target, get_value_from_data, on_value )`.

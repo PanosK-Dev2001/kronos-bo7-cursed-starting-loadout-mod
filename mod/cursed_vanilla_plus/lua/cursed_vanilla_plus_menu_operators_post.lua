@@ -2,8 +2,9 @@
 --
 -- How: one game function builds the list of operators for that screen, and
 -- counts how many you have unlocked (the "60/60" above them). We take the
--- hidden ones out, lower that count, and put the rest in our own order: a few
--- fixed ones first, then the others by name, then the BlackCell ones by name.
+-- hidden ones out, lower that count, and put the rest in our own order: the
+-- order the user chose (docs/OPERATOR_ORDER.md), then any operator that is not
+-- in it, by name, the BlackCell ones last.
 -- The game sorts by a number it stores with every operator, which looks random.
 -- Nothing is locked or removed from your account: without this file the screen
 -- is as before.
@@ -28,25 +29,74 @@ do
     [81637] = true,                      -- grey mask and goggles, 4 skins
     [97857] = true,                      -- red-faced monster without a name, 1 skin
   }
-  -- These operators come first, in this order. Place 1 is the tile after the
-  -- shuffle tile.
-  local FIRST_OPERATORS = {
-    92067,                               -- 1: man with short reddish hair, 23 skins
-    92240,                               -- 2: man with black hair and a beard, 21 skins
-    92068,                               -- 3: aviator hat and goggles, 20 skins
-    92069,                               -- 4: officer's cap and moustache, 15 skins
-    122294,                              -- 5: man with a green wool hat, 5 skins
-    122018,                              -- 6: man with an eyepatch, 5 skins
-    122292,                              -- 7: woman with reddish hair, 5 skins
-    122002,                              -- 8: woman with blonde hair, 5 skins
-    149896,                              -- 9: cowboy with a black hat and sunglasses, 2 skins
-    98182,                               -- 10: skeleton officer with a cap, 14 skins
-    124934,                              -- 11: grey balaclava, 2 skins
+  -- The order of the screen, the user's own choice of 2026-12-17 (rows 3 and 4
+  -- changed once the same day); the same list
+  -- is in docs/OPERATOR_ORDER.md. Place 1 is the shuffle tile, so the first
+  -- operator here is place 2. The screen has 13 tiles in a row.
+  local OPERATOR_ORDER = {
+    -- row 1 (after the shuffle tile)
+    92067,                               -- 2: DEMPSEY
+    92068,                               -- 3: NIKOLAI
+    92240,                               -- 4: TAKEO
+    92069,                               -- 5: RICHTOFEN
+    122294,                              -- 6: CARVER
+    122018,                              -- 7: WEAVER
+    122292,                              -- 8: GREY
+    122002,                              -- 9: MAYA
+    149896,                              -- 10: THE WARDEN, crew background
+    98182,                               -- 11: T.E.D.D., crew background
+    94508,                               -- 12: MASON
+    91986,                               -- 13: HARPER
+    -- row 2
+    95280,                               -- 14: 50/50
+    93423,                               -- 15: SAMUELS
+    96946,                               -- 16: KARMA
+    91966,                               -- 17: ANDERSON
+    135693,                              -- 18: HUNTER KILLER
+    130129,                              -- 19: JAVELIN
+    135574,                              -- 20: ROOK
+    143692,                              -- 21: SPECTRE
+    92016,                               -- 22: VERMAAK
+    98140,                               -- 23: WEI LIN
+    123508,                              -- 24: SCORN
+    94415,                               -- 25: KAGAN
+    124262,                              -- 26: ATWOOD
+    -- row 3
+    149898,                              -- 27: BLACKJACK
+    117220,                              -- 28: DORNE
+    92061,                               -- 29: FALKNER
+    98769,                               -- 30: GRIMM
+    98980,                               -- 31: JURADO
+    98347,                               -- 32: RAZOR
+    99163,                               -- 33: ZAVERI
+    97029,                               -- 34: REAPER EWR-3
+    124934,                              -- 35: PHANTOM (grey balaclava)
+    117515,                              -- 36: COMPETITOR, 21 skins
+    117513,                              -- 37: COMPETITOR, 21 skins
+    117514,                              -- 38: COMPETITOR, 29 skins
+    117516,                              -- 39: COMPETITOR, 29 skins
+    -- row 4
+    125089,                              -- 40: THE REPLACER, the man with a beard
+    123107,                              -- 41: THE REPLACER, the woman
+    134466,                              -- 42: TERRY CREWS
+    148781,                              -- 43: DOOM SLAYER
+    134403,                              -- 44: ROBOCOP
+    122570,                              -- 45: LUCY
+    122561,                              -- 46: MAXIMUS
+    122557,                              -- 47: THE GHOUL
+    132198,                              -- 48: THURGOOD
+    139833,                              -- 49: CATALYST (BlackCell)
+    144423,                              -- 50: CIPHER (BlackCell)
+    149897,                              -- 51: REVENANT (BlackCell)
+    130292,                              -- 52: VALKYRIE (BlackCell)
+    -- row 5
+    140503,                              -- 53: NICK CAGE
   }
-  -- true: the others by name, BlackCell last. false: they keep the game's order.
+  -- For operators not in OPERATOR_ORDER (new ones): true: by name, BlackCell last.
+  -- false: they keep the game's order.
   local SORT_OTHER_OPERATORS = true
-  -- true: writes every operator to the log once, with its place, loot id and
-  -- number of skins. Compare those with the screen to find a loot id.
+  -- true: writes every operator to the log once, as the screen shows them, with its
+  -- place, name, loot id and number of skins. Use it to find a loot id.
   local LOG_OPERATOR_LIST = false
 
   ---------------------------------------------------------------------------
@@ -72,17 +122,6 @@ do
       return (get_skin_count(operator.ref, controller, true, true, operator.bundle))
     end)
     return succeeded and tostring(count) or "?"
-  end
-
-  local function log_operators(operators, log_line, controller)
-    if not LOG_OPERATOR_LIST or logged_list_size == #operators then return end
-    logged_list_size = #operators
-    log_line("list of " .. #operators)
-    for position, operator in ipairs(operators) do
-      log_line(position .. " of " .. #operators .. ": loot id " .. tostring(operator.lootID)
-        .. ", " .. tostring(operator.ref) .. ", name " .. tostring(operator.name)
-        .. ", skins " .. skin_count(operator, controller))
-    end
   end
 
   -- The list without the hidden operators, and how many of those were unlocked.
@@ -112,6 +151,19 @@ do
     return succeeded and answer == true
   end
 
+  -- The operators as the screen shows them. Place 1 is the shuffle tile, so the
+  -- first operator is place 2, as you count them on the screen.
+  local function log_operators(operators, log_line, controller)
+    if not LOG_OPERATOR_LIST or logged_list_size == #operators then return end
+    logged_list_size = #operators
+    log_line("on the screen: " .. #operators .. " operators after the shuffle tile")
+    for position, operator in ipairs(operators) do
+      log_line("place " .. (position + 1) .. ": " .. readable_name(operator)
+        .. ", loot id " .. tostring(operator.lootID)
+        .. ", skins " .. skin_count(operator, controller))
+    end
+  end
+
   -- By name, BlackCell last. Same name: the game's order.
   local function sort_by_name(operators, log_line)
     local entries, blackcell_count = {}, 0
@@ -132,12 +184,12 @@ do
     return sorted_operators
   end
 
-  -- The fixed operators first, then the others. One that is not there is skipped.
+  -- Our order first, then the others. One that is not there is skipped.
   local function put_in_our_order(operators, log_line)
     local operator_by_loot_id, is_first = {}, {}
     for _, operator in ipairs(operators) do operator_by_loot_id[tonumber(operator.lootID) or 0] = operator end
     local ordered_operators, other_operators = {}, {}
-    for _, loot_id in ipairs(FIRST_OPERATORS) do
+    for _, loot_id in ipairs(OPERATOR_ORDER) do
       if operator_by_loot_id[loot_id] ~= nil and not is_first[loot_id] then
         ordered_operators[#ordered_operators + 1] = operator_by_loot_id[loot_id]
         is_first[loot_id] = true
@@ -156,13 +208,13 @@ do
   function fix.change_answers(answers, log_line, controller)
     local operators, unlocked_count = answers[1], answers[2]
     if type(operators) ~= "table" then return end
-    log_operators(operators, log_line, controller)
 
     local shown_operators, hidden_unlocked_count = leave_out_hidden(operators)
     -- Never an empty screen, whatever is in the settings.
     if #shown_operators == 0 then return end
     local ordered_operators, first_count = put_in_our_order(shown_operators, log_line)
     log_line("hidden: " .. (#operators - #shown_operators) .. " of " .. #operators .. ", fixed places: " .. first_count)
+    log_operators(ordered_operators, log_line, controller)
     answers[1], answers[2] = ordered_operators, unlocked_count - hidden_unlocked_count
   end
 

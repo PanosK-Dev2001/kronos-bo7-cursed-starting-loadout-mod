@@ -1,0 +1,7 @@
+{
+    "name": "UI Inspector",
+    "author": "AmazzingKappa (PanosK-Dev2001)",
+    "version": "0.2",
+    "type": "ui",
+    "description": "Test tool. Changes nothing: logs which parts of the HUD and menus are where, under which name, how see-through, hidden or not, to the Kronos client log (cod25/poi_reg.log, lines start with [uii]). Settings at the top of lua/ui_inspector_post.lua: the part of the screen, when to look (weapon switch, every few seconds), widgets to follow (hidden parts too), and a list of every widget the game builds."
+}
