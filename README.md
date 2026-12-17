@@ -20,7 +20,8 @@ The normal Cursed modes, with a few improvements:
 - **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
   and the Roman numeral boxes beside the ammo all as bright.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
-  duplicate operators, and the BO6 camos under their own name.
+  duplicate operators, the BO6 camos under their own name, and the camo categories in our order, with
+  Kronos's BO7 cut content split into BO7 Cut and BO7 PAP.
 - **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
   circle, and the START :: EQUIPPED frame and its text sit on the first three GobbleGums.
 
@@ -203,6 +204,13 @@ background, with its animated effect. The lists are `HIDDEN_OPERATORS` and `OPER
 **Camos.** In the Gunsmith, under Camos > Universal, the BO6 tile showed the BlackCell logo, so there
 seemed to be two BlackCell tiles. It now says BO6 and looks like the other tiles.
 
+The camo categories are in our order, read across the rows: Unlocked, Events, Prestige, Ranked Play, CDL,
+BlackCell, Promotional on top; Weeklies, Other Camos, BO7 PAP, BO6, MWIII, MWII, BO7 Cut below. Kronos's
+BO7 Cut Content is split in two: **BO7 Cut** keeps the 10 camos cut from the game, **BO7 PAP** has the maps'
+34 Pack-a-Punch and relic camos (the one that is also in another category last). The `<` `>` arrows inside a
+category follow the same order, through every category. The settings are at the top of
+`lua/cursed_vanilla_plus_menu_camo_order_post.lua`.
+
 **After a game or Kronos update** these fixes are built to step aside: if one no longer fits, you
 get the menu as the game makes it. `cod25/poi_reg.log` then says why, in the lines with `[cvp]`.
 
@@ -279,6 +287,11 @@ Each setting is at the top of its file:
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators as the screen shows them, with place, name and id, to find the id of one |
 | `BACKGROUND_OPERATORS` in `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | THE WARDEN, T.E.D.D. (`crew`) | Operators with a crew background: `crew` (the game's crew image, with its effect) or `plain` (only a colour of ours) |
 | `PLAIN_BACKGROUND_COLOR` in the same file | crew purple | The colour of the `plain` background, red, green and blue from 0 to 1 |
+| `TILE_ORDER` in `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | see Menus | The order of the camo categories after Unlocked, as you read the screen. Categories not in it come after |
+| `READ_ACROSS_ROWS` in the same file | `true` | `false`: the order goes down each column instead (the screen fills its two rows column by column) |
+| `PAP_CAMO_NAMES` in the same file | `sat_camo_pap_`, `sat_camo_relic_` | Which camos of Kronos's BO7 Cut Content go to BO7 PAP; the rest stays in BO7 Cut |
+| `LAST_PAP_CAMO_NAMES` in the same file | `sat_camo_pap_global_` | BO7 PAP camos shown last |
+| `LOG_CAMO_TILES` in the same file | `false` | `true` writes the tile order and the split to the log |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
 | `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |

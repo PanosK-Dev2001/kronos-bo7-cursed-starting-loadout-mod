@@ -27,6 +27,7 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | Gives chosen operators the crew's purple background on the operator select screen |
 | `lua/cursed_vanilla_plus_menu_fix_runner_post.lua` | What all menu fixes share: hooks the game function of each fix |
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
+| `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | The camo categories in the user's order, and Kronos's BO7 Cut Content split into BO7 Cut and BO7 PAP |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame and its text, in every Zombies mode |
@@ -449,6 +450,8 @@ game start   the fix files put themselves in CursedVanillaPlusMenuFixes
 later        you open Map Selection     -> the game asks for its maps      -> map order
              you open the operators     -> the game asks for its operators -> operators
              you open Camos             -> the game builds its tiles       -> camo categories
+                                        -> just before the tab is built    -> camo order
+             back from a camo category  -> just before the tab function    -> camo order (open tab)
              (operator screen)          -> the game builds its tiles       -> operator backgrounds
 ```
 
@@ -457,7 +460,8 @@ later        you open Map Selection     -> the game asks for its maps      -> ma
 | `module_name` | The game module the function is in, such as `Lobby` |
 | `function_hash` or `function_name` | The name of the function: as a hash, or as text for the few that have one |
 | `only_for` | Optional hash. Calls with another first argument are left alone; needed for functions the game uses everywhere |
-| `change_answers( answers, log_line, ... )` | Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
+| `change_answers( answers, log_line, ... )` | Optional. Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
+| `before_call( log_line, ... )` | Optional. Runs just before the game function, with what the game gave it |
 | `game_hash` | Filled in by the runner, see below |
 
 | Function | Does |
@@ -530,6 +534,36 @@ every camo tile the game builds (`MenuBuilder.BuildRegisteredType`, only for tha
 Rule to keep: **don't hook the function that builds the list of tiles**
 (`WEAPON_CAMO_CATEGORY[0x5edef36c87c43df4]`). Kronos wraps it to add its own tiles, and does it again
 when it finds another wrapper on top: its tiles could then be there twice.
+
+## Functions: `cursed_vanilla_plus_menu_camo_order_post.lua`
+
+When the Camos tab opens, the game fills the tile list `WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af]` (Unlocked,
+then its categories), Kronos adds MWII, MWIII, BO6 and BO7 Cut Content at the end, and the tab is shown. We
+change that list in place just before the tab shows: two runner fixes call the same step, `camo order` before the tab
+`0x362dd8d6deed5589` is built, and `camo order (open tab)` before `TAB[0xe48c3b2eb6514028]`, which keeps the open tab
+when you come back from a category (the game fills the list again then). Then four game functions that turn a
+tile's number into its category answer from our note, while the screen shows our list. Kronos wraps the
+tile-number function too, so each time the tab shows we put ours back on top if needed (`keep_on_top`), outside
+the runner.
+
+| Name | Meaning |
+|---|---|
+| `TILE_ORDER` | Setting. The categories after Unlocked in reading order: the game's by their `ref` (`event`, `special`...), Kronos's and ours by their tile name |
+| `READ_ACROSS_ROWS`, `ROWS` | Setting. The screen fills its 2 rows column by column; `true` places the tiles so `TILE_ORDER` reads across the rows |
+| `PAP_CAMO_NAMES`, `LAST_PAP_CAMO_NAMES` | Setting. Lua patterns on the camo's name in the game files: to BO7 PAP, and last in it |
+| `LOG_CAMO_TILES` | Setting. `true` logs the split and the finished list |
+| `PAP_CATEGORY` | BO7 PAP's category: a table of our own (global, so a reloaded file keeps the same one) |
+| `screen` | What the screen shows now: our list, the tiles before category number 1, number -> category, the reading order, positions, Kronos's BO7 Cut Content category |
+| `shows_our_list()` | True while the game's tile list is still the one we put in order |
+| `split_camos( camos, get_camo )` | Kronos's camos as BO7 Cut and BO7 PAP, the last ones moved to the end |
+| `count_text( kronos_text, owned, total )` | Kronos's coloured "44/44" with our numbers |
+| `make_tile( kronos_tile, name, category, camos, controller )` | A tile like Kronos's: preview of 5, counts, its command |
+| `put_tiles_in_order( controller, log_line )` | Splits the tile, orders the list, writes it back into the game's table, fills `screen` |
+| `category_at( previous )` | Our `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]`: tile number -> its category |
+| `neighbour_category( previous, step )` | Our arrows (`0xe3f525aa32807849` back, `0x3b7ace65b86ba5d5` on): through every category in reading order, round at the ends |
+| `show_category_camos( previous, log_line )` | Our `WEAPON_CAMO[0xcc8ead9ead6e2a32]`: BO7 Cut and BO7 PAP get Kronos's camos, then `keep_camos_of` keeps the right ones and sets the grid's count |
+| `keep_on_top( module_name, function_hash, make_ours, log_line )` | Puts our function on top unless it is already |
+| `before_the_tab_shows( log_line, controller )` | The step both fixes run |
 
 ## Functions: `cursed_vanilla_plus_menu_map_order_post.lua`
 

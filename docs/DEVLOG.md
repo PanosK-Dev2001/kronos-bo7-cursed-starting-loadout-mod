@@ -515,3 +515,20 @@ outline. The order is written down in `docs/OPERATOR_ORDER.md`, so it is never l
 |---|---|
 | The user saw the test build's order unchanged and thought it had failed | The first build only logged the order; say so in the test steps in plain words, as the expected result |
 | PowerShell variables ignore case: `$r` and `$R` were one variable, so every average came out 0 | Use different names (`$sum_red`, `$pixel_red`) |
+
+## 2026-12-17: Camo categories in the user's order, BO7 Cut and BO7 PAP (branch `chore/standard-modes-gums-and-hud`)
+
+The user asked to split Kronos's BO7 Cut Content (44 camos) into BO7 Cut (10 cut camos) and BO7 PAP (the maps'
+Pack-a-Punch and relic camos, the duplicate last) and to put the categories in their own order.
+
+1. A log-only build listed the camos by name (`sat_camo_exotic_`, `sat_camo_pap_`, `sat_camo_relic_`) and found
+   that `debug.getupvalue` does not exist here, so Kronos's note of its wrapped functions can't be reached.
+2. Kronos re-wraps its three camo functions before every widget build, so we change the tile list in place just
+   before the Camos tab is built, and answer the tile-number, arrow and category-camos functions from our note.
+3. Coming back from a category mixed the old and new order: the game fills the list again but
+   `TAB[0xe48c3b2eb6514028]` keeps the open tab. The same step now also runs before that function.
+
+| Pitfall | Fix |
+|---|---|
+| Our step hung on the tab's build, which doesn't happen when the tab is already open | Also run it before the tab function, which the Gunsmith calls after every fill |
+| Kronos logs its fill a dozen times per weapon | Normal: count the fills against our log lines to find a missed path |

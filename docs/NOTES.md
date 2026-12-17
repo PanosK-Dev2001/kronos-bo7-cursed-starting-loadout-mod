@@ -677,6 +677,7 @@ Still untested: see "Test results (armor and HUD)" below.
 | Operator names and loot ids | Operator select screen | All 52 shown ones logged with name, loot id and skins (log, 2026-12-17), in `docs/OPERATOR_ORDER.md` |
 | Crew background | Operator select screen | The game's crew image on THE WARDEN: purple background and the animated effect in one image (user, screenshot). A plain colour of ours under the picture works; the first one was too blue (user, screenshot, 2026-12-17). The user then chose the crew image for both |
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
+| Camo category order, BO7 Cut and BO7 PAP | Gunsmith > Camos > Universal | The user's order across the rows, BO7 Cut 10, BO7 PAP 34, also after coming back from a category (user, screenshots, log, 2026-12-17). 1911, Ballistic Knife, Samar, Ray Gun; the Ray Gun has 56 in Kronos's category, 22 stay in BO7 Cut |
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
@@ -775,6 +776,22 @@ From the same public copies, checked with the log (2026-12-14).
   ("camo categories: cut content tiles" in the log).
 - **Grids use their widgets again** while scrolling (`virtualizeDataSource`). A widget that changes
   its look for one tile must change it back for the next; the camo tile doesn't.
+- **Kronos's extra camo categories** (`LUIFPSCounter.lua`, read 2026-12-17): each is a list of camo groups (one camo,
+  its loot ids on all weapons); for a weapon it shows the groups none of whose ids is in another category. It runs its
+  camo set-up before every widget the game builds and wraps three functions again when another one is there: the
+  tile fill, `WEAPON_CAMO_CATEGORY[0xa5b4e3922e70bfe6]` (a category's camos) and `WEAPON_CAMO[0xb31cc9599692e6fd]`.
+  It also wraps the tile-number function `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]`, answering for its own tiles by
+  their place. Its notes are locals: this game's `debug` has `getinfo` and `traceback`, but no `getupvalue` (log).
+- **BO7 Cut Content's camos by name** (log, 1911): `sat_camo_exotic_01`..`10` (cut from the game),
+  `sat_camo_pap_<map>_01`..`03` and `sat_camo_relic_<map>_01`..`03` (the maps' Pack-a-Punch camos), and
+  `sat_camo_pap_global_04`, also in another category.
+- **The Camos tab** is widget `0x362dd8d6deed5589` (`CamoCategories`), a grid of 2 rows filled column by column. The
+  Gunsmith fills the tile list and then calls `TAB[0xe48c3b2eb6514028]( menu, tab type, ... )`, which does nothing when
+  that tab is already open: coming back from a category, the list is new but the tab is not.
+- **Opening a tile:** the game asks `WEAPON_CAMO_CATEGORY[0x9a9d38f26b83d305]( controller, place - tiles before )`
+  (`0x6c9c8cfe88a4825e` gives "tiles before", 1 for Unlocked) and then `WEAPON_CAMO[0xcc8ead9ead6e2a32]( controller,
+  category )`, which fills `WEAPON_CAMO[0x5e80d963c7f29703]` and sets the grid's count. The `<` `>` arrows use
+  `0xe3f525aa32807849` and `0x3b7ace65b86ba5d5` on the game's own categories only.
 - `ACTIONS[0x52ba1b6fe5fa3c7b]( widget, controller, look )` gives a widget another look;
   `0x7ad14c6e7156b923` is the normal one.
 - **Watching a value:** `widget:AddDataSourceSubscriber( target, get_value_from_data, on_value )`.

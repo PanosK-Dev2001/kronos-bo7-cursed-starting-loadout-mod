@@ -17,7 +17,9 @@
 --   change_answers   function( answers, log_line, ... ): changes the list
 --                    "answers", which holds all the function returned. "..." is
 --                    what the game gave the function, often starting with the
---                    number of the player (controller).
+--                    number of the player (controller). Optional.
+--   before_call      optional, function( log_line, ... ): runs just before the
+--                    game function, with what the game gave it.
 --   game_hash        filled in by this file: game_hash( kind, name ) gives the
 --                    game's own hash of a name.
 --
@@ -90,13 +92,17 @@ do
 
     local function wrapper(...)
       if only_for ~= nil and (...) ~= only_for then return original_function(...) end
-      local answers = keep_all_results(original_function(...))
-      if not state.active then return unpack(answers, 1, answers.count) end
-      -- The fix gets a copy, so a fix that stops halfway changes nothing.
-      local changed_answers = keep_all_results(unpack(answers, 1, answers.count))
       -- Looked up every time: the fix's file may have been loaded again.
       local current_fix = fixes[fix_name]
       current_fix.game_hash = game_hash
+      if state.active and current_fix.before_call ~= nil then
+        local succeeded, error_message = pcall(current_fix.before_call, log_line, ...)
+        if not succeeded then log_line("ERROR before the call: " .. tostring(error_message)) end
+      end
+      local answers = keep_all_results(original_function(...))
+      if not state.active or current_fix.change_answers == nil then return unpack(answers, 1, answers.count) end
+      -- The fix gets a copy, so a fix that stops halfway changes nothing.
+      local changed_answers = keep_all_results(unpack(answers, 1, answers.count))
       local succeeded, error_message = pcall(current_fix.change_answers, changed_answers, log_line, ...)
       if succeeded then return unpack(changed_answers, 1, answers.count) end
       log_line("ERROR: " .. tostring(error_message))
