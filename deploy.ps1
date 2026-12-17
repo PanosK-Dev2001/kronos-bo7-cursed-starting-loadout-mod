@@ -4,8 +4,7 @@
 #   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
 #   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
 #   .\deploy.ps1 -TestEssence            also deploy the test tool that gives a lot of Essence (GSC)
-#   .\deploy.ps1 -TestBox                also deploy the test tool that makes every Mystery Box spin a Wonder Weapon (GSC)
-#   .\deploy.ps1 -TestKnife              also deploy the test tool that counts Ballistic Knives in 3000 box rolls (GSC)
+#   .\deploy.ps1 -TestBox                also deploy the Mystery Box test tool: Wonder Weapons / Ballistic Knife, switches in its script (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
 # Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
 # Lua files in the game that the repo no longer has are deleted there.
@@ -17,8 +16,7 @@ param(
     [switch]$MenuDiag,
     [switch]$ArmorDiag,
     [switch]$TestEssence,
-    [switch]$TestBox,
-    [switch]$TestKnife
+    [switch]$TestBox
 )
 $ErrorActionPreference = 'Stop'
 
@@ -68,10 +66,13 @@ if ($TestEssence) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\test_essence') 'test_essence'
 }
 if ($TestBox) {
-    Copy-Mod (Join-Path $PSScriptRoot 'tools\test_box_wonder_weapons') 'test_box_wonder_weapons'
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\test_box') 'test_box'
 }
-if ($TestKnife) {
-    Copy-Mod (Join-Path $PSScriptRoot 'tools\test_box_knife') 'test_box_knife'
+# The two box test tools before they became one (test_box).
+foreach ($oldTool in 'test_box_wonder_weapons', 'test_box_knife') {
+    if (Test-Path (Join-Path $modsDir $oldTool)) {
+        Write-Warning "Old test tool still installed, now part of test_box. Turn it off or delete it: $(Join-Path $modsDir $oldTool)"
+    }
 }
 # The mod's old name. Both copies on at once would do everything twice.
 $oldCopy = Join-Path $modsDir 'cursed_starting_loadout'

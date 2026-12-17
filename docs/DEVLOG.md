@@ -472,6 +472,8 @@ without breaking the quests.
 7. The Ballistic Knife came out of the Cursed box but never the standard one. The public game data shows why: Cursed
    has its own box, with the standard weapon list plus the knife. The user's decision: both the same. We put the
    standard list into the field the box reads at every spin.
+   Forcing the knife would skip the list, so a test tool counts knives in 3000 rolls with the box's own roll (0 with the mod,
+   26 in the Cursed list). Then the user asked to merge both box test tools into one, `tools/test_box`, a switch each.
 8. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
    GobbleGum HUD fix (see the table).
 

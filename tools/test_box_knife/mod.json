@@ -1,6 +1,0 @@
-{
-  "name": "Test Box Knife",
-  "author": "AmazzingKappa (PanosK-Dev2001)",
-  "version": "0.1",
-  "description": "Test tool, every Zombies mode. A few seconds into a match it rolls the Mystery Box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to kronos/test_box_knife/rolls_<mode>.json. Changes nothing in the game."
-}

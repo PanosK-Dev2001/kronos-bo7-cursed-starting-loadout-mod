@@ -53,7 +53,7 @@ Only `magicbox.gsc` reads the switch. To read before task 3.1: Scarab adds `play
 
 ## Every Zombies mode (the user's decision, 2026-12-16)
 
-The file starts in the every-Zombies-mode part of `init()`, next to the picked-up weapons, so the standard mode gets the map's Wonder Weapon from the box before the quest too. Directed mode turns the switch on for the whole match; there it is turned off as well. The quest scripts are the same in every mode (see the table above). The test tool `tools/test_box_wonder_weapons` also works in every Zombies mode.
+The file starts in the every-Zombies-mode part of `init()`, next to the picked-up weapons, so the standard mode gets the map's Wonder Weapon from the box before the quest too. Directed mode turns the switch on for the whole match; there it is turned off as well. The quest scripts are the same in every mode (see the table above). The test tool `tools/test_box` (then `tools/test_box_wonder_weapons`) also works in every Zombies mode.
 
 ## Main quests, upgrades and Easter eggs that need the Wonder Weapon (checked 2026-12-16)
 

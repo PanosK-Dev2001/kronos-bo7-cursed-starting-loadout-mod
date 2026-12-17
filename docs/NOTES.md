@@ -594,7 +594,7 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   use: Mantis `hash_415cacfc80d21aab`, Firefly `hash_e5db3b642aea010`, Locust `hash_4e5e12b8328b46fd`, Scarab
   `hash_4844829b9d56a021` (a way to name a hashed item: guess, compile, compare).
 - **A forced box result:** `level.var_a28a6b70b096f4e5` = an item name (without `itemspawnentry:`) replaces the roll;
-  the limit still applies. The game's training course uses it; our test tool `tools/test_box_wonder_weapons` too.
+  the limit still applies. The game's training course uses it; our test tool `tools/test_box` too (Wonder Weapons switch).
 - **Quests that need the Wonder Weapon** check it by name (`weapon.basename == "sat_ww_mantis_zm"` ...), so a box copy
   counts: main quest kills and shots (Firefly, Hornet, Mantis, Ruby), Scarab's Pack-a-Punch step, the Mantis
   upgrade (`charge_the_weapon`), Scarab's anvil Easter egg and challenges. Others wait for the quest itself:
