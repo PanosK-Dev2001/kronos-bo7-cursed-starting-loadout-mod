@@ -624,6 +624,11 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
   Damned, standard, with the test tool): the switch was off from 1 s and the map's own weapon came out of the box.
+- **A quest finished with a box copy in hand (log, Cursed, Mantis, with the test tool, 2026-12-17):** the first spin gave
+  `sat_ww_mantis_zm` (27 s, limit 1/1). The user kept it through the quest; the reward appeared at 8.6 min (2/1: the
+  quest spawns it itself, the box limit does not stop it), was picked up, and the limit went from 1 to 4 (the quest's +3
+  when done). After that, each pickup of a Mantis raised the count: 3/4, 4/4, 5/4. It seems a dropped and picked-up
+  weapon counts as a new copy; at or over the limit the box just rolls another weapon. The game's own counting, not ours.
 
 ## Test results (v0.1)
 
