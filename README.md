@@ -9,7 +9,7 @@ The normal Cursed modes, with a few improvements:
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
 - **Other ammo crate prices,** lower in Mister Peeks Mayhem.
-- **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
+- **GobbleGums drop their power-up in front of you, in every Zombies mode,** as in BO6, instead of starting it at once.
 - **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
   the Mystery Box comes with your attachments and camo.
 - **The map's own Wonder Weapon in the Mystery Box from the start, in every Zombies mode,** without
@@ -17,7 +17,7 @@ The normal Cursed modes, with a few improvements:
   except with Mister Peeks Mayhem.
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
-- **A tidier HUD** to go with that.
+- **A tidier HUD, in every Zombies mode:** the area name without the compass, and the self-revive icon on your portrait.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
 - **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
@@ -36,8 +36,8 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus, the GobbleGum HUD, weapons picked up from the ground and the
-  Mystery Box's Wonder Weapons change (see Menus, HUD, Weapons from the ground and Wonder Weapons in the Mystery Box).
+  matches are untouched; only the menus, the HUD, the power-up GobbleGums, weapons picked up from the ground and the
+  Mystery Box's Wonder Weapons change (see Menus, HUD, GobbleGums, Weapons from the ground and Wonder Weapons in the Mystery Box).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. So does a weapon you pick up from the ground. Everything else (Mystery Box,
@@ -110,7 +110,7 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - The game looks for a safe spot in front of you first, so the power-up shows up about a second
   later. With no safe spot (a wall, a ledge), it starts at once, as before.
 - Reign Drops and all other GobbleGums work as the game made them.
-- In the Cursed modes only. In every other mode GobbleGums work as in Black Ops 7.
+- In every Zombies mode: Cursed, standard and Survival (since 2026-12-17; before, Cursed only).
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
 
 ### Weapons from the ground
@@ -155,7 +155,7 @@ gave you a second gun at the Pack-a-Punch machine.
 
 ### HUD
 
-Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
+In every Zombies mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
 With any other theme you get the game's normal HUD. To have them with every theme, set
 `ONLY_WITH_AETHERIUM` to `false` (see Settings).
 

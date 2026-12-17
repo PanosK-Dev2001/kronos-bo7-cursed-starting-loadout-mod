@@ -4,7 +4,9 @@
 // Zombies loadout instead, with the player's full Zombie Build (all
 // attachments, even when Cursed Reimagined's "Zombie Builds = PaP" option is on).
 // You also start without an armor vest (a file of its own, see init()).
-// Every other mode is left untouched.
+// In every Zombies mode (see init()): weapons picked up from the ground use your
+// Zombie Build, the map's Wonder Weapon is in the Mystery Box, GobbleGums drop
+// their power-up in front of you, and the two HUD changes. Multiplayer is untouched.
 //
 // How (all confirmed in-game with the starting_loadout_diag test build):
 //  1. At spawn the game calls its "loadout built" callback with the player's
@@ -104,13 +106,20 @@ function init()
     // cursed_vanilla_plus_box_wonder_weapons.gsc.
     cvp_box_wonder_weapons::start();
 
+    // Also in every Zombies mode (the user's decision, 2026-12-17): GobbleGums that
+    // give a power-up drop it in front of you: cursed_vanilla_plus_power_up_gums.gsc.
+    cvp_power_up_gums::start();
+
+    // And the two HUD changes, still only with the Aetherium theme (the screen
+    // parts check that): the area name without the compass, and the self-revive
+    // icon on the portrait.
+    setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
+    setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
+
     if ( !cvp_is_cursed_mode() )
     {
         return;
     }
-    setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
-    setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
-
     level callback::add( #"player_spawned", &cvp_on_player_spawned );
     level thread cvp_hook_loadout_built_callback();
     level thread cvp_hook_add_base_attachments();
@@ -127,10 +136,6 @@ function init()
     // 150 Essence for a critical melee kill:
     // cursed_vanilla_plus_melee_essence.gsc.
     cvp_melee_essence::start();
-
-    // GobbleGums that give a power-up drop it in front of you:
-    // cursed_vanilla_plus_power_up_gums.gsc.
-    cvp_power_up_gums::start();
 
     // The Mystery Box gives the same weapons as in the standard mode:
     // cursed_vanilla_plus_box_wonder_weapons.gsc.

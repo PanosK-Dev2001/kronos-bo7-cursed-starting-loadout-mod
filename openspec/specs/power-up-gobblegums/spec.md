@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines what happens in the Cursed modes when a player uses a GobbleGum that gives a power-up, so that the player decides when to pick the power-up up.
+Defines what happens in every Zombies mode when a player uses a GobbleGum that gives a power-up, so that the player decides when to pick the power-up up.
 
 ## Requirements
 
 ### Requirement: The power-up drops in front of the player
-In the Cursed modes, using Kill Joy, Who's Keeping Score, Cache Back, On the House, Power Keg or Immolation Liquidation SHALL drop its power-up in front of the player, and SHALL NOT start its effect until a player picks it up.
+In every Zombies mode (Cursed, standard and Survival; the user's decision, 2026-12-17, before: the Cursed modes only), using Kill Joy, Who's Keeping Score, Cache Back, On the House, Power Keg or Immolation Liquidation SHALL drop its power-up in front of the player, and SHALL NOT start its effect until a player picks it up.
 
 #### Scenario: Kill Joy
 - **WHEN** a player uses Kill Joy on open ground
@@ -32,8 +32,12 @@ A use SHALL take one GobbleGum and give one power-up.
 - **THEN** one Cache Back is gone and one Max Ammo appears
 
 ### Requirement: Other GobbleGums and modes stay the same
-The mod SHALL NOT change other GobbleGums, or any GobbleGum outside the Cursed modes.
+The mod SHALL NOT change other GobbleGums, or any GobbleGum outside Zombies.
 
 #### Scenario: Standard mode
-- **WHEN** a player uses Kill Joy in a standard match
-- **THEN** Insta-Kill starts at once
+- **WHEN** a player uses Kill Joy in a standard or a Survival match
+- **THEN** Insta-Kill drops in front of the player, as in the Cursed modes
+
+#### Scenario: Other GobbleGums
+- **WHEN** a player uses Reign Drops or any GobbleGum not named above
+- **THEN** it works as the game made it

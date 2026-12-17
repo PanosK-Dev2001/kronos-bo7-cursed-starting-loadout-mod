@@ -5,7 +5,7 @@
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
-After v0.4 came the menu fixes and the GobbleGum HUD fixes, the only parts that also work outside the Cursed modes.
+After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes, the GobbleGum HUD fixes, the area name and self-revive icon, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons.
 
 ## Files
 
@@ -61,7 +61,7 @@ every name without knowing the engine.
 ## Timeline of one match
 
 ```
-t = 0       init()                              constants; Zombies check: debug log, picked-up weapons, box Wonder Weapons; Cursed check; register callbacks; start threads
+t = 0       init()                              constants; Zombies check: debug log, picked-up weapons, box Wonder Weapons, power-up GobbleGums, HUD switches; Cursed check; register callbacks; start threads
 t = 0       cvp_weapon_pickup_builds::start()   every Zombies mode: our function goes into the game's empty pickup slot
 t = 0       cvp_box_wonder_weapons::start()     every Zombies mode: starts the box watch below
 t ≈ 1 s     cvp_watch_the_box()                 the map's quest has turned the box switch on -> we turn it off (then every 1 s)
@@ -92,7 +92,7 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 41 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) and the box Wonder Weapons file. Stops outside Cursed modes; there switches the two HUD parts on, registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence, the power-up GobbleGums and the standard box weapon list |
+| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the two HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
 | `cvp_is_zombies_mode()` | 142 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
 | `cvp_is_cursed_mode()` | 147 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
 | `cvp_is_pistol( weapon_name )` | 155 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
@@ -290,7 +290,7 @@ look every second for the whole match.
 
 | Function | Line | Does |
 |---|---|---|
-| `start()` | 31 | Called once by `init()` if `level.cvp_power_up_gums_drop_in_front` is 1. Constants, starts `cvp_keep_power_up_gums_changed()`, registers `on_gobblegum_activated` for the log |
+| `start()` | 31 | Called once by `init()` in every Zombies mode; acts if `level.cvp_power_up_gums_drop_in_front` is 1. Constants, starts `cvp_keep_power_up_gums_changed()`, registers `on_gobblegum_activated` for the log |
 | `cvp_keep_power_up_gums_changed()` | 49 | Logs which of the six exist at the start. Then every second: reads the drop function (into a level field) and calls `cvp_change_gum_if_there()` for each of the six |
 | `cvp_gum_exists( gum_name )` | 81 | The entry is there and holds a function |
 | `cvp_change_gum_if_there( gum_name, our_use )` | 91 | Saves the game's function and puts ours in, if the entry is there and still holds the game's own function. If something else changed it after us (the Z-Tron arcade game), leaves it alone and logs it once |
@@ -534,7 +534,7 @@ looks maps up there by position; moving them could start the wrong map. A row ca
 
 Runs during the match, and only acts when our script has set the dvar
 `cvp_self_revive_icon_on_portrait` to 1 (setting
-`level.cvp_self_revive_icon_on_portrait`, Cursed modes only). The game still
+`level.cvp_self_revive_icon_on_portrait`, every Zombies mode). The game still
 decides when the icon shows.
 
 The card's scale is unknown and the game moves the icon back when its state
@@ -589,7 +589,7 @@ Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_
 
 Hides the compass at the top of the screen, except the name of the area. Runs
 only while our script has set the dvar `cvp_show_only_area_name` to 1 (setting
-`level.cvp_show_only_area_name`, Cursed modes only). The name is a text inside
+`level.cvp_show_only_area_name`, every Zombies mode). The name is a text inside
 the compass, so the file hides everything around it, part by part, every 50 ms:
 the game's animations can show a part again. It moves the name up, shows it for
 5 seconds when you enter another area, then fades it out. The game fills in the
@@ -785,7 +785,8 @@ that the first line (`menu part ready`) is missing if this file loads last.
    unchanged, so the worst case is the normal 1911 / knife.
 9. **Mode gate.** Nothing is installed outside the three Cursed modes. The menu fixes and the
    GobbleGum HUD fixes are the exception: they only touch menus and the HUD, and work everywhere. So are
-   picked-up weapons (the user's decision): every Zombies mode, never Multiplayer (`cvp_is_zombies_mode()`).
+   picked-up weapons, the box Wonder Weapons, the power-up GobbleGums and the two HUD changes (the user's
+   decisions): every Zombies mode, never Multiplayer (`cvp_is_zombies_mode()`).
 10. **Never lose the map's points change function.** Never store ours as the earlier one, and never act on
     an empty read of the slot. Keep what you read from the slot in a `level.` field, not in a local variable
     (one read as "not a function" while the slot held ours), and never name a variable `function_...`

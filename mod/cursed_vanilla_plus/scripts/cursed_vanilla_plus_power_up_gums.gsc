@@ -27,7 +27,7 @@
 
 #namespace cvp_power_up_gums;
 
-// Called once by init() in the main file, in the Cursed modes only.
+// Called once by init() in the main file, in every Zombies mode.
 function start()
 {
     if ( !istrue( level.cvp_power_up_gums_drop_in_front ) )

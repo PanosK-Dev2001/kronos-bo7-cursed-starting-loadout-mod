@@ -9,6 +9,8 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.
 The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
 Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
+So do the power-up GobbleGums that drop in front of you, the area name without the compass and the self-revive
+icon on the portrait (the user's decision, 2026-12-17; the two HUD changes still only with the Aetherium theme).
 Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
 So does the map's own Wonder Weapon in the Mystery Box before its quest
