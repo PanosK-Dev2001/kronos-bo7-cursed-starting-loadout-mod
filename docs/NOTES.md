@@ -618,6 +618,8 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   from the box's own `weaponitemspawnlist` or else `level.weaponmetadata[ "magicbox_settings" ].weaponitemspawnlist`).
   The user's decision (2026-12-16): the Cursed box gives the standard weapons, so we put the standard list in.
   Quests: the knife's other uses are damage only (`zombie_damage.gsc`, a Kowakujo enemy); none needs it from the box.
+  **Seen (test tool, Cursed, Paradox Junction, 2026-12-17):** 3000 rolls of each list with the box's own roll: the Cursed
+  list 26 Ballistic Knives, the standard list 0, and the list the box uses with the mod 0 (the same as standard).
 - **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
