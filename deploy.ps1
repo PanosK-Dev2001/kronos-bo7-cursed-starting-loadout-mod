@@ -6,7 +6,7 @@
 #   .\deploy.ps1 -UiInspector            also deploy the UI inspector (Lua UI mod, logs HUD and menu parts; settings in its file)
 #   .\deploy.ps1 -TestTools              also deploy the test tools: Wonder Weapons / Ballistic Knife / Essence, switches in its script (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
-# Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
+# Copied: mod.json, scripts/*.gsc, lua/*.lua and images/*.png (whichever the mod has).
 # Lua files in the game that the repo no longer has are deleted there.
 # The old compiled cache is deleted so Kronos rebuilds the scripts on the
 # next launch.
@@ -48,6 +48,11 @@ function Copy-Mod([string]$Source, [string]$Id) {
             Where-Object { -not (Test-Path (Join-Path (Join-Path $Source "lua") $_.Name)) } |
             ForEach-Object { Remove-Item $_.FullName -Force; Write-Host "Removed old file $($_.Name)" }
         Copy-Item (Join-Path $Source 'lua\*.lua') (Join-Path $dst 'lua') -Force
+    }
+    # Images (PNG): the Lua shows one by its file name
+    if (Test-Path (Join-Path $Source 'images')) {
+        New-Item -ItemType Directory -Force (Join-Path $dst 'images') | Out-Null
+        Copy-Item (Join-Path $Source 'images\*.png') (Join-Path $dst 'images') -Force
     }
     Write-Host "Deployed $Id -> $dst"
 }

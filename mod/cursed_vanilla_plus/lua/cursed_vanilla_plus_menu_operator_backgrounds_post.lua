@@ -27,6 +27,12 @@ do
     [149896] = "crew",                   -- THE WARDEN, place 10
     [98182] = "crew",                    -- T.E.D.D., place 11
   }
+  -- BO6 operators (no loot id): by name as the game shows it in English, the
+  -- BO6 tab's places (2026-12-17).
+  local BACKGROUND_BO6_OPERATORS = {
+    ["KLAUS"] = "crew",                  -- place 6 of the BO6 tab
+    ["BRUTUS"] = "crew",                 -- place 7 of the BO6 tab
+  }
   -- Red, green and blue, from 0 to 1. The screen shows it about 1.5 times as bright:
   -- this gives the crew's purple, about 116, 68, 120 of 255 on the screen.
   local PLAIN_BACKGROUND_COLOR = { r = 0.29, g = 0.15, b = 0.30 }
@@ -62,22 +68,43 @@ do
     return tile.cvp_plain_background
   end
 
-  -- After the game's choice: the look of the operator the tile shows now.
+  -- A BO6 operator's name to compare by: only its letters and digits, in capitals
+  -- (the game puts an invisible 0x1F byte before every name, and some end with a
+  -- space). nil for a BO7 operator.
+  local function bo6_name(operator)
+    if type(operator) ~= "table" or operator.lootIndex ~= nil then return nil end   -- BO7: has a lootIndex
+    local succeeded, name = pcall(function() return (rawget(_G, "Engine").Localize(operator.name)) end)
+    if not succeeded or type(name) ~= "string" then return nil end
+    return (string.upper(name):gsub("[^%w]", ""))
+  end
+
+  local background_by_bo6_name = {}
+  for name, look in pairs(BACKGROUND_BO6_OPERATORS) do
+    background_by_bo6_name[(string.upper(name):gsub("[^%w]", ""))] = look
+  end
+
+  -- After the game's choice: the look of the operator the tile shows now (the
+  -- tile keeps that operator in _operatorInfo).
   local function give_background(tile, log_line)
     local loot_id = tonumber(tile._operatorLootID)
     local look = loot_id and BACKGROUND_OPERATORS[loot_id]
+    if look == nil then
+      local name = bo6_name(tile._operatorInfo)
+      look = name and background_by_bo6_name[name]
+      loot_id = name or loot_id
+    end
     if look == "crew" then
       local crew_image = tile[key(CREW_IMAGE)]
       if crew_image == nil then
-        log_line("no crew image on the tile, for " .. loot_id)
+        log_line("no crew image on the tile, for " .. tostring(loot_id))
       else
         crew_image:SetVisible(true)
-        log_line("crew image for " .. loot_id)
+        log_line("crew image for " .. tostring(loot_id))
       end
     end
     if look == "plain" or tile.cvp_plain_background ~= nil then
       plain_background_of(tile):SetVisible(look == "plain")
-      if look == "plain" then log_line("plain background for " .. loot_id) end
+      if look == "plain" then log_line("plain background for " .. tostring(loot_id)) end
     end
   end
 
