@@ -203,11 +203,20 @@ do
   local built_names, built_count = {}, 0
   local waiting_built = {}   -- { widget, name, waited_ms }: logged with their place a moment later
 
+  -- follow_names, filled once xhash is there.
+  local function know_follow_names()
+    if next(follow_names) ~= nil then return end
+    for _, name in ipairs(FOLLOW_WIDGETS) do
+      local hash = to_hash(name)
+      if hash ~= nil then follow_names[tostring(hash)] = name end
+    end
+  end
+
   local function hook_widget_builder()
     local menu_builder = rawget(_G, "MenuBuilder")
     local original_build = get_field(menu_builder, "BuildRegisteredType")
     if type(original_build) ~= "function" then return false end
-    for _, name in ipairs(FOLLOW_WIDGETS) do follow_names[tostring(to_hash(name))] = name end
+    know_follow_names()
     menu_builder.BuildRegisteredType = function(widget_name, options, ...)
       local results = keep_all_results(original_build(widget_name, options, ...))
       if results[1] ~= nil then
@@ -252,14 +261,32 @@ do
     if snapshots >= MAX_SNAPSHOTS then return end
     snapshots = snapshots + 1
     log_line("=== snapshot " .. snapshots .. " (" .. reason .. "), weapon " .. tostring(current_weapon_name()) .. weapon_values_text())
-    local logged, nodes = walk(LUI.GetRoot(), region_text)
-    log_line("=== region: " .. logged .. " parts of " .. nodes .. " looked at")
-    for name, list in pairs(followed) do
-      for number, widget in ipairs(list) do
-        local on_screen = call_method(widget, "getParent") ~= nil
-        log_line("=== followed " .. follow_names[name] .. " #" .. number .. (on_screen and "" or " (not on a screen)"))
-        walk(widget, function(part, depth) return part_text(part, depth, rectangle_of(part)) end)
+    -- The same walk finds the followed widgets on the screen: a widget's id is its name.
+    -- The game can build a widget twice, one copy drawn and one kept off the screen (the
+    -- numeral boxes, 2026-12-17), and the copy built first need not be the drawn one.
+    know_follow_names()
+    local found = {}           -- { widget, name, drawn }
+    local seen = {}            -- widget -> true
+    local logged, nodes = walk(LUI.GetRoot(), function(part, depth)
+      local name = follow_names[tostring(get_field(part, "id"))]
+      if name ~= nil and not seen[part] then
+        seen[part] = true
+        found[#found + 1] = { widget = part, name = name, drawn = true }
       end
+      return region_text(part, depth)
+    end)
+    log_line("=== region: " .. logged .. " parts of " .. nodes .. " looked at")
+    for key, list in pairs(followed) do
+      for _, widget in ipairs(list) do
+        if not seen[widget] then
+          seen[widget] = true
+          found[#found + 1] = { widget = widget, name = follow_names[key], drawn = false }
+        end
+      end
+    end
+    for number, entry in ipairs(found) do
+      log_line("=== followed " .. entry.name .. " #" .. number .. (entry.drawn and ", on the screen" or ", built but not on the screen"))
+      walk(entry.widget, function(part, depth) return part_text(part, depth, rectangle_of(part)) end)
     end
     log_line("=== end of snapshot " .. snapshots)
   end
