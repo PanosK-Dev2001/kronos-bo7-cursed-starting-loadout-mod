@@ -52,7 +52,13 @@ function Copy-Mod([string]$Source, [string]$Id) {
     # Images (PNG): the Lua shows one by its file name
     if (Test-Path (Join-Path $Source 'images')) {
         New-Item -ItemType Directory -Force (Join-Path $dst 'images') | Out-Null
-        Copy-Item (Join-Path $Source 'images\*.png') (Join-Path $dst 'images') -Force
+        # Only pictures that changed: the game keeps the ones it shows open while it runs
+        Get-ChildItem (Join-Path $Source 'images') -Filter *.png | ForEach-Object {
+            $target = Join-Path (Join-Path $dst 'images') $_.Name
+            if (-not (Test-Path $target) -or (Get-FileHash $_.FullName).Hash -ne (Get-FileHash $target).Hash) {
+                Copy-Item $_.FullName $target -Force
+            }
+        }
     }
     Write-Host "Deployed $Id -> $dst"
 }

@@ -28,8 +28,9 @@
 --      each weapon list the game reads, with the game code that read it. Read from
 --      the places Kronos's own BO6 code uses (cod25\kronos\Assets\Lua\ui\LUIFPSCounter.lua).
 --   6. INPUT: the events the menus get (gamepad buttons, sticks, keys), only logged.
--- Set now for the operator screen (2026-12-17): its tiles are followed, with a snapshot
--- and the chain of widgets above a tile once they are built.
+-- Set now (2026-12-18) for the menus' top bar and the BO7 menu: snapshots of every
+-- text when a menu comes on top, with the chain of widgets above the texts in
+-- CHAIN_FOR_TEXTS, and the built widgets.
 --
 -- Log: Kronos's own log, cod25\poi_reg.log (rewritten at every game start).
 -- Every line starts with "[uii]".
@@ -54,7 +55,7 @@ do
   --    "0x9caf71225181fa24"  HudActiveWeapon: the Roman numeral boxes beside the ammo
   --    "0x2d83a37b2e55844a"  GobbleGumPack: the GobbleGum overview
   --    "0x830b559187400e41"  ButtonOperatorSelect: a tile of the operator select screen
-  local FOLLOW_WIDGETS = { "0x830b559187400e41" }
+  local FOLLOW_WIDGETS = {}
   -- A snapshot 2 s after a followed widget is built (at most this many times), with the
   -- chain of widgets above the newest one: where it sits on the screen.
   local SNAPSHOTS_AFTER_FOLLOWED_BUILT = 3
@@ -67,16 +68,20 @@ do
   local SNAPSHOT_ON_MENU_CHANGE = true
   local WAIT_AFTER_MENU_MS = 2000        -- menus animate in
   local TEXT_PARTS_ONLY = true           -- snapshots: every part with a text, anywhere, hidden too
+  -- With TEXT_PARTS_ONLY: for a text that has one of these in it, the chain of widgets
+  -- above it too (once per piece and snapshot), to find the part to hide. Set for the
+  -- top bar's level and XP widget and the mode box of the BO7 menu (2026-12-18).
+  local CHAIN_FOR_TEXTS = { "1000", "ROUND BASED", "Survive as long" }
 
   -- 5. Weapon lists.
-  local LOG_WEAPON_GRID = true           -- the picker grid's rows, each time they change
-  local LOG_WEAPON_LIST_READS = true     -- each weapon list the game reads, and who read it
+  local LOG_WEAPON_GRID = false          -- the picker grid's rows, each time they change
+  local LOG_WEAPON_LIST_READS = false    -- each weapon list the game reads, and who read it
   local MAX_LIST_READ_LINES = 120
 
   -- 6. Input: the events the game hands the menus (button presses, sticks). Each event
   -- name once; gamepad buttons with their fields, each different one once; stick
   -- movements of at least STICK_LOGGED, at most one every STICK_PAUSE_MS.
-  local LOG_INPUT = true
+  local LOG_INPUT = false
   local MAX_INPUT_LINES = 300
   local STICK_LOGGED = 0.5
   local STICK_PAUSE_MS = 300
@@ -87,7 +92,7 @@ do
   -- LOG_GAME_TAB_SWITCHES logs both answers (each different one once, with the file
   -- that asked); FORCE_GAME_TABS makes the first say yes everywhere and the second say
   -- yes only to the operator screen's two files.
-  local LOG_GAME_TAB_SWITCHES = true
+  local LOG_GAME_TAB_SWITCHES = false
   local FORCE_GAME_TABS = false          -- tested 2026-12-17: breaks both screens, keep off
   local TAB_ROW_SWITCH = "0xfb636265a05082e6"           -- LOADOUT
   local PROJECT_FILTER_SWITCH = "0x65b2cac5b9de3065"    -- CONDITIONS
@@ -341,6 +346,8 @@ do
   ---------------------------------------------------------------------------
   -- Snapshots
   ---------------------------------------------------------------------------
+  local log_parents   -- below
+
   local function snapshot(reason)
     if snapshots >= MAX_SNAPSHOTS then return end
     snapshots = snapshots + 1
@@ -351,15 +358,30 @@ do
     know_follow_names()
     local found = {}           -- { widget, name, drawn }
     local seen = {}            -- widget -> true
+    local chains, chained = {}, {}   -- texts whose chain of widgets is logged after the walk
     local logged, nodes = walk(LUI.GetRoot(), function(part, depth)
       local name = follow_names[tostring(get_field(part, "id"))]
       if name ~= nil and not seen[part] then
         seen[part] = true
         found[#found + 1] = { widget = part, name = name, drawn = true }
       end
-      return region_text(part, depth)
+      local line = region_text(part, depth)
+      local text = line and TEXT_PARTS_ONLY and text_of(part)
+      if text then
+        for _, piece in ipairs(CHAIN_FOR_TEXTS) do
+          if not chained[piece] and text:find(piece, 1, true) then
+            chained[piece] = true
+            chains[#chains + 1] = { part = part, piece = piece, text = text }
+          end
+        end
+      end
+      return line
     end)
     log_line("=== region: " .. logged .. " parts of " .. nodes .. " looked at")
+    for _, chain in ipairs(chains) do
+      log_line("=== widgets above the text \"" .. chain.text:sub(1, 60) .. "\" (" .. part_text(chain.part, 0, rectangle_of(chain.part)) .. ")")
+      log_parents(chain.part)
+    end
     for key, list in pairs(followed) do
       for _, widget in ipairs(list) do
         if not seen[widget] then
@@ -376,7 +398,7 @@ do
   end
 
   -- The chain of widgets above a widget, up to the root: id, name, place, children.
-  local function log_parents(widget)
+  log_parents = function(widget)
     local part, depth = call_method(widget, "getParent"), 1
     while part ~= nil and depth <= 20 do
       local children, child = 0, call_method(part, "getFirstChild")
