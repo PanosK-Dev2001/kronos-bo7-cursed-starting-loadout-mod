@@ -106,3 +106,4 @@ The user asked: does any quest need the Wonder Weapon to come from its own quest
 - `magicbox::setup_magicbox_weapons` puts the list into `level.var_54989577c4e434aa` while the map loads; every spin reads it from there. The standard list is `level.weaponmetadata[ "magicbox_settings" ].weaponitemspawnlist`.
 - We put the standard list in, checked every second in the Cursed modes, with its own setting. The standard list is a part of the Cursed one, so the spin's pictures are all there already.
 - Quests checked: the game's scripts use the Ballistic Knife only for damage (`zombie_damage.gsc`, a Kowakujo enemy). None needs it from the box.
+- Test: forcing the knife (`level.var_a28a6b70b096f4e5`) proves nothing, the box builds a forced item from its name after the roll and skips the list. The test tool rolls the lists with the box's own roll, `common_item::items_selectfromlist( list, 1 )`, which only picks from the list, 3000 times each.

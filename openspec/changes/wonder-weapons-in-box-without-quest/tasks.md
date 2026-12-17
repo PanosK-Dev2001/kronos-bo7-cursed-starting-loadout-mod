@@ -20,4 +20,5 @@
 
 - [x] 4.1 Find why the Ballistic Knife comes out of the Cursed box only (public game data) and check the quests
 - [x] 4.2 Put the standard weapon list into the box's field in the Cursed modes, with a setting and a log line
-- [ ] 4.3 Play Cursed: the log shows the list replaced, and many spins give no Ballistic Knife
+- [x] 4.3 Add a test tool (`tools/test_box_knife`, `-TestKnife`) that rolls the box's lists 3000 times and counts the knives: forcing the knife would skip the list (the forced result is built from its name after the roll)
+- [ ] 4.4 Play Cursed with the test tool: the log shows the list replaced, and the list the box uses gives no Ballistic Knife (the Cursed one about 30)
