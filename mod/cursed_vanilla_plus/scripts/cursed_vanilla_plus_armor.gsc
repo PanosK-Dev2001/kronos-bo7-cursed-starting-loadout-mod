@@ -7,7 +7,7 @@
 // Started by the main file, cursed_vanilla_plus.gsc. Steps aside when Cursed
 // Reimagined is on: it has its own start without armor.
 //
-// How (all confirmed in-game with the armor_wallbuy_diag test build, now in git history only):
+// How (all confirmed in-game with the armor_wallbuy_diag test build):
 //  1. Vest:   taken away after each spawn, until the player buys one.
 //  2. Prices: the game's price list has no level 1, so we add it, and level 2 and
 //             3 get our own price. Gold keeps the game's price.

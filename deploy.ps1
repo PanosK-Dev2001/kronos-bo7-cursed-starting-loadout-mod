@@ -1,5 +1,8 @@
 # Copies the mod from this repo into the Kronos mods folder.
 #   .\deploy.ps1                         deploy the mod
+#   .\deploy.ps1 -Diag                   also deploy the starting-loadout diagnostic (GSC)
+#   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
+#   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
 #   .\deploy.ps1 -UiInspector            also deploy the UI inspector (Lua UI mod, logs HUD and menu parts; settings in its file)
 #   .\deploy.ps1 -TestTools              also deploy the test tools: Wonder Weapons / Ballistic Knife / Essence, switches in its script (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
@@ -9,6 +12,9 @@
 # next launch.
 param(
     [string]$KronosDir = "D:\Games\Kronos BO7\cod25\kronos",
+    [switch]$Diag,
+    [switch]$MenuDiag,
+    [switch]$ArmorDiag,
     [switch]$TestTools,
     [switch]$UiInspector
 )
@@ -47,6 +53,15 @@ function Copy-Mod([string]$Source, [string]$Id) {
 }
 
 Copy-Mod (Join-Path $PSScriptRoot 'mod\cursed_vanilla_plus') 'cursed_vanilla_plus'
+if ($Diag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\starting_loadout_diag') 'starting_loadout_diag'
+}
+if ($MenuDiag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\loadout_menu_diag') 'loadout_menu_diag'
+}
+if ($ArmorDiag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\armor_wallbuy_diag') 'armor_wallbuy_diag'
+}
 if ($UiInspector) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\ui_inspector') 'ui_inspector'
 }

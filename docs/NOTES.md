@@ -3,8 +3,6 @@
 Findings from building and testing the mod (December 2026, Kronos BO7).
 Everything here was checked in-game with `tools/starting_loadout_diag` or the
 mod's own debug log, unless marked as a guess.
-The diagnostic tools named here (`starting_loadout_diag`, `loadout_menu_diag`, `armor_wallbuy_diag`) were
-removed from the repo on 2026-12-17, once their work was done; they are in the git history before that.
 
 ## How the starting weapons are handed out
 
