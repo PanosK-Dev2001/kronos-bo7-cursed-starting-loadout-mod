@@ -54,22 +54,22 @@ do
     91966,                               -- 17: ANDERSON
     135693,                              -- 18: HUNTER KILLER
     130129,                              -- 19: JAVELIN
-    135574,                              -- 20: ROOK
-    143692,                              -- 21: SPECTRE
-    92016,                               -- 22: VERMAAK
-    98140,                               -- 23: WEI LIN
-    123508,                              -- 24: SCORN
-    94415,                               -- 25: KAGAN
-    124262,                              -- 26: ATWOOD
+    143692,                              -- 20: SPECTRE
+    92016,                               -- 21: VERMAAK
+    98140,                               -- 22: WEI LIN
+    123508,                              -- 23: SCORN
+    94415,                               -- 24: KAGAN
+    124262,                              -- 25: ATWOOD
+    117220,                              -- 26: DORNE
     -- row 3
     149898,                              -- 27: BLACKJACK
-    117220,                              -- 28: DORNE
-    92061,                               -- 29: FALKNER
-    98769,                               -- 30: GRIMM
-    98980,                               -- 31: JURADO
-    98347,                               -- 32: RAZOR
-    99163,                               -- 33: ZAVERI
-    97029,                               -- 34: REAPER EWR-3
+    92061,                               -- 28: FALKNER
+    98769,                               -- 29: GRIMM
+    98980,                               -- 30: JURADO
+    98347,                               -- 31: RAZOR
+    99163,                               -- 32: ZAVERI
+    97029,                               -- 33: REAPER EWR-3
+    135574,                              -- 34: ROOK
     124934,                              -- 35: PHANTOM (grey balaclava)
     117515,                              -- 36: COMPETITOR, 21 skins
     117513,                              -- 37: COMPETITOR, 21 skins
