@@ -2,7 +2,8 @@
 
 The order of the operator select screen, the user's own choice (2026-12-17). The same day the three
 COMPETITORs of row 4 moved up beside the fourth, and THE REPLACER (twice) and TERRY CREWS went down to
-row 4; then the four COMPETITORs were put in this order. Not alphabetical, not the game's: keep it
+row 4; then the four COMPETITORs were put in this order. Later that day ROOK went from row 2 to the
+8th tile of row 3, and DORNE before BLACKJACK, which moved DORNE up to the end of row 2. Not alphabetical, not the game's: keep it
 when operators are added or the code changes.
 
 In the code: `OPERATOR_ORDER` in `mod/cursed_vanilla_plus/lua/cursed_vanilla_plus_menu_operators_post.lua`,
@@ -38,22 +39,22 @@ by loot id. Names below are as the game shows them in English.
 | 17 | ANDERSON | 91966 | |
 | 18 | HUNTER KILLER | 135693 | |
 | 19 | JAVELIN | 130129 | |
-| 20 | ROOK | 135574 | |
-| 21 | SPECTRE | 143692 | |
-| 22 | VERMAAK | 92016 | |
-| 23 | WEI LIN | 98140 | |
-| 24 | SCORN | 123508 | |
-| 25 | KAGAN | 94415 | |
-| 26 | ATWOOD | 124262 | |
+| 20 | SPECTRE | 143692 | |
+| 21 | VERMAAK | 92016 | |
+| 22 | WEI LIN | 98140 | |
+| 23 | SCORN | 123508 | |
+| 24 | KAGAN | 94415 | |
+| 25 | ATWOOD | 124262 | |
+| 26 | DORNE | 117220 | |
 | **Row 3** | | | |
 | 27 | BLACKJACK | 149898 | |
-| 28 | DORNE | 117220 | |
-| 29 | FALKNER | 92061 | |
-| 30 | GRIMM | 98769 | |
-| 31 | JURADO | 98980 | |
-| 32 | RAZOR | 98347 | |
-| 33 | ZAVERI | 99163 | |
-| 34 | REAPER EWR-3 | 97029 | |
+| 28 | FALKNER | 92061 | |
+| 29 | GRIMM | 98769 | |
+| 30 | JURADO | 98980 | |
+| 31 | RAZOR | 98347 | |
+| 32 | ZAVERI | 99163 | |
+| 33 | REAPER EWR-3 | 97029 | |
+| 34 | ROOK | 135574 | |
 | 35 | PHANTOM | 124934 | grey balaclava |
 | 36 | COMPETITOR | 117515 | 21 skins |
 | 37 | COMPETITOR | 117513 | 21 skins |
