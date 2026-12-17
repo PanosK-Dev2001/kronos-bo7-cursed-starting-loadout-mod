@@ -38,7 +38,7 @@ do
   ---------------------------------------------------------------------------
   local HIDE_EMPTY_SLOTS = true
   local HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY = true   -- the "Open" prompt under the slots, once every slot is empty
-  local BLOCK_OPEN_WHEN_ALL_EMPTY = true          -- D-pad left does nothing while every slot is empty
+  local BLOCK_OPEN_WHEN_ALL_EMPTY = true          -- D-pad left skips the empty GobbleGum menu and goes to the weapon
   local CENTRE_FRAME_ON_FIRST_THREE = true
 
   ---------------------------------------------------------------------------
@@ -312,12 +312,15 @@ do
   end
 
   ---------------------------------------------------------------------------
-  -- 4. D-pad left does nothing while every slot is empty. The game opens the
-  -- GobbleGum menu in LUI.GobbleGumLayer.TrapsInput( layer, event, ... ): a
+  -- 4. D-pad left skips the GobbleGum menu while every slot is empty. The game
+  -- opens the menu in LUI.GobbleGumLayer.TrapsInput( layer, event, ... ): a
   -- D-pad left press sets "menu open", without asking whether you have any
   -- GobbleGum (its keyboard key does ask). An empty menu then acts strangely
   -- once you pick a GobbleGum up. We wrap that function and keep that one
-  -- press from it. Everything else, the release too, goes to the game.
+  -- press from it. Its answer says who takes the press: true = the HUD, false =
+  -- the weapon (select fire, a double tap inspects). We answer false, so the
+  -- press goes to the weapon (answering true took it from the weapon, 2026-12-16).
+  -- Everything else, the release too, goes to the game.
   ---------------------------------------------------------------------------
   local gobblegum_layer, original_traps_input, our_traps_input
 
@@ -344,7 +347,7 @@ do
     local is_menu_open = get_field(gobblegum_layer, IS_MENU_OPEN)
     if type(is_menu_open) == "function" and is_menu_open(player) ~= false then return false end    -- open, or can't tell: the game's
     if not all_slots_empty(player) then return false end
-    log_line("D-pad left kept from the game: no GobbleGum to open")
+    log_line("D-pad left goes to the weapon: no GobbleGum to open")
     return true
   end
 
@@ -360,7 +363,7 @@ do
       end
       if state.active then
         local succeeded, block = pcall(is_open_press_to_block, layer, event)
-        if succeeded and block then return true end    -- true: the input was handled
+        if succeeded and block then return false end    -- false: not the HUD's, the weapon gets it
       end
       return original_traps_input(layer, event, ...)
     end

@@ -12,6 +12,11 @@ The normal Cursed modes, with a few improvements:
 - **GobbleGums drop their power-up in front of you,** as in BO6, instead of starting it at once.
 - **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
   the Mystery Box comes with your attachments and camo.
+- **The map's own Wonder Weapon in the Mystery Box from the start, in every Zombies mode,** without
+  doing its quest first. In Survival the box gives only the Ray Guns,
+  except with Mister Peeks Mayhem.
+- **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
+  take it out again. You can still pick it as your melee weapon.
 - **A tidier HUD** to go with that.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
@@ -31,8 +36,8 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus, the GobbleGum HUD and weapons picked up from the ground change
-  (see Menus, HUD and Weapons from the ground).
+  matches are untouched; only the menus, the GobbleGum HUD, weapons picked up from the ground and the
+  Mystery Box's Wonder Weapons change (see Menus, HUD, Weapons from the ground and Wonder Weapons in the Mystery Box).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
   Reimagined's "Zombie Builds = PaP" option is on. So does a weapon you pick up from the ground. Everything else (Mystery Box,
@@ -122,6 +127,27 @@ up gives you your Zombie Build of that weapon: its attachments, camo and everyth
   Pack-a-Punch machine, and weapons a quest or challenge puts on the ground (such as the relic pistol
   on Ruby and the Hornet Easter egg weapons with their charms).
 
+### Wonder Weapons in the Mystery Box
+
+Each map has its own Wonder Weapon. In Black Ops 7 the Mystery Box only gives it after you finish that
+weapon's quest; before that, the box gives the Ray Guns instead. With this mod the box can give the
+map's own Wonder Weapon from the start.
+
+- In **every Zombies mode**, the standard one too. Multiplayer is untouched.
+- **Survival is the other way round:** there the box never gives the map's own Wonder Weapon, only the Ray Gun
+  and the Ray Gun Mark II, also on the Locust lighthouse, which adds it without the mod. With **Mister Peeks Mayhem**
+  on, Survival is like the other modes: the map's own Wonder Weapon can come out.
+- The odds stay the game's own: a Wonder Weapon is rare, the map's own the rarest of them.
+- The box's limits stay too: before the quest, one Mantis, Locust or Hornet Wonder Weapon at a time and
+  two Ruby ones; Firefly and Scarab have no limit. The quests raise them as usual.
+- The quests still work and give their reward. Main quests, upgrades and Easter eggs that need the
+  Wonder Weapon accept one from the box. Steps that need the Wonder Weapon *quest* done still need it.
+- On Ashes of the Damned the quest's reward can't be picked up while you hold a Firefly Wonder Weapon
+  (the game's rule): swap the one from the box away first.
+- **Cursed box = standard box:** Cursed has its own box whose weapons are the standard ones plus the
+  Ballistic Knife. In the Cursed modes the box uses the standard list, so the Ballistic Knife is not in it.
+  No quest needs it from the box.
+
 ### Pack-a-Punch
 
 Fixes a bug of the game: in Mister Peeks Mayhem, akimbo pistols that you held as one pistol (select fire)
@@ -141,7 +167,7 @@ With any other theme you get the game's normal HUD. To have them with every them
 - **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
   you still have stay where they are, and a slot shows again when it gets a GobbleGum back.
   Once every slot is empty, the "Open" prompt under them goes too, and D-pad left no longer opens an
-  empty GobbleGum menu.
+  empty GobbleGum menu: it goes straight to your weapon (select fire, double tap to inspect).
 - **The START :: EQUIPPED frame** in the overview (Select during a match) covers the first three
   GobbleGums. The game drew it 88 pixels too far left and 5 too low, over two and a half GobbleGums.
 
@@ -225,6 +251,9 @@ Each setting is at the top of its file:
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
+| `level.cvp_box_map_wonder_weapons` in the same file | `1` | `0`: the Mystery Box gives the map's own Wonder Weapon only after its quest, as in Black Ops 7 (and Survival as in Black Ops 7 too) |
+| `level.cvp_box_same_weapons_as_standard` in the same file | `1` | `0`: in Cursed the box also gives the Ballistic Knife, as in Black Ops 7 |
+| `level.cvp_box_survival_only_ray_guns` in the same file | `1` | `0`: in Survival the box can give the map's own Wonder Weapon, as in Black Ops 7. With Mister Peeks Mayhem it always can |
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
@@ -238,7 +267,7 @@ Each setting is at the top of its file:
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators with their ids to the log, to find the id of one |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
-| `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums |
+| `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |
 | `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
@@ -251,6 +280,7 @@ Each setting is at the top of its file:
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both |
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
 | `tools/test_essence/` | Test tool: a lot of Essence, to check prices. Not part of the mod |
+| `tools/test_box/` | Test tool, every Zombies mode, two switches at the top of its script (1 = on). **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_box/rolls_<mode>.json` |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

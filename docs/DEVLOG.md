@@ -420,6 +420,7 @@ START :: EQUIPPED frame over the first three GobbleGums (it covered about two an
 | After all slots were empty and a GobbleGum came back, the D-pad up / down hint stayed on the screen | We had hidden it with the Open prompt, thinking it was a keyboard prompt. It is the open menu's hint, see-through while the menu is closed, and our "hide" wrote down 1 instead of its 0, so "show" made it visible. Now we never touch it, and "hide" keeps an alpha of 0 as 0 |
 | Our "ready" lines never reached the log: our file runs before the log file loads | Lines wait until the log is there |
 | The game opens the GobbleGum menu on D-pad left with no GobbleGum (its keyboard key checks) | Wrap `LUI.GobbleGumLayer.TrapsInput` and keep that one press from the game while every slot is empty |
+| With every slot empty, select fire and inspect (D-pad left) stopped working (user, 2026-12-16) | Our wrapper answered `true`, "the HUD keeps this press", so the weapon never got it. In the game, the first press opens the menu and the second goes to the weapon; with no menu, every press was kept. Now it answers `false`: the menu stays shut and the press goes to the weapon |
 
 ## 2026-12-15 and 16: Weapons from the ground get your Zombie Build (branch `feature/picked-up-weapons-use-zombie-build`)
 
@@ -445,3 +446,43 @@ have a Zombie Build for it. Give the player their build instead.
 | Rebuilding a Pack-a-Punched weapon would lose its Pack-a-Punch parts (the 1911's explosive rounds live in the weapon) | Pack-a-Punched weapons and those from the machine stay as they are |
 | Ruby's relic challenge puts a pistol on the ground without a quest mark and remembers that exact weapon | Only dropped weapons (with the game's dropped-weapon info) change; the relic weapon is also left alone by name |
 | Testing a weapon without a build seemed to need hours at the box | A wall weapon goes through the same check: buy it, drop it, pick it up |
+
+## 2026-12-16: The map's Wonder Weapon in the Mystery Box before its quest (branch `feature/wonder-weapons-in-box-without-quest`)
+
+### The goal
+In Black Ops 7 the Mystery Box gives a map's own Wonder Weapon only after its quest. Let the box give it from the start,
+without breaking the quests.
+
+### How it went
+1. Read `magicbox.gsc`: one switch hides the map's weapon, and a limit per weapon. Searched every script that sets the
+   switch or raises a limit: the six quests, Directed mode, Locust survival, a Firefly event.
+2. Log only first (Mantis, Cursed): the quest turns the switch on 1 s in; the Mantis limit is 1 before the quest.
+3. Turned the switch off every second with the game's own function. The Mantis Wonder Weapon came out of the box before
+   the quest, without help. The user's decision: every Zombies mode, as with weapons from the ground.
+4. The user asked whether a quest needs the weapon to come from its quest. Read every main quest, upgrade and Easter egg
+   of the six maps: they check the weapon by name, or wait for the quest itself. One catch: Firefly's reward can't be
+   taken while holding a Firefly Wonder Weapon (the game's rule).
+5. A test tool for luck: first it made every spin a Wonder Weapon roll, which gave Ray Guns and legendary weapons. Then it
+   forced the map's own weapon with the box's own field. With the names of all six limits in the log: none blocks a
+   map's own weapon. Scarab (Cursed) and Firefly (standard) came out too.
+6. The user's decision: Survival keeps the map's Wonder Weapon out, Ray Guns only. There the switch is never on without
+   the mod (no quest runs), so we turn it on instead. The test tool makes every spin a Wonder Weapon roll there.
+   Standard Survival and Cursed Survival: Ray Guns only (log). Then, the user's decision: not with Mister Peeks Mayhem.
+   In Survival Mayhem is only a rule, so the box asks `cvp_mister_peeks_mayhem::is_on()` every second.
+7. The Ballistic Knife came out of the Cursed box but never the standard one. The public game data shows why: Cursed
+   has its own box, with the standard weapon list plus the knife. The user's decision: both the same. We put the
+   standard list into the field the box reads at every spin.
+   Forcing the knife would skip the list, so a test tool counts knives in 3000 rolls with the box's own roll (0 with the mod,
+   26 in the Cursed list). Then the user asked to merge both box test tools into one, `tools/test_box`, a switch each.
+8. On the way, the user found select fire and inspect (D-pad left) dead with every GobbleGum slot empty: a bug of our
+   GobbleGum HUD fix (see the table).
+
+### Pitfalls and their fixes
+
+| Pitfall | Fix |
+|---|---|
+| The first test tool made every spin a Wonder Weapon roll, but it gave mostly Ray Guns and legendary weapons | Inside that roll the box picks by weight, and a pick at its limit or already held rolls again from the normal weapons. The tool now forces the map's own weapon (`level.var_a28a6b70b096f4e5`, as the training course does) |
+| The log could name only 4 of the 9 limits (the names are hashed), so two `0/0` looked like Scarab and Ruby blocked | Guessed the names (`zm_sat_item_weapon_ww_<map>`), compiled them and compared the hashes: all matched. Ruby's limit is 2, Scarab has none |
+| Each mode keeps only its last log, so a day of maps left one match to read | Test one map per mode, or read the log after each match |
+| `perl s/(...)\d+/$1$m{$1}/`: inside the replacement `$1` is already the new match's, so the line numbers came out empty | Save the name in a variable before the substitution |
+| A Perl replacement wrote `$N7` meaning "line break, then 7.": Perl read it as a variable `$N7` and the step ran into the one before | Write `${N}7`, and read the result back |
