@@ -620,6 +620,16 @@ From the public copy of the game's scripts (`magicbox.gsc`, the six maps' quest 
   Quests: the knife's other uses are damage only (`zombie_damage.gsc`, a Kowakujo enemy); none needs it from the box.
   **Seen (test tool, Cursed, Paradox Junction, 2026-12-17):** 3000 rolls of each list with the box's own roll: the Cursed
   list 26 Ballistic Knives, the standard list 0, and the list the box uses with the mod 0 (the same as standard).
+- **Nothing else changes with the standard list in Cursed** (checked 2026-12-17 in the public data, for the user's
+  question about the map-only Ultra weapons of Totenreich, Kowakujo and Rex Infernus). The standard box list
+  (`hash_337bdd61e4585be`) and the Cursed one (`hash_ae08efc47d42818`) share the same seven sub-lists with the same
+  weights; only the misc one differs, and `..._misc_list_r_mod` is `..._misc_list` entry for entry (same weights,
+  same two entries without a weight) plus the Ballistic Knife: 55 against 56 weapons. The per-map item list files
+  (`itemspawnlist/hashed/zm_sat_<map>.json`) replace none of these lists, and the per-map Wonder Weapon lists are
+  the same in both boxes (Ray Gun, Ray Gun Mark II, the map's own). The box's other lists (support, equipment,
+  Wonder Weapons, misc, the map's extra list) are not touched by this change.
+  How the names were matched: the data keys lists by the game's FNV-1a hash (start `0x47F5817A5EF961BA`, prime
+  `0x100000001B3`, lowercase, 63 bits) of `itemspawnlist:<name>`, and items of `itemspawnentry:<name>`.
 - **Seen in Survival (log):** standard Survival on Astra Malorum and Cursed Survival on Paradox Junction: `Ray Guns only`
   from 0 s, and the box gave a Ray Gun and a Ray Gun Mark II.
 - **Seen with the mod (log):** Mantis (Cursed, no test tool), Scarab (Rex Infernus, Cursed) and Firefly (Ashes of the
