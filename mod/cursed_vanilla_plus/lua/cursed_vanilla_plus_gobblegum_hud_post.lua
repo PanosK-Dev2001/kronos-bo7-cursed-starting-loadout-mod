@@ -14,6 +14,8 @@
 --      file says (the overview in a match: 870 instead of 695), the row moves
 --      and the frame does not. We move the frame over the first three, and
 --      centre it on them up and down too (it sat 5 low, on the pack's border).
+--      Its "START :: EQUIPPED" text stayed behind too, and touched the frame: we
+--      centre it above the second GobbleGum, a little above the frame (2026-12-17).
 --
 -- What we learned in a match (poi_reg.log, 2026-12-15):
 --   - A slot's data says which GobbleGum is in it. An empty slot holds the
@@ -40,6 +42,8 @@ do
   local HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY = true   -- the "Open" prompt under the slots, once every slot is empty
   local BLOCK_OPEN_WHEN_ALL_EMPTY = true          -- D-pad left skips the empty GobbleGum menu and goes to the weapon
   local CENTRE_FRAME_ON_FIRST_THREE = true
+  local CENTRE_LABEL_ON_FIRST_THREE = true        -- the "START :: EQUIPPED" text over the frame, above the second GobbleGum
+  local LABEL_GAP_ABOVE_FRAME = 5                 -- screen pixels (on 1920 x 1080) between the text's box and the frame; the game had -1
 
   ---------------------------------------------------------------------------
   -- Names in the game (all hashed: the real names come from the public dump
@@ -53,6 +57,7 @@ do
   -- Not touched: "0xbd508949ec3104f9" in SLOT_LIST_WIDGET is the D-pad up / down hint beside the
   -- slots. The game shows it only while the GobbleGum menu is open (see the devlog, 2026-12-15).
   local ROW = "0xda540426d753409c"                -- the row of GobbleGums, next to the frame in its parent
+  local LABEL = "0x00c5df7b7eff8b6a"              -- the "START :: EQUIPPED" text, next to the frame in its parent (GobbleGumPack)
   local SLOT_GOBBLEGUM = "0x83cf8e8f9081468b"     -- in a slot's data: which GobbleGum is in it
   -- In the game's global table GOBBLEGUM:
   local NO_GOBBLEGUM = "0x145efcb6929e31e1"       -- the value SLOT_GOBBLEGUM has when the slot is empty
@@ -262,8 +267,52 @@ do
   end
 
   ---------------------------------------------------------------------------
-  -- 3. Centre the frame on the first three GobbleGums.
+  -- 3. Centre the frame on the first three GobbleGums, and its label above them.
   ---------------------------------------------------------------------------
+  -- Moves a widget by a distance in screen pixels. Its place in its parent is not
+  -- in screen pixels (the screen may scale it), so the distance is scaled first.
+  -- False when the widget has no place we can use.
+  local function move_on_screen(widget, rectangle, distance, distance_down)
+    local place = call_method(widget, "GetAnchorsAndPosition")
+    if type(place) ~= "table" or type(place.left) ~= "number" or type(place.right) ~= "number" or type(place.top) ~= "number"
+      or type(place.bottom) ~= "number" or place.right - place.left < 1 or place.bottom - place.top < 1 then return false end
+    local scale = (rectangle.right - rectangle.left) / (place.right - place.left)
+    local scale_down = (rectangle.bottom - rectangle.top) / (place.bottom - place.top)
+    if scale <= 0 or scale_down <= 0 then return false end
+    local move, move_down = distance / scale, distance_down / scale_down
+    call_method(widget, "SetAnchorsAndPosition", place.leftAnchor, place.rightAnchor, place.topAnchor, place.bottomAnchor,
+      place.left + move, place.right + move, place.top + move_down, place.bottom + move_down)
+    return true
+  end
+
+  -- The "START :: EQUIPPED" text: the game centres it on the frame's first place,
+  -- so it stays behind when we move the frame, and its box touches the frame (the
+  -- tail of the Q reaches inside). We centre it on the first three GobbleGums, so
+  -- above the second one, and keep it LABEL_GAP_ABOVE_FRAME above the frame. The
+  -- text is centred in its box, so the box's middle is the text's middle.
+  local function place_label(entry, parent, first_three, frame_rectangle)
+    local label = get_field(parent, LABEL)
+    local label_rectangle = measure(label)
+    if label_rectangle == nil then return end
+    local distance = (first_three.left + first_three.right - label_rectangle.left - label_rectangle.right) / 2
+    local distance_down = (frame_rectangle.top - LABEL_GAP_ABOVE_FRAME) - label_rectangle.bottom
+    local text = "label " .. describe(label_rectangle) .. string.format(", %.0f off to the side, %.0f up or down", distance, distance_down)
+    if text ~= entry.label_last_logged then
+      entry.label_last_logged = text
+      log_line(text)
+    end
+    if math.abs(distance) <= SMALL_DIFFERENCE and math.abs(distance_down) <= SMALL_DIFFERENCE then
+      entry.label_moves = 0
+      return
+    end
+    entry.label_moves = entry.label_moves or 0
+    if entry.label_moves >= MAX_MOVES_IN_A_ROW then return end    -- something keeps moving it back: leave it
+    if move_on_screen(label, label_rectangle, distance, distance_down) then
+      entry.label_moves = entry.label_moves + 1
+      log_line(string.format("label moved by %.0f to the side, %.0f down (screen pixels)", distance, distance_down))
+    end
+  end
+
   local function centre_frame(entry)
     local frame = entry.widget
     local parent = call_method(frame, "getParent")
@@ -281,6 +330,7 @@ do
     local first_three = { left = gobblegums[1].left, right = gobblegums[3].right,
       top = math.min(gobblegums[1].top, gobblegums[2].top, gobblegums[3].top),
       bottom = math.max(gobblegums[1].bottom, gobblegums[2].bottom, gobblegums[3].bottom) }
+    if CENTRE_LABEL_ON_FIRST_THREE then place_label(entry, parent, first_three, frame_rectangle) end
 
     -- How far the frame's middle is from the middle of the first three: to the
     -- right, and down.
@@ -296,19 +346,10 @@ do
       return
     end
     if entry.moves >= MAX_MOVES_IN_A_ROW then return end    -- something keeps moving it back: leave it
-
-    -- Its place in its parent is not in screen pixels: the screen may scale it.
-    local place = call_method(frame, "GetAnchorsAndPosition")
-    if type(place) ~= "table" or type(place.left) ~= "number" or type(place.right) ~= "number" or type(place.top) ~= "number"
-      or type(place.bottom) ~= "number" or place.right - place.left < 1 or place.bottom - place.top < 1 then return end
-    local scale = (frame_rectangle.right - frame_rectangle.left) / (place.right - place.left)
-    local scale_down = (frame_rectangle.bottom - frame_rectangle.top) / (place.bottom - place.top)
-    if scale <= 0 or scale_down <= 0 then return end
-    local move, move_down = distance / scale, distance_down / scale_down
-    call_method(frame, "SetAnchorsAndPosition", place.leftAnchor, place.rightAnchor, place.topAnchor, place.bottomAnchor,
-      place.left + move, place.right + move, place.top + move_down, place.bottom + move_down)
-    entry.moves = entry.moves + 1
-    log_line(string.format("frame moved by %.1f to the side, %.1f down", move, move_down))
+    if move_on_screen(frame, frame_rectangle, distance, distance_down) then
+      entry.moves = entry.moves + 1
+      log_line(string.format("frame moved by %.0f to the side, %.0f down (screen pixels)", distance, distance_down))
+    end
   end
 
   ---------------------------------------------------------------------------

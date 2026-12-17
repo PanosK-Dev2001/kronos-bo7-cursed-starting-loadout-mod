@@ -6,7 +6,7 @@
 // You also start without an armor vest (a file of its own, see init()).
 // In every Zombies mode (see init()): weapons picked up from the ground use your
 // Zombie Build, the map's Wonder Weapon is in the Mystery Box, GobbleGums drop
-// their power-up in front of you, and the two HUD changes. Multiplayer is untouched.
+// their power-up in front of you, and the HUD changes. Multiplayer is untouched.
 //
 // How (all confirmed in-game with the starting_loadout_diag test build):
 //  1. At spawn the game calls its "loadout built" callback with the player's
@@ -51,6 +51,7 @@ function init()
     level.cvp_debug = 1;    // 1 = write cod25/kronos/cursed_vanilla_plus/debug_<mode>.json
     level.cvp_self_revive_icon_on_portrait = 1;    // 1 = the self-revive icon sits on the character portrait, 0 = next to the armor plates
     level.cvp_show_only_area_name = 1;    // 1 = hide the compass and show the name of an area when you enter it, 0 = the normal compass
+    level.cvp_bright_weapon_slot_numerals = 1;    // 1 = the Roman numeral boxes I and II beside the ammo get the bright colour piece box III has, 0 = as the game draws them
     level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
     level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
     level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
@@ -87,6 +88,7 @@ function init()
     // Off first, so no other mode keeps the 1 of an earlier match.
     setdvar( "cvp_self_revive_icon_on_portrait", "0" );
     setdvar( "cvp_show_only_area_name", "0" );
+    setdvar( "cvp_bright_weapon_slot_numerals", "0" );
     if ( !cvp_is_zombies_mode() )
     {
         return;
@@ -115,6 +117,9 @@ function init()
     // icon on the portrait.
     setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
     setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
+    // With every HUD theme (2026-12-17): the Roman numeral boxes beside the ammo
+    // all as bright: lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua.
+    setdvar( "cvp_bright_weapon_slot_numerals", level.cvp_bright_weapon_slot_numerals ? "1" : "0" );
 
     if ( !cvp_is_cursed_mode() )
     {

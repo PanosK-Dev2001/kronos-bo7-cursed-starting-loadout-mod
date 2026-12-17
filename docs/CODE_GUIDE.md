@@ -28,7 +28,8 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
-| `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame, in every Zombies mode |
+| `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame and its text, in every Zombies mode |
+| `lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua` | Makes the Roman numeral boxes I and II beside the ammo as bright as box III, in every Zombies mode |
 | `lua/cursed_vanilla_plus_area_name_post.lua` | Hides the compass, but keeps the name of the area |
 | `lua/cursed_vanilla_plus_hud_theme_post.lua` | Tells the icon and area name parts if the HUD theme is Aetherium |
 | `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | The debug log of all Lua parts. Changes nothing in the game |
@@ -92,7 +93,7 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 41 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon and area name parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the two HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
+| `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the three HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
 | `cvp_is_zombies_mode()` | 142 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
 | `cvp_is_cursed_mode()` | 147 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
 | `cvp_is_pistol( weapon_name )` | 155 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
@@ -565,25 +566,47 @@ and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
 Two GobbleGum fixes, in every Zombies mode and with every HUD theme. The file catches two widgets when the
 game builds them (`MenuBuilder.BuildRegisteredType`): the slot list on the match HUD (`ZMGobbleGumModalList`)
 and the START :: EQUIPPED frame (`GobbleGumStartEquipped`). Every 100 ms it hides empty slots and centres
-each frame on the first three GobbleGums of its row.
+each frame on the first three GobbleGums of its row, and its START :: EQUIPPED text (`0x00c5df7b7eff8b6a`, a sibling of the frame) above them.
 
 | Function | Does |
 |---|---|
 | `log_line( message )` | Passes a line to the shared log, at most 200 per match. Lines from before the log file is loaded wait for it |
 | `to_hash`, `get_field`, `call_method`, `keep_all_results` | Helpers: read or call game things without ever throwing |
 | `measure( widget )`, `describe( rectangle )` | Where a widget really is on the screen; write it in the log |
+| `move_on_screen( widget, rectangle, distance, distance_down )` | Moves a widget by screen pixels: scales the distance to its own units first (the screen may scale it). False when it has no usable place |
+| `place_label( entry, parent, first_three, frame_rectangle )` | Centres the START :: EQUIPPED text on the first three GobbleGums (so above the second) with its bottom `LABEL_GAP_ABOVE_FRAME` above the frame. The game centres it on the frame's first place, so it stayed behind and the tail of the Q reached inside the frame. Gives up after 20 moves in a row |
 | `children_of( widget )`, `keep( list, entry )` | A widget's children in order; keep at most 6 caught widgets of a kind |
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the slot list (with its player) and the frames |
 | `slot_has_gobblegum( slot, player )` | true / false / nil (can't tell). Asks the game's own check (`GOBBLEGUM`, `0xc1dbbf2e5176f527`), else compares the slot's GobbleGum with the game's "no GobbleGum" value |
 | `hide( widget )`, `show( widget )` | Make a slot or prompt see-through (its own alpha kept first, also 0, set again every check); give that alpha back |
 | `hide_empty_slots()` | Every check: hides each empty slot and shows a slot that has a GobbleGum again; slots are never moved. When every slot is empty, also hides the "Open" prompt (`0x5f77d88236631736`). The D-pad up / down hint beside the slots (`0xbd508949ec3104f9`) is never touched: the game shows it only while the menu is open |
-| `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). More than 1.5 off: moves the frame by the difference, side to side and up and down, in its own units (the screen may scale it). Gives up after 20 moves in a row |
+| `centre_frame( entry )` | Measures the frame and the first three GobbleGums (sorted from left to right). Calls `place_label` first. More than 1.5 off: moves the frame by the difference, side to side and up and down, with `move_on_screen`. Gives up after 20 moves in a row |
 | `all_slots_empty( player )` | The player's newest slot list has slots, and every one is empty |
 | `is_open_press_to_block( layer, event )` | A D-pad left press, the GobbleGum menu closed, every slot empty: logs it and says skip the menu |
 | `hook_open_button()` | Wraps `LUI.GobbleGumLayer.TrapsInput`, where the game opens the menu on D-pad left without asking whether you have a GobbleGum (its keyboard key does ask). That one press skips the game's function and gets `false` (not the HUD's), so it reaches the weapon: select fire, a double tap inspects. `true` would take it from the weapon too (2026-12-16). Everything else, the release too, goes to the game |
 | `state.stop()` | Undoes both wrappers and shows hidden slots again when the file is loaded again |
 
-Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY` and `CENTRE_FRAME_ON_FIRST_THREE`.
+Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` (needs the first), `BLOCK_OPEN_WHEN_ALL_EMPTY`, `CENTRE_FRAME_ON_FIRST_THREE`, `CENTRE_LABEL_ON_FIRST_THREE` and `LABEL_GAP_ABOVE_FRAME`.
+
+## Functions: `cursed_vanilla_plus_weapon_slot_numerals_post.lua`
+
+The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode and with every HUD theme,
+while our script has set the dvar `cvp_bright_weapon_slot_numerals` to 1 (setting `level.cvp_bright_weapon_slot_numerals`).
+The game's widget `HudActiveWeapon` (`0x9caf71225181fa24`) draws each box as three parts: the box in the rarity colour
+at 40 percent, the numeral, and a small piece in the full rarity colour on the box's left edge. The game shows box III's
+piece (`0xcc78ab6175bb65bb`) but hides those of boxes I (`0x103cc972c3535ea9`) and II (`0x6e181d2f481b0b91`): each
+follows a different setting. So box III looked brighter (found with `tools/hud_numeral_diag`, 2026-12-17). We only make
+the two pieces visible; the game still colours them and fades them with the selected box.
+
+| Function | Does |
+|---|---|
+| `log_line`, `to_hash`, `get_field`, `call_method`, `keep_all_results` | The same helpers as in the GobbleGum HUD file (at most 100 lines) |
+| `read_switch()` | true while the dvar is 1 |
+| `describe( part )` | "shown 1.00", "hidden" or "-", for the log |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch `HudActiveWeapon` (at most 6 kept) |
+| `brighten( entry )` | Every 100 ms: the piece of box I and of box II is visible exactly while its numeral (`0x2404156586a83911`, `0xf771aff3d07c0099`) is: no weapon in that slot, no piece. Logs when a piece shows or hides |
+| `undo()` | Switched off (another mode, or the file loaded again): hides the pieces we showed |
+| `state.stop()` | Undoes the wrapper and the pieces when the file is loaded again |
 
 ## Functions: `cursed_vanilla_plus_area_name_post.lua`
 

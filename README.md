@@ -17,11 +17,12 @@ The normal Cursed modes, with a few improvements:
   except with Mister Peeks Mayhem.
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
-- **A tidier HUD, in every Zombies mode:** the area name without the compass, and the self-revive icon on your portrait.
+- **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
+  and the Roman numeral boxes beside the ammo all as bright.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, and the BO6 camos under their own name.
 - **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
-  circle, and the START :: EQUIPPED frame sits on the first three GobbleGums.
+  circle, and the START :: EQUIPPED frame and its text sit on the first three GobbleGums.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -162,6 +163,10 @@ With any other theme you get the game's normal HUD. To have them with every them
 - **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 
+**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
+HUD theme: the box of the weapon in your hands lights up in its rarity colour, equally bright for every slot. The
+game drew box III brighter: only box III got the small full-colour piece on its left edge. Boxes I and II get it too now.
+
 **GobbleGums,** in every Zombies mode and with every HUD theme:
 
 - **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
@@ -170,6 +175,8 @@ With any other theme you get the game's normal HUD. To have them with every them
   empty GobbleGum menu: it goes straight to your weapon (select fire, double tap to inspect).
 - **The START :: EQUIPPED frame** in the overview (Select during a match) covers the first three
   GobbleGums. The game drew it 88 pixels too far left and 5 too low, over two and a half GobbleGums.
+  Its "START :: EQUIPPED" text sits centred above the second GobbleGum, clear of the frame (the game
+  left it behind, with the tail of the Q inside the frame).
 
 ### Menus
 
@@ -248,6 +255,7 @@ Each setting is at the top of its file:
 | `level.cvp_debug` | `1` | Writes a log per mode to `cod25/kronos/cursed_vanilla_plus/debug_<mode>.json` |
 | `level.cvp_self_revive_icon_on_portrait` in `scripts/cursed_vanilla_plus.gsc` | `1` | `0` leaves the self-revive icon next to the armor plates |
 | `level.cvp_show_only_area_name` in the same file | `1` | `0` keeps the normal compass |
+| `level.cvp_bright_weapon_slot_numerals` in the same file | `1` | `0`: the Roman numeral boxes I and II stay dimmer than III, as in Black Ops 7 |
 | `level.cvp_critical_melee_kill_essence` in the same file | `150` | Essence for a critical melee kill, before Double Points; `130` is the game's own amount |
 | `level.cvp_power_up_gums_drop_in_front` in the same file | `1` | `0`: GobbleGums start their power-up at once, as in Black Ops 7 |
 | `level.cvp_picked_up_weapons_use_zombie_build` in the same file | `1` | `0`: weapons picked up from the ground stay as they lie there |
@@ -269,6 +277,8 @@ Each setting is at the top of its file:
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
 | `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |
 | `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
+| `CENTRE_LABEL_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED text where the game puts it |
+| `LABEL_GAP_ABOVE_FRAME` in the same file | `5` | Pixels (on a screen 1080 high) between that text and the frame |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
 ## Repository layout
@@ -281,6 +291,7 @@ Each setting is at the top of its file:
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both |
 | `tools/test_essence/` | Test tool: a lot of Essence, to check prices. Not part of the mod |
 | `tools/test_box/` | Test tool, every Zombies mode, two switches at the top of its script (1 = on). **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_box/rolls_<mode>.json` |
+| `tools/hud_numeral_diag/` | Diagnostic used to find why the Roman numeral boxes differ. Changes nothing; logs the HUD parts beside the ammo after each weapon switch (`[hnd]` lines in `cod25/poi_reg.log`). Deploy with `.\deploy.ps1 -NumeralDiag` |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |

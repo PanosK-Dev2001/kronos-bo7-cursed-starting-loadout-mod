@@ -1,0 +1,7 @@
+{
+    "name": "HUD Numeral Diagnostic",
+    "author": "AmazzingKappa (PanosK-Dev2001)",
+    "version": "0.1",
+    "type": "ui",
+    "description": "Test build. Changes nothing: each time you switch weapons in a Zombies match, logs every visible part of the HUD in the bottom right corner (place, alpha, colour) and a few weapon values to the Kronos client log (cod25/poi_reg.log, lines start with [hnd]). Used to find why the Roman numeral box next to the ammo is brighter for III than for I and II."
+}

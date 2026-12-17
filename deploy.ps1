@@ -4,6 +4,7 @@
 #   .\deploy.ps1 -MenuDiag               also deploy the loadout-menu diagnostic (Lua UI mod)
 #   .\deploy.ps1 -ArmorDiag              also deploy the armor wall buy diagnostic (GSC)
 #   .\deploy.ps1 -TestEssence            also deploy the test tool that gives a lot of Essence (GSC)
+#   .\deploy.ps1 -NumeralDiag            also deploy the HUD numeral diagnostic (Lua UI mod, logs the ammo corner of the HUD)
 #   .\deploy.ps1 -TestBox                also deploy the Mystery Box test tool: Wonder Weapons / Ballistic Knife, switches in its script (GSC)
 #   .\deploy.ps1 -KronosDir "E:\...\kronos"  other install location
 # Copied: mod.json, scripts/*.gsc and lua/*.lua (whichever the mod has).
@@ -16,7 +17,8 @@ param(
     [switch]$MenuDiag,
     [switch]$ArmorDiag,
     [switch]$TestEssence,
-    [switch]$TestBox
+    [switch]$TestBox,
+    [switch]$NumeralDiag
 )
 $ErrorActionPreference = 'Stop'
 
@@ -64,6 +66,9 @@ if ($ArmorDiag) {
 }
 if ($TestEssence) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\test_essence') 'test_essence'
+}
+if ($NumeralDiag) {
+    Copy-Mod (Join-Path $PSScriptRoot 'tools\hud_numeral_diag') 'hud_numeral_diag'
 }
 if ($TestBox) {
     Copy-Mod (Join-Path $PSScriptRoot 'tools\test_box') 'test_box'
