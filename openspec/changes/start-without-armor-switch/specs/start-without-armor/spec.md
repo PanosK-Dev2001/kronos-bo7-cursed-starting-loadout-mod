@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines what the armor switch of the CVP SETTINGS box does: standard and Survival matches start without an armor vest, as the Cursed modes do. The box itself is in `lobby-settings`.
+Defines what the armor switch of the CVP OPTIONS page does: standard and Survival matches start without an armor vest, as the Cursed modes do. The page itself is in `lobby-settings`.
 
 ## ADDED Requirements
 

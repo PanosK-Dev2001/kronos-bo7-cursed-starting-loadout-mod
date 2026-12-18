@@ -898,6 +898,16 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 - **Pictures of our own:** `images/<name>.png` of the mod, used by name (`cvp_tab_bo7`). The game keeps them open
   while it runs, so `deploy.ps1` copies only pictures that changed.
 
+## The CVP OPTIONS button and page (2026-12-18)
+
+- First test box, log of 14:44: a click was remembered (`cvpnoarmor` in `kronos_bo6_zmb39`, written to Kronos's
+  `builds.json`, all builds intact), but a new dvar made from the menu was refused (`match dvar false`). So the match has
+  to read the remembered entry. Not proven yet: the match sees it, and it survives a restart.
+- The lobby's controller routes are in the `navigation` table (`up`, `down`, `left`, `right`) of each button. The game
+  writes them again in `Lobby[0xb844a5a5b69a9834]` (public copy of the menu scripts).
+- The settings screen (`0x62fef28ef5004504`) asks `OPTIONS` for its pages and rows; Kronos's Debug Options add rows
+  the same way. `ACTIONS[0x8ae007e284e3fc26]` opens it at a page. Our own page in it is not tested in-game yet.
+
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:
 start at `0xCBF29CE484222325`; for each character, xor, then multiply by `0x100000001B3`.

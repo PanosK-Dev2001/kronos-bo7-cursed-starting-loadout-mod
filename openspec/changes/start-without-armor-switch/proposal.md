@@ -6,7 +6,7 @@ The start without an armor vest makes the Cursed modes harder and gives the firs
 
 ## What Changes
 
-- A small **CVP SETTINGS** box in the Zombies lobby, in the empty space above SELECT MATCH, with two switches that show ON or OFF. It works with the mouse and with a gamepad.
+- A **CVP OPTIONS** button in the Zombies lobby, above SELECT MATCH. It opens a page of its own in the style of the game's settings, with an On/Off row and a description for each option, easy to extend. It works with the mouse and with a controller (the user's decision after the first test box, 2026-12-18).
   - **Armor in standard:** standard and Survival matches start without an armor vest, and the armor wall buy sells level I, II and III, as in the Cursed modes today: the same prices (2500, 5000, 10000), titles, chalk colours and hidden armor plates.
   - **HUD in standard:** standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, and the ammo count in the weapon circle.
 - Both switches are OFF until the player turns them on, and they are remembered.
@@ -20,7 +20,7 @@ The start without an armor vest makes the Cursed modes harder and gives the firs
 ## Capabilities
 
 ### New Capabilities
-- `lobby-settings`: the CVP SETTINGS box in the Zombies lobby: place, mouse and gamepad, and how the switches are remembered.
+- `lobby-settings`: the CVP OPTIONS button in the Zombies lobby and its page: place, mouse and controller, and how the options are remembered.
 - `start-without-armor`: the matches the armor switch applies to, and what the start without a vest is in those matches.
 - `hud-by-mode`: in which modes the mod's HUD shows, and what its switch does.
 
@@ -30,7 +30,7 @@ None. `gobblegum-hud` and `weapon-slot-numerals` stay as they are, in every Zomb
 
 ## Impact
 
-- New menu file `mod/cursed_vanilla_plus/lua/cursed_vanilla_plus_menu_lobby_settings_post.lua`: the box and its two switches.
+- New menu file `mod/cursed_vanilla_plus/lua/cursed_vanilla_plus_menu_cvp_options_post.lua`: the button, the page and its options. The fix runner gets one more field, `own_answer`.
 - `scripts/cursed_vanilla_plus.gsc`: reads the armor switch and starts the armor part in standard and Survival too. Today `init()` stops before it outside the Cursed modes. It also tells the screen files which kind of match it is.
 - `scripts/cursed_vanilla_plus_armor.gsc`: saved matches (see the design).
 - `lua/cursed_vanilla_plus_hud_theme_post.lua`: the one question all three HUD changes already ask, "may we change the HUD now?", gets the mode and the switch.

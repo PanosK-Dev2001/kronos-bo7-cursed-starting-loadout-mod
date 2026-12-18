@@ -96,8 +96,8 @@ function init()
     // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
     cvp_debug_log::start_if_enabled();
     cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
-    // Test: does the match see the switch of the lobby's CVP SETTINGS box? Nothing uses it yet.
-    cvp_debug_log::add_line( "LOBBY armor switch: dvar=" + getdvar( "cvp_start_without_armor", "none" ) + " remembered=" + cvp_lobby_setting( "cvpnoarmor" ) );
+    // Test: does the match see the options of the lobby's CVP OPTIONS page? Nothing uses them yet.
+    cvp_debug_log::add_line( "CVP OPTIONS: armor=" + cvp_option( "cvpnoarmor" ) + " hud=" + cvp_option( "cvphud" ) );
 
     // In every Zombies mode (the user's decision, 2026-12-15): weapons picked up
     // from the ground use your full Zombie Build:
@@ -156,10 +156,10 @@ function private cvp_is_zombies_mode()
     return isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_zombies_mode_marker );
 }
 
-// A switch of the lobby's CVP SETTINGS box: "1", "0", or "none" when it was never used.
+// An option of the lobby's CVP OPTIONS page: "1", "0", or "none" when it was never used.
 // The menu keeps it as an entry "name=value" in the settings of Kronos's BO6 builds:
-// lua/cursed_vanilla_plus_menu_lobby_settings_post.lua.
-function private cvp_lobby_setting( name )
+// lua/cursed_vanilla_plus_menu_cvp_options_post.lua.
+function private cvp_option( name )
 {
     for ( index = 0; index < 40; index++ )
     {

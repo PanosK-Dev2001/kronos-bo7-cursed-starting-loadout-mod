@@ -29,6 +29,7 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `lua/cursed_vanilla_plus_menu_hidden_parts_post.lua` | Hides the level widget in the menus' top bar and the mode box of the Black Ops 7 main menu |
 | `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` | BO7 and BO6 tabs on the operator select screen, when Kronos adds BO6 operators, in every Zombies mode |
 | `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | BO7 and BO6 tabs on each weapon class list of the Zombies loadout, when Kronos's Carry Forward adds BO6 weapons |
+| `lua/cursed_vanilla_plus_menu_cvp_options_post.lua` | The CVP OPTIONS button in the Zombies lobby and the page it opens |
 | `lua/cursed_vanilla_plus_bo6_build_camos_post.lua` | Adds the camo to the BO6 Zombie Builds Kronos keeps, so BO6 weapons from the box and the ground have it |
 | `lua/cursed_vanilla_plus_boot_into_bo7_post.lua` | Starts the game in the Black Ops 7 menu instead of Call of Duty HQ (off with Vega Menu on) |
 | `images/cvp_tab_bo7.png`, `images/cvp_tab_bo6.png` | The user's own pictures of the two tabs, used by both tab files |
@@ -102,6 +103,7 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | `__init__system__()` | 41 | `autoexec`: registers the system so `init()` runs during level load |
 | `init()` | 46 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the three HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
 | `cvp_is_zombies_mode()` | 142 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
+| `cvp_option( name )` | 162 | An option of the CVP OPTIONS page as the match sees it: "1", "0" or "none" |
 | `cvp_is_cursed_mode()` | 147 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
 | `cvp_is_pistol( weapon_name )` | 155 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
 | `cvp_is_melee( weapon_name )` | 164 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
@@ -467,6 +469,7 @@ later        you open Map Selection     -> the game asks for its maps      -> ma
 | `only_for` | Optional hash. Calls with another first argument are left alone; needed for functions the game uses everywhere |
 | `change_answers( answers, log_line, ... )` | Optional. Changes the list `answers`, which holds all the function returned. `...` is what the game gave the function |
 | `before_call( log_line, ... )` | Optional. Runs just before the game function, with what the game gave it |
+| `own_answer( log_line, ... )` | Optional. When it returns something, the game gets that and its own function is not called |
 | `game_hash` | Filled in by the runner, see below |
 
 | Function | Does |
@@ -484,6 +487,23 @@ Rules to keep:
 2. **Look the fix up on every call.** Its file may have been loaded again in the meantime.
 3. **Step aside.** An error in a fix, or a game function that is gone, means the game's own answer.
    The function is looked for during 2 minutes; then the log says "gave up" and what was missing.
+
+## Functions: `cursed_vanilla_plus_menu_cvp_options_post.lua`
+
+Test build of the OpenSpec change `start-without-armor-switch`: the options are remembered, but nothing uses them yet.
+The page is the game's own settings screen. It asks the `OPTIONS` module for its pages and for the data of each row;
+while our page is open we answer with ours. A new option is one line in `OPTION_ROWS`.
+
+| Function | Does |
+|---|---|
+| `find_entry( entry )`, `is_on( option )` | Looks an option up in Kronos's BO6 build settings (`kronos_bo6_zmb`..`39`) |
+| `remember( option, on )` | Changes only our own entry there, and tells Kronos to read its settings again |
+| `game_table( fields )` | Turns our fields into a table the settings screen can read |
+| `new_page()`, `page_groups()`, `row_data( option )` | The page, its one group of rows, and one row with its name, description, and how to read and change it |
+| `open_page( player )` | Keeps what the settings screen remembers, then opens it at our page |
+| `check_page()` | Timer: notices that the page was closed, and calls `put_back_memory` |
+| `build_button( player )` | The CVP OPTIONS button, from the game's empty button |
+| `link_button()` | Controller: up from SELECT MATCH goes to our button, down goes back |
 
 ## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
 
