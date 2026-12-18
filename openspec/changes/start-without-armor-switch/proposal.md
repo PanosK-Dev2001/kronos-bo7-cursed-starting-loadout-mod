@@ -8,13 +8,13 @@ The start without an armor vest makes the Cursed modes harder and gives the firs
 
 - A **CVP OPTIONS** button in the Zombies lobby, above SELECT MATCH. It opens a page of its own in the style of the game's settings, with an On/Off row and a description for each option, easy to extend. It works with the mouse and with a controller (the user's decision after the first test box, 2026-12-18).
   - **Armor in standard:** standard and Survival matches start without an armor vest, and the armor wall buy sells level I, II and III, as in the Cursed modes today: the same prices (2500, 5000, 10000), titles, chalk colours and hidden armor plates.
-  - **HUD in standard:** standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, and the ammo count in the weapon circle.
+  - **HUD in standard:** standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, the ammo count in the weapon circle, and the points beside the player card as in Cursed. With it OFF they get the game's own HUD, with the kills in the middle of the screen again, which Kronos had replaced (the user's wish, 2026-12-18).
 - Both switches are OFF until the player turns them on, and they are remembered.
 - **BREAKING:** the mod's HUD no longer shows in every Zombies mode. It shows in Cursed, Cursed Survival and Mister Peeks Mayhem always, in standard and Survival only with its switch ON, and in Directed and Rogue Run not at all.
 - The HUD bug fixes stay in every Zombies mode, whatever the switch says: no empty GobbleGum slots, the START :: EQUIPPED frame, equally bright Roman numeral boxes.
 - The mod's HUD still needs the Aetherium theme.
 - The Cursed modes are exactly as today; the switches do not matter there.
-- In co-op the host's armor switch counts for everyone. The HUD switch counts for the player's own screen.
+- In co-op the host's switches count for everyone.
 - Nothing else from the Cursed modes comes along: no starting pistol, ammo prices, melee Essence or Pack-a-Punch fix.
 
 ## Capabilities

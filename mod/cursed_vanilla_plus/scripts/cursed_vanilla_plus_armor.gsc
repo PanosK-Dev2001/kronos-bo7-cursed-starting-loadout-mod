@@ -1,6 +1,6 @@
 // Cursed Vanilla Plus: start without an armor vest.
-// In the Cursed modes, and in standard and Survival matches when the player turned on
-// "Cursed Armor Rework in Standard" (CVP OPTIONS in the lobby), you spawn with no vest, and the armor wall buy first sells
+// In the Cursed modes, and in standard and Survival matches with the option "Armor - CVP
+// rework in Standard" (CVP OPTIONS in the lobby), you spawn with no vest, and the armor wall buy first sells
 // a level 1 vest, then level 2 and level 3 as usual (and gold, when the match
 // has it). The game's own purchase code does the selling; we only add what it
 // misses: a price, a title, the right chalk color and a HUD without armor.

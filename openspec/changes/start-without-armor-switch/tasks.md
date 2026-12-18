@@ -22,18 +22,20 @@
 
 ## 4. The HUD by mode
 
-- [ ] 4.1 Find out if the screen files can read the gametype themselves during a match, with one log line; otherwise set `cvp_match_kind` in `init()`. Verify in `poi_reg.log` for a Cursed and a standard match, and note it in `docs/NOTES.md`
-- [ ] 4.2 Add the mode and the HUD switch to `allows_our_hud()`. Verify with an offline Lua test for every kind of match, switch state and theme, and that the GobbleGum and numeral fixes are not touched
+- [x] 4.1 Let `init()` decide by mode and HUD switch and tell the screen files with the dvar `cvp_our_hud`. Verify that the script compiles
+- [x] 4.2 Ask that dvar in `allows_our_hud()`, before the theme. Verify with the offline Lua test, and that the GobbleGum and numeral fixes are not touched
 - [ ] 4.3 Verify in-game: a standard match with the switch OFF (the game's compass, self-revive icon and weapon corner; empty GobbleGum slots still hidden) and one with it ON (all three HUD changes)
 - [ ] 4.4 Play a Cursed match and then a standard one with the switch OFF, without closing the game. Verify that the first has the mod's HUD and the second the game's own
-- [ ] 4.5 Update README (HUD: the modes, the switch, and that it is no longer on everywhere), code guide, notes, devlog and the scope lines of `CLAUDE.md`; search for "every Zombies mode" and verify that each place is still right
+- [x] 4.5 Update README (HUD: the modes, the switch, and that it is no longer on everywhere), code guide, notes, devlog and the scope lines of `CLAUDE.md`; search for "every Zombies mode" and verify that each place is still right
+- [x] 4.6 Score feed: with the switch OFF bring back the game's own in standard and Survival (script and `cursed_vanilla_plus_score_feed_post.lua`). Verify with the offline Lua test and the compile check
+- [ ] 4.7 Verify the score feed in-game: switch OFF, a critical melee kill shows its text in the middle and nothing beside the player card; switch ON, the other way round; Cursed as before
 
 ## 5. Whole check
 
 - [ ] 5.1 One Survival match with both switches ON, and one standard match with armor ON and HUD OFF; verify the points of 3.2 and 4.3 with the user and in the debug logs
 - [ ] 5.2 Nothing changes where it should not: a standard match with both OFF, a Directed match with both ON, and a Cursed and a Mister Peeks Mayhem match with both OFF. Verify the starting vest, wall price and HUD of each
 - [ ] 5.3 One quest case: the Scarab boss attack, or a quest step the user can reach, with a player without a vest. Verify that the fight goes on
-- [ ] 5.4 Co-op, if a second player is available: host ON, the other OFF, for both switches. If not, write it in the "Still untested" list of `docs/NOTES.md`
+- [ ] 5.4 Co-op, if a second player is available: host ON, the other OFF (the host's switches count). If not, write it in the "Still untested" list of `docs/NOTES.md`
 
 ## Workflow follow-up
 

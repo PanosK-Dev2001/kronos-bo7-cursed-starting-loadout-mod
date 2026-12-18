@@ -4,7 +4,6 @@
 -- from SELECT MATCH). It opens the game's own settings screen with one page in it, ours,
 -- with an on/off row for each option. To add an option, add a line to OPTION_ROWS.
 -- Every option is off until the player turns it on, then remembered.
--- TEST BUILD: the HUD option does nothing yet.
 --
 -- How the page gets there: the settings screen asks the game for its list of pages, and
 -- for the data of each row (name, description, kind, how to read and change it). While
@@ -35,10 +34,10 @@ do
   local ROWS_HEADING = "Standard and Survival matches"   -- above the rows; without one the game writes UNAVAILABLE
   -- id: any number no setting of the game has. entry: the name it is remembered under.
   local OPTION_ROWS = {
-    { id = "0x6376700000000001", entry = "cvpnoarmor", name = "Cursed Armor Rework in Standard",
+    { id = "0x6376700000000001", entry = "cvpnoarmor", name = "Armor - CVP rework in Standard",
       description = "Standard and Survival matches start without an armor vest, and the armor wall sells level I, II and III, as in the Cursed modes. The Cursed modes always do this." },
-    { id = "0x6376700000000002", entry = "cvphud", name = "Cursed HUD Rework in Standard",
-      description = "Standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, and the ammo count in the weapon circle. The Cursed modes always show it. Needs the Aetherium HUD theme." },
+    { id = "0x6376700000000002", entry = "cvphud", name = "HUD - CVP rework in Standard",
+      description = "Standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, the ammo count in the weapon circle, and points beside your player card as in Cursed. Off: the game's own HUD, with kills in the middle of the screen. The Cursed modes always show the mod's HUD. Apart from the points it needs the Aetherium HUD theme." },
   }
   -- The button's place on the PLAY tab, which is 1920 wide and 1080 high. SELECT MATCH
   -- is at 90 to 520, from 857 down, with small decorations from about 820.

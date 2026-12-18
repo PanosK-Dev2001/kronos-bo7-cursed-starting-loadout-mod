@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines in which Zombies modes the mod's HUD shows. The mod's HUD is three changes to the look: the area name instead of the compass, the self-revive icon on the character portrait, and the ammo count in the weapon circle.
+Defines in which Zombies modes the mod's HUD shows. The mod's HUD is three changes to the look: the area name instead of the compass, the self-revive icon on the character portrait, and the ammo count in the weapon circle. The HUD switch also chooses the score feed of standard and Survival matches.
 
 ## ADDED Requirements
 
@@ -27,6 +27,21 @@ In standard and Survival matches the mod's HUD SHALL show only while the HUD swi
 #### Scenario: One match after another
 - **WHEN** the HUD switch is OFF and the player plays a Cursed match and then a standard match, without closing the game
 - **THEN** the Cursed match shows the mod's HUD and the standard match the game's own
+
+### Requirement: Score feed by choice
+In standard and Survival matches with the HUD switch OFF a kill SHALL show the game's own score feed in the middle of the screen ("+150 Critical Melee Kill"), and no points beside the player card. With the switch ON it SHALL look as in Cursed: the points beside the player card, no text in the middle. This does not depend on the HUD theme. In every other mode the score feed SHALL stay as it is without the mod.
+
+#### Scenario: Switch OFF
+- **WHEN** the HUD switch is OFF and the player kills a zombie in a standard match
+- **THEN** the points and the name of the kill show in the middle of the screen, and no points show beside the player card
+
+#### Scenario: Switch ON
+- **WHEN** the HUD switch is ON and the player kills a zombie in a standard match
+- **THEN** the points show beside the player card and nothing in the middle
+
+#### Scenario: Cursed
+- **WHEN** the player kills a zombie in a Cursed match
+- **THEN** the score feed is the one Cursed always had
 
 ### Requirement: No other mode
 In Directed, Rogue Run and every other mode the mod's HUD SHALL NOT show, whatever the switch says.
@@ -56,9 +71,9 @@ The HUD switch SHALL NOT change the armor, and the armor switch SHALL NOT change
 - **WHEN** the armor switch is ON, the HUD switch is OFF and a standard match starts
 - **THEN** the player has no vest and sees no armor plates, with the game's own compass, self-revive icon and weapon corner
 
-### Requirement: Each player's own screen
-In co-op the HUD switch of each player SHALL count for that player's own screen.
+### Requirement: The host's switch counts
+In co-op the HUD switch of the host SHALL decide for the match, as the armor switch does: the text in the middle of the screen is turned on or off for the whole match.
 
-#### Scenario: Host ON, other player OFF
-- **WHEN** the host's HUD switch is ON and another player's is OFF in a standard match
-- **THEN** only the host sees the mod's HUD
+#### Scenario: Host OFF, other player ON
+- **WHEN** the host's HUD switch is OFF and another player's is ON in a standard match
+- **THEN** the match has the game's own score feed

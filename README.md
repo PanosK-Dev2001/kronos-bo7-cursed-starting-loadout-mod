@@ -18,8 +18,10 @@ The normal Cursed modes, with a few improvements:
   except with Mister Peeks Mayhem.
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
-- **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
-  the Roman numeral boxes beside the ammo all as bright, and with the Aetherium theme the ammo count in the weapon circle.
+- **A tidier HUD in the Cursed modes,** with the Aetherium theme: the area name without the compass, the self-revive icon on your
+  portrait and the ammo count in the weapon circle. In standard and Survival it is an option. In every Zombies mode the Roman
+  numeral boxes beside the ammo are all as bright.
+- **The game's own score feed in standard and Survival:** kills in the middle of the screen again ("+150 Critical Melee Kill").
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, the BO6 camos under their own name, the camo categories in our order (with
   Kronos's BO7 cut content split into BO7 Cut and BO7 PAP), and no level widget or mode box cluttering the menus.
@@ -77,11 +79,13 @@ stays as you left it after a restart.
 
 | Option | When On |
 |---|---|
-| Cursed Armor Rework in Standard | Standard and Survival matches also start without armor, with the wall prices 2500, 5000 and 10000 of the table above |
-| Cursed HUD Rework in Standard | Does nothing yet |
+| Armor - CVP rework in Standard | Standard and Survival matches also start without armor, with the wall prices 2500, 5000 and 10000 of the table above |
+| HUD - CVP rework in Standard | Standard and Survival matches also show [our HUD](#hud) (Aetherium theme only), and the points of a kill beside your player card as in Cursed (every theme) |
 
-- The Cursed modes always start without armor, whatever the option says. Directed and Rogue Run never do.
-- In co-op the host's option counts for everybody.
+- The Cursed modes always start without armor and show our HUD, whatever the options say. Directed and Rogue Run never do.
+- **With the HUD option Off** standard and Survival have the game's own HUD. That includes its score feed: a kill shows in the
+  middle of the screen. Kronos replaces that feed with the Cursed one; we put it back.
+- In co-op the host's options count for everybody.
 - A match saved without a vest can still buy level I when you load it with the option Off.
 
 ### Ammo crate prices
@@ -181,7 +185,8 @@ gave you a second gun at the Pack-a-Punch machine.
 
 ### HUD
 
-In every Zombies mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
+Always in Cursed, Cursed Survival and Mister Peeks Mayhem; in standard and Survival with the HUD option of
+[CVP OPTIONS](#cvp-options); in no other mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
 With any other theme you get the game's normal HUD. To have them with every theme, set
 `ONLY_WITH_AETHERIUM` to `false` (see Settings).
 

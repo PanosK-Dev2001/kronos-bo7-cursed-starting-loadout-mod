@@ -6,7 +6,8 @@
 -- the portrait. The game still decides when it shows; we only change its place
 -- and size.
 --
--- On in every Zombies mode: our script (scripts/cursed_vanilla_plus.gsc)
+-- In the Cursed modes, and in standard and Survival with the HUD option of CVP OPTIONS
+-- (cursed_vanilla_plus_hud_theme_post.lua asks for that). Our script (scripts/cursed_vanilla_plus.gsc)
 -- sets the dvar SWITCH_DVAR to 1 there. A dvar is a named value of the game that
 -- both scripts and screen files can read.
 -- Only with the HUD theme Aetherium, too: see cursed_vanilla_plus_hud_theme_post.lua.

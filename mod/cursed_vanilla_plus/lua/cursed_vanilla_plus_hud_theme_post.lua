@@ -1,9 +1,14 @@
--- Cursed Vanilla Plus: which HUD theme is on?
+-- Cursed Vanilla Plus: may our HUD changes show?
 --
--- Our HUD changes (the area name without the compass, and the self-revive icon
--- on the portrait) are made for the Aetherium theme, the one with the purple
+-- Only in some matches: always in the Cursed modes, in standard and Survival when the
+-- HUD option of CVP OPTIONS is on, never elsewhere. Our script (scripts/
+-- cursed_vanilla_plus.gsc) knows that and sets the dvar MATCH_DVAR to 1. A dvar is a
+-- named value of the game that scripts and screen files share.
+--
+-- And only with one HUD theme. Our HUD changes (the area name without the compass, the
+-- self-revive icon on the portrait, the ammo in the weapon circle) are made for the Aetherium theme, the one with the purple
 -- lightning. With any other theme you get the game's normal HUD. This file
--- answers one question for both: may they change the HUD right now?
+-- answers one question for all three: may they change the HUD right now?
 --
 -- Every theme has a number of its own (its "loot id"). The game keeps the theme
 -- you picked, with all its details, in a data source: a value of the game that
@@ -19,6 +24,7 @@ do
   local ONLY_WITH_AETHERIUM = true       -- false: our HUD changes show with every theme
 
   local AETHERIUM_LOOT_ID = 123282
+  local MATCH_DVAR = "cvp_our_hud"
 
   local MAX_LOG_LINES = 40
 
@@ -62,8 +68,22 @@ do
     return tonumber(loot_id)
   end
 
-  -- True when the area name and the self-revive icon may change the HUD.
+  local last_match_answer = "not read yet"
+  local function is_match_with_our_hud()
+    local succeeded, value = pcall(function()
+      return get_field(rawget(_G, "Dvar"), "GetDvarString")(rawget(_G, "xhashdvar")(MATCH_DVAR))
+    end)
+    local answer = succeeded and tostring(value) == "1"
+    if answer ~= last_match_answer then
+      last_match_answer = answer
+      log_line("our HUD in this match: " .. tostring(answer))
+    end
+    return answer
+  end
+
+  -- True when our three changes may change the HUD.
   function hud_theme.allows_our_hud()
+    if not is_match_with_our_hud() then return false end
     local loot_id = read_loot_id()
     if loot_id ~= last_loot_id then
       last_loot_id = loot_id

@@ -577,8 +577,12 @@ count in the weapon circle.
    button that opens a page of our own in the game's settings screen.
 2. The armor part was already free of any mode check; only `init()` kept it to the Cursed modes.
 
+3. The HUD option: our HUD always in the Cursed modes, in standard and Survival only by choice, nowhere else. At the user's request
+   the same option brings back the game's own score feed, which Kronos had replaced with the Cursed one.
+
 | Pitfall | Fix |
 |---|---|
+| Kronos turns the game's score feed off in a later load step than our `init()` | Wait until its flag is set, then clear it |
 | The match did not see a new dvar made by the menu | The game refuses it; the match reads the entry we keep in Kronos's BO6 build settings |
 | The page opened when the button was only passed over | That event means "got the focus"; "pressed" is another one |
 | Closing the page brought up the settings drawer | Open the screen "by shortcut" |

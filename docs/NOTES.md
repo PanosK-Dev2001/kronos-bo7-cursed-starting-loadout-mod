@@ -766,8 +766,20 @@ player picks another theme during the match (log, 2026-12-14).
   `src-2026-10-17/scriptbundle/hudtheme/`.
 - The saved choice is the profile value `appliedhudthemeid`.
 
+## The score feed
+Read 2026-12-18 in Kronos's files and the public game scripts; not yet seen in-game with our change.
+
+- **The game's own:** a kill shows in the middle of the screen ("+150 Critical Melee Kill"), from `killeventtextpopup()` in
+  `scripts/mp/events.gsc`. It returns at once when `level.var_f5062c36d13e920c` is 1. The Cursed script (`zm_rb_r_mod`) sets that.
+- **Cursed:** numbers beside the player card instead: the game's `ZMPlayerInfo` (`0xac6292508927d6f5`) gets one more part
+  there (`0x5c4f58305b1b40d0`).
+- **Kronos, in the other modes:** `custom_scripts\cursedpointshud.gscc` sets the same flag, once, at match load, in `zm_rb`, `zm_guided`,
+  `zm_rb_survival`, `zm_rb_startroom`, `zm_rb_echo`, `zm_training_course` and `zm_rb_daisy`. `Assets\Lua\cursed_points_hud_post.lua`
+  draws the numbers; its global table `LumenCursedPointsP2` has `enabled` and `Disable()`.
+- The flag only stops the text: Essence and score events are given elsewhere.
+
 ## The ammo count in the weapon circle
-`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, every Zombies mode.
+`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, where our HUD shows.
 Found with the UI inspector and the public dump (2026-12-18); the places below were tuned on
 screenshots until the user called them **perfectly centred** (2026-12-18). Keep them.
 

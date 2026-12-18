@@ -91,6 +91,8 @@ function init()
     setdvar( "cvp_self_revive_icon_on_portrait", "0" );
     setdvar( "cvp_show_only_area_name", "0" );
     setdvar( "cvp_bright_weapon_slot_numerals", "0" );
+    setdvar( "cvp_our_hud", "0" );
+    setdvar( "cvp_game_score_feed", "0" );
     if ( !cvp_is_zombies_mode() )
     {
         return;
@@ -116,9 +118,15 @@ function init()
     // give a power-up drop it in front of you: cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
 
-    // And the two HUD changes, still only with the Aetherium theme (the screen
-    // parts check that): the area name without the compass, and the self-revive
-    // icon on the portrait.
+    // And the HUD changes: the area name without the compass, the self-revive icon on
+    // the portrait, and the ammo in the weapon circle. Not in every mode, see
+    // cvp_shows_our_hud(), and only with the Aetherium theme (the screen parts check that).
+    setdvar( "cvp_our_hud", cvp_shows_our_hud() ? "1" : "0" );
+    if ( cvp_is_standard_or_survival() && !cvp_shows_our_hud() )
+    {
+        setdvar( "cvp_game_score_feed", "1" );
+        level thread cvp_bring_back_game_score_feed();
+    }
     setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
     setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
     // With every HUD theme (2026-12-17): the Roman numeral boxes beside the ammo
@@ -159,12 +167,49 @@ function private cvp_is_zombies_mode()
     return isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_zombies_mode_marker );
 }
 
+function private cvp_is_standard_or_survival()
+{
+    return level.cvp_gametype == level.cvp_mode_standard || level.cvp_gametype == level.cvp_mode_survival;
+}
+
+// Always in the Cursed modes, in standard and Survival with the HUD option, nowhere else.
+function private cvp_shows_our_hud()
+{
+    if ( cvp_is_cursed_mode() )
+    {
+        return 1;
+    }
+    return cvp_is_standard_or_survival() && cvp_option( "cvphud" ) == "1";
+}
+
+// Kills in the middle of the screen again ("+150 Critical Melee Kill").
+// level.var_f5062c36d13e920c (hashed name): 1 turns that text off. The game sets it in
+// Cursed only; Kronos (cursedpointshud.gscc) sets it in the other modes too, once, in a
+// later step of the match load than ours. So we wait until it has. The other half, the numbers Kronos
+// draws beside the player card: lua/cursed_vanilla_plus_score_feed_post.lua.
+function private cvp_bring_back_game_score_feed()
+{
+    level.cvp_frames_waited_for_score_feed = 0;
+    while ( !istrue( level.var_f5062c36d13e920c ) )
+    {
+        if ( level.cvp_frames_waited_for_score_feed >= level.cvp_max_frames_waiting_for_game_hook )
+        {
+            cvp_debug_log::add_line( "SCORE FEED nobody turned the game's own off" );
+            return;
+        }
+        level.cvp_frames_waited_for_score_feed++;
+        waitframe();
+    }
+    level.var_f5062c36d13e920c = 0;
+    cvp_debug_log::add_line( "SCORE FEED the game's own is back, frames waited=" + level.cvp_frames_waited_for_score_feed );
+}
+
 // Standard and Survival start without a vest when the player turned the armor option on.
 // With the option off, only a saved match whose player has no vest gets the armor part:
 // the game's own wall has no price for level 1.
 function private cvp_start_armor_in_standard_modes()
 {
-    if ( level.cvp_gametype != level.cvp_mode_standard && level.cvp_gametype != level.cvp_mode_survival )
+    if ( !cvp_is_standard_or_survival() )
     {
         return;
     }
