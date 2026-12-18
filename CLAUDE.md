@@ -20,6 +20,7 @@ confirmed by the user, are in `docs/NOTES.md`). The start in the Black Ops 7 men
 works for the whole game.
 Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
+So do the camos of BO6 Zombie Builds (`lua/cursed_vanilla_plus_bo6_build_camos_post.lua`, 2026-12-18): it adds the camo Kronos leaves out of its own saved BO6 builds.
 So does the map's own Wonder Weapon in the Mystery Box before its quest
 (`scripts/cursed_vanilla_plus_box_wonder_weapons.gsc`, the user's decision, 2026-12-16); in Survival the box gives only the Ray Guns, except with Mister Peeks Mayhem.
 

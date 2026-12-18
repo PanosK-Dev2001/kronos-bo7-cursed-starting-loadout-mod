@@ -6,8 +6,8 @@
 -- operator screen's (cursed_vanilla_plus_menu_operator_tabs_post.lua). The right
 -- stick, left or right, or a click on a tab switches tabs; the stick icon shows
 -- only while a gamepad is in use.
--- The weapon list always opens on BO7; the chosen tab stays while you switch
--- classes with the bumpers. A class without BO6 weapons shows no tabs and its
+-- The weapon list opens on the tab of the equipped weapon; the chosen tab stays
+-- while you switch classes with the bumpers and when you come back from the Gunsmith. A class without BO6 weapons shows no tabs and its
 -- whole list.
 --
 -- How the game does it (public copy of the game's menu Lua, proven in the log
@@ -95,9 +95,16 @@ do
   local IS_HEADING = "0xe960b8e9adb741b0"         -- a row that is a heading
   local HEADING_TEXT = "0x39f7fcec8fcb623d"       -- its text
   local GAME_TAB_ROW = "0x80d06d74ad5d2a5c"       -- the game's own tab row, a part of the picker
+  local GET_EQUIPPED_WEAPON = "0x5332ce251602c7a1" -- LOADOUT: (controller, slot) -> name of the equipped weapon
   -- The builds list of the chosen weapon (CREATE NEW BUILD and the builds), a part
   -- of the picker. It has the focus in the builds view, after you pick a weapon.
   local BUILDS_LIST = "0x5021d169df7de2f8"
+  -- Which view of the picker is open, the game's own value (public copy of
+  -- WeaponBaseSelect, 2026-12-18): 1 the weapon list, 2 the builds. The numbers are in
+  -- the table WeaponBuildUtils[VIEWS].
+  local OPEN_VIEW = { "0x08a94a07b5502cf8", "0x41cbd901b87fabb6", "0xf5e2f4190ce482de", "0x8c58f68f1b37dd22", "0xad24d66cac2db1e8" }
+  local VIEWS = "0xa8779724e5380640"
+  local BUILDS_VIEW = "0x3a6129602c615ff1"
   -- LOADOUT: () -> are the game's own game tabs on? No in Zombies.
   local GAME_TABS_ON = "0xfb636265a05082e6"
   -- The event a widget gets while the right stick is pushed.
@@ -155,6 +162,16 @@ do
     return type(module) == "table" and module[key(hash)] or nil
   end
 
+  -- A value the menus share, by its path in _DataSources.
+  local function value_at(path)
+    local value = rawget(_G, "_DataSources")
+    for _, name in ipairs(path) do
+      if value == nil then return nil end
+      value = value[key(name)]
+    end
+    return value
+  end
+
   local function is_heading(row) return row[key(IS_HEADING)] == true end
 
   local function weapon_name(row)
@@ -163,14 +180,16 @@ do
     return type(name) == "string" and name or ""
   end
 
-  -- The tab a weapon row belongs to: 1 (BO7), 2 (BO6) or nil (neither).
-  local function tab_of(row)
-    local name = weapon_name(row)
+  -- The tab of a weapon name: 1 (BO7), 2 (BO6) or nil (neither).
+  local function tab_of_name(name)
+    if type(name) ~= "string" then return nil end
     for tab, start in ipairs(NAME_STARTS) do
       if string.sub(name, 1, #start) == start then return tab end
     end
     return nil
   end
+
+  local function tab_of(row) return tab_of_name(weapon_name(row)) end
 
   local function has_bo6(list)
     for _, row in ipairs(list) do
@@ -361,7 +380,7 @@ do
     if picker == nil or game_tabs_on(picker) then return end
     local state = picker.cvp_weapon_tabs
     if state == nil then
-      -- A new picker: it opens on BO7.
+      -- A new picker: show_fix picks the tab it opens on.
       state = { tab = 1, log_line = log_line }
       picker.cvp_weapon_tabs = state
       log_line("watching a weapon list")
@@ -396,6 +415,34 @@ do
   end
 
   ---------------------------------------------------------------------------
+  -- The tab a list opens on
+  ---------------------------------------------------------------------------
+  -- The tab of the equipped weapon of the slot this picker is for, and its name. The
+  -- picker knows it before it fills its list (_equippedWeapon, public copy of the
+  -- picker's shared part, 2026-12-18); else the loadout is asked.
+  local function equipped_tab(picker, controller)
+    local _, name = pcall(function() return picker._equippedWeapon.weapon end)
+    if tab_of_name(name) == nil then
+      _, name = pcall(function() return game_function("LOADOUT", GET_EQUIPPED_WEAPON)(controller or 0, picker._weaponSlot) end)
+    end
+    return tab_of_name(name), tostring(name)
+  end
+
+  -- Which tab a new picker opens on, and why (for the log). Every screen the game
+  -- builds is a new picker, also the one you come back to from the Gunsmith.
+  --   1. The tab remembered in the screen's own data table, if the game kept it.
+  --   2. Back in a weapon's builds (the open view is not the list): the tab you left.
+  --   3. The tab of the equipped weapon (the user, 2026-12-18).
+  --   4. BO7.
+  local function opening_tab(picker, state, scoped)
+    if TAB_NAMES[scoped.cvp_open_tab] then return scoped.cvp_open_tab, "the remembered tab" end
+    local view_read, view = pcall(function() return value_at(OPEN_VIEW):GetValue(state.controller or 0) end)
+    if view_read and (view == 2 or view == 3) and weapons.last_tab then return weapons.last_tab, "back from view " .. view end
+    local tab, name = equipped_tab(picker, state.controller)
+    return tab or 1, "equipped: " .. name
+  end
+
+  ---------------------------------------------------------------------------
   -- The show: the list cut to the chosen tab, in place
   ---------------------------------------------------------------------------
   function show_fix.before_call(log_line, controller, list)
@@ -410,6 +457,13 @@ do
     if not state.with_tabs then
       log_line("a class without BO6 weapons: no tabs")
       return
+    end
+    if not state.opened then
+      state.opened = true
+      local why
+      state.tab, why = opening_tab(picker, state, scoped)
+      weapons.last_tab = state.tab
+      log_line("opens on " .. TAB_NAMES[state.tab] .. ", " .. why)
     end
     -- The new rows first, then the list changed in one go: an error halfway
     -- leaves the game's own list.
@@ -434,13 +488,27 @@ do
       if state.header then state.header.widget:SetVisible(false) end
       local restored, restore_error = pcall(game_function("WEAPON", FILL_WEAPON_LIST), picker, state.controller)
       if not restored then state.log_line("ERROR while giving the whole list back: " .. tostring(restore_error)) end
+      return
     end
+    -- For the way back from the Gunsmith (see opening_tab).
+    weapons.last_tab = tab
+    pcall(function() rawget(_G, "LUI").FlowManager.GetScopedData(picker).cvp_open_tab = tab end)
   end
 
   -- In the builds view (a weapon picked, its builds open) the tabs take no right
-  -- stick and no clicks (the user, 2026-12-18): the builds list, or a part of it,
-  -- has the focus there. The game checks focus the same way.
+  -- stick and no clicks (the user, 2026-12-18). The game's own value of the open view
+  -- tells it. Asking only which list has the focus was not enough: the stick still
+  -- switched tabs there (the user, 2026-12-18). The focus stays as a second sign.
   local function in_builds_view(picker)
+    local state = picker.cvp_weapon_tabs
+    local view_read, view, builds_view = pcall(function()
+      return value_at(OPEN_VIEW):GetValue(state and state.controller or 0), game_function("WeaponBuildUtils", VIEWS)[key(BUILDS_VIEW)]
+    end)
+    if state and state.logged_view ~= tostring(view) then
+      state.logged_view = tostring(view)
+      state.log_line("open view: " .. tostring(view) .. ", the builds view is " .. tostring(builds_view))
+    end
+    if view_read and view ~= nil and view == builds_view then return true end
     local succeeded, answer = pcall(function()
       local builds = picker[key(BUILDS_LIST)]
       return builds ~= nil and (builds:isInFocus() or #builds:getAllFocusedChildren() > 0)
@@ -462,15 +530,6 @@ do
   ---------------------------------------------------------------------------
   -- STATS / MASTERY: not on the stick while the tabs are shown, by itself instead
   ---------------------------------------------------------------------------
-  local function value_at(path)
-    local value = rawget(_G, "_DataSources")
-    for _, name in ipairs(path) do
-      if value == nil then return nil end
-      value = value[key(name)]
-    end
-    return value
-  end
-
   -- Would the game switch the panel on this event? Only while our tabs are shown and
   -- the builds view is not open (there the stick works as in the game).
   local function stick_switches_panel(picker, event)
@@ -525,7 +584,11 @@ do
   -- part once was not enough: the icon stayed on the screen. So, on every check, every
   -- part of the picker with the RS prompt text is hidden (our own header left out),
   -- the named part too. The picker is searched again every PROMPT_SEARCH_EVERY_MS, in
-  -- case the game builds a new panel. SetVisible, so the game's own fades stay.
+  -- case the game builds a new panel.
+  -- The game fades the prompt in again each time another weapon is selected, so also at
+  -- every tab switch, and it showed until our next check (the user, 2026-12-18). So the
+  -- prompt's text is emptied too: then there is nothing to fade in. The game sets the
+  -- text only when it builds the prompt; we keep it and give it back.
   local PROMPT_TEXT = "stick_horizontal_r"
   local PROMPT_SEARCH_EVERY_MS = 1000
   local MAX_SEARCHED_PARTS = 3000
@@ -543,7 +606,9 @@ do
       while child ~= nil do
         if child ~= our_header then
           local succeeded, text = pcall(function() return child:getText() end)
-          if succeeded and type(text) == "string" and text:find(PROMPT_TEXT, 1, true) and child ~= named then
+          local is_prompt = child.cvp_prompt_text ~= nil       -- emptied by us
+            or (succeeded and type(text) == "string" and text:find(PROMPT_TEXT, 1, true) ~= nil)
+          if is_prompt and child ~= named then
             found[#found + 1] = child
           end
           stack[#stack + 1] = child
@@ -558,6 +623,20 @@ do
     return found
   end
 
+  local function hide_prompt(prompt, hide)
+    prompt:SetVisible(not hide)
+    if hide then
+      if prompt.cvp_prompt_text == nil then
+        local succeeded, text = pcall(function() return prompt:getText() end)
+        prompt.cvp_prompt_text = succeeded and type(text) == "string" and text ~= "" and text or STICK_ICON
+      end
+      prompt:setText("", 0)
+    elseif prompt.cvp_prompt_text ~= nil then
+      prompt:setText(prompt.cvp_prompt_text, 0)
+      prompt.cvp_prompt_text = nil
+    end
+  end
+
   function panel.show_prompt(picker, state)
     state.prompt_search_ms = (state.prompt_search_ms or PROMPT_SEARCH_EVERY_MS) + CHECK_EVERY_MS
     if state.prompts == nil or state.prompt_search_ms >= PROMPT_SEARCH_EVERY_MS then
@@ -567,7 +646,10 @@ do
     local hide = state.stick_taken and state.with_tabs and not state.broken and not in_builds_view(picker)
     hide = hide == true
     if not hide and not state.prompt_hidden then return end   -- never hidden: the game's own
-    for _, prompt in ipairs(state.prompts) do pcall(function() prompt:SetVisible(not hide) end) end
+    for _, prompt in ipairs(state.prompts) do
+      local succeeded, error_message = pcall(hide_prompt, prompt, hide)
+      if not succeeded then state.log_line("ERROR with one RS prompt: " .. tostring(error_message)) end
+    end
     if hide ~= state.prompt_hidden then
       state.log_line(hide and "RS prompt beside STATS / MASTERY hidden" or "RS prompt beside STATS / MASTERY back")
     end
