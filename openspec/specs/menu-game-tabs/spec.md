@@ -1,10 +1,10 @@
-# Spec Delta
+# menu-game-tabs Specification
 
 ## Purpose
 
 Defines the BO7 and BO6 tabs on the Zombies weapon lists and the operator select screen, so that BO6 weapons and operators from Kronos's Carry Forward are kept apart from the BO7 ones.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Two tabs, BO7 and BO6
 When BO6 items are in the game, every weapon category list of the Zombies loadout and the operator select screen SHALL show exactly two tabs, BO7 and BO6, in that order. No other game's tab (MWIII, MWII, Vanguard) SHALL be shown (the user's decision, 2026-12-17).
@@ -18,7 +18,7 @@ When BO6 items are in the game, every weapon category list of the Zombies loadou
 - **THEN** a BO7 tab and a BO6 tab are shown on top of the operators, and no other tab
 
 ### Requirement: Each tab shows only its game
-The BO7 tab SHALL show only BO7 weapons or operators, and the BO6 tab only BO6 ones. Together the two tabs SHALL show every weapon or operator the list showed before this change, each in one tab only.
+The BO7 tab SHALL show only BO7 weapons or operators, and the BO6 tab only BO6 ones. Together the two tabs SHALL show every weapon or operator the list showed before this change, each in one tab only, except the BO6 operators the user hid (see "Operator order inside the tabs").
 
 #### Scenario: BO7 tab
 - **WHEN** the BO7 tab is open on a weapon list
@@ -26,11 +26,11 @@ The BO7 tab SHALL show only BO7 weapons or operators, and the BO6 tab only BO6 o
 
 #### Scenario: BO6 tab
 - **WHEN** the BO6 tab is open on the operator screen
-- **THEN** every operator shown is a BO6 operator, and every BO6 operator is shown
+- **THEN** every operator shown is a BO6 operator, and every BO6 operator is shown except the hidden ones
 
 #### Scenario: Nothing lost
 - **WHEN** the player counts the items of both tabs of one list
-- **THEN** it is the number the list had without the tabs
+- **THEN** it is the number the list had without the tabs, less the hidden BO6 operators
 
 ### Requirement: The right stick switches tabs
 Pushing the right stick left or right SHALL switch to the other tab. On the weapon list this takes the right stick over from the STATS / MASTERY switch of the details panel (the user's decision, 2026-12-17). Other buttons and the left stick SHALL work in the list as they do today.
@@ -89,7 +89,7 @@ When a list has no BO6 items (Carry Forward or BO6 Operators off in Kronos), it 
 - **THEN** no tabs are shown and the screen is as before
 
 ### Requirement: Operator order inside the tabs
-The BO7 operator tab SHALL keep the user's operator order, the hidden operators and the shuffle tile, as without tabs. The BO6 operator tab SHALL list its operators by name, the BlackCell ones last, until the user gives an order of their own.
+The BO7 operator tab SHALL keep the user's operator order, the hidden operators and the shuffle tile, as without tabs. The BO6 operator tab SHALL list its operators in the user's BO6 order and hide the BO6 operators the user cut (the user's decision, 2026-12-17; both in `docs/OPERATOR_ORDER.md`). A BO6 operator not in that order SHALL come after them, by name.
 
 #### Scenario: BO7 tab order
 - **WHEN** the BO7 operator tab is open
@@ -97,7 +97,7 @@ The BO7 operator tab SHALL keep the user's operator order, the hidden operators 
 
 #### Scenario: BO6 tab order
 - **WHEN** the BO6 operator tab is open
-- **THEN** its operators are in alphabetical order by name, BlackCell last
+- **THEN** its operators are in the BO6 order of `docs/OPERATOR_ORDER.md`, and the hidden BO6 operators are not shown
 
 ### Requirement: Picking an item still works
 Picking a weapon or an operator from either tab SHALL equip it as picking it from the list does without tabs, and the match SHALL start with it.

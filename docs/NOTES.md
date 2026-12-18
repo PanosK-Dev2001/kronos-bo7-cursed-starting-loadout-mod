@@ -845,7 +845,7 @@ From the same public copies, checked with the log (2026-12-14).
 
 ## The BO7 and BO6 tabs
 Proven in-game 2026-12-17 and 18 (`tools/ui_inspector`, our log lines, the public dump). The full story of the
-runs is in `openspec/changes/bo7-bo6-menu-tabs/design.md`; the files are
+runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; the files are
 `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` and `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua`.
 
 - **The game's own tab rows can't be used in Zombies.** Both screens have a tab row `0x80d06d74ad5d2a5c` (BO7, BO6,
