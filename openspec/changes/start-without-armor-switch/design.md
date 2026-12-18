@@ -18,8 +18,8 @@ Every public Zombies script that uses the vest level (`platecarrierlevel`), armo
 
 | Script | What it does | Without a vest |
 |---|---|---|
-| Scarab boss fight (`zm_sat_scarab_boss_fight`) | An attack takes one plate: `maxarmorhealth / platecarrierlevel` | **Divides by 0. Must be tested** (task 3.1) |
-| `zm_armor`: using a plate, and the armor-regenerating Juggernog augment | The same division | **The same question.** A plate can't be used without a vest (seen in-game); the augment is to be tested (task 3.1) |
+| Scarab boss fight (`zm_sat_scarab_boss_fight`) | An attack takes one plate: `maxarmorhealth / platecarrierlevel` | Divides by 0, which gives 0 and does not stop the script (test tool, 2026-12-18) |
+| `zm_armor`: using a plate, and the armor-regenerating Juggernog augment | The same division | The same: 0. A plate can't be used without a vest (seen in-game) |
 | Scarab masks Easter egg | Repairs armor only when points are below the maximum | 0 of 0 points: does nothing |
 | Scarab Oubliette | Fills armor to the maximum | Stays at 0 |
 | Boss fights of Firefly, Hornet, Mantis, Ruby, Scarab, and a Locust script | Functions that hand out every perk, level 3 armor (level 2 in Directed on Scarab) and Essence, so probably a test or direct start | Give a vest; ours must not take it |
@@ -49,6 +49,7 @@ The Cursed modes run the same scripts, so the Scarab question already exists the
 - **The kind of match for the screen:** `init()` works it out and sets the dvar `cvp_our_hud`, first to 0, so nothing is left from the match before. Scripts run at the host, so in co-op another player's screen may not get it; that was already so for the other HUD parts.
 - **`init()` reads the HUD switch too** (the entry `cvphud`) and puts the answer in the dvar `cvp_our_hud`, so one place decides. The host's switch counts for the match; the score feed can't differ per player anyway, since the script turns its text off for everybody.
 - **The game's own HUD has one dvar too:** `cvp_game_hud` is 1 in standard and Survival with the switch OFF, else 0. The score feed file and the GobbleGum slots ask for it. The numeral boxes do not: after seeing them dim in a match, the user chose to keep that fix on everywhere. With the empty slots back, D-pad left opens the GobbleGum menu as the game has it. Directed and Rogue Run keep these two fixes, as before.
+- **The Pack-a-Punch tier in the game's look** moves in the file that already places it for our HUD, with a place of its own, since our HUD's place would touch the weapon picture. It only needs the theme (`is_our_theme()`), not the mode: the place is wrong wherever the corner has the game's look, also with a melee weapon in Cursed.
 - **The score feed: undo Kronos's two halves, don't draw our own.** Kronos's `cursedpointshud.gscc` sets `level.var_f5062c36d13e920c`, which makes the game's `killeventtextpopup()` return at once, and its `cursed_points_hud_post.lua` draws the points beside the player card. With the switch OFF, `init()` waits until that flag is set and clears it, and our menu file calls the `Disable()` that Kronos's file offers. With the switch ON we do nothing: Kronos's version is the Cursed look. No Kronos file is changed.
 - **Both switches remembered in the settings of Kronos's BO6 Zombie Builds**, `kronos_bo6_zmb` to `kronos_bo6_zmb39`, as the entries `cvpnoarmor=1` and `cvphud=1` (`=0` for OFF). Kronos saves them at every change and loads them in the menus at game start, its menu code keeps entries it does not know, and its match script reads only those of `t10_` weapons. 26 of the 40 were empty (2026-12-18). A new entry goes into the last empty one: text in one that Kronos has not loaded yet would stop it from loading the builds there. We change only our own entries. Rejected: `kronos_bo6_var`, as Vega Menu does. It holds about 1000 characters, had 997 in use, and Kronos drops entries when it is full. Also rejected: a script and file of our own, since in the menus Kronos runs only its own `mp_bo6_store.gsc` (`poi_reg.log`, `frontend=1`). Task 1.3 proves the choice. If it does not work, the user is asked before the "After a restart" scenario of `lobby-settings` is changed
 - **A list of modes that may, not of modes that may not:** `zm_rb` and `zm_rb_survival`. A mode we do not know, or a new one, then stays untouched.
@@ -62,7 +63,7 @@ The Cursed modes run the same scripts, so the Scarab question already exists the
 
 ## Risks / Trade-offs
 
-- [The Scarab boss divides by 0] → Tested before the armor part runs in normal matches (task 3.1).
+- [The Scarab boss divides by 0] → Harmless: the result is 0 (test tool, 2026-12-18).
 - [Writing into Kronos's builds settings could damage the player's BO6 builds] → Only add or replace our entries, test with existing entries offline, and compare the other entries before and after in-game.
 - [A dvar set in the menu may be cleared when the match loads] → The first build proves it; the remembered entry itself is the fallback, since Kronos's match scripts read those settings too.
 - [With Vega Menu on, the lobby has another layout] → Not part of this change; checked once that the switch does not break it, and it is hidden there if it overlaps.

@@ -57,8 +57,12 @@ The mod's HUD SHALL show only with the HUD theme Aetherium, in every mode.
 - **WHEN** the HUD switch is ON, another HUD theme is equipped and the player plays a standard match
 - **THEN** that theme's own HUD shows
 
-### Requirement: Two fixes stay everywhere
-The place of the START :: EQUIPPED frame and its text SHALL be right, and the Roman numeral boxes SHALL be equally bright, in every Zombies mode, whatever the HUD switch says. They are the only HUD changes of the mod that a standard or Survival match has with the switch OFF.
+### Requirement: Three fixes stay everywhere
+The place of the START :: EQUIPPED frame and its text SHALL be right, and the Roman numeral boxes SHALL be equally bright, in every Zombies mode, whatever the HUD switch says. With the Aetherium theme the Pack-a-Punch tier (I, II, III) SHALL sit on the edge of the weapon circle opposite the ammo mod icon. These three are the only HUD changes of the mod that a standard or Survival match has with the switch OFF.
+
+#### Scenario: Pack-a-Punched weapon with the switch OFF
+- **WHEN** the HUD switch is OFF, the theme is Aetherium and the player holds a Pack-a-Punched weapon with an ammo mod in a standard match
+- **THEN** the tier is as far right of the circle's middle as the ammo mod icon is left of it, and does not touch the weapon picture
 
 #### Scenario: Weapon in slot I with the switch OFF
 - **WHEN** the HUD switch is OFF and the player holds the weapon of slot I or II in a standard match

@@ -8,7 +8,7 @@ With the option "Armor - CVP rework in Standard" (the CVP OPTIONS page in the Zo
 2026-12-18) standard and Survival matches start without a vest too; never Directed or Rogue Run.
 Its second option, "HUD - CVP rework in Standard", does the same for our HUD (area name without the compass, self-revive icon
 on the portrait, ammo in the weapon circle): always in the Cursed modes, in standard and Survival only with the option, nowhere
-else. With it Off the GobbleGum slots below are the game's own too (only the START :: EQUIPPED frame fix and the bright numeral boxes stay), and they get the game's own score feed back, kills in the middle of the screen
+else. With it Off the GobbleGum slots below are the game's own too (only the START :: EQUIPPED frame fix, the bright numeral boxes and the Pack-a-Punch tier opposite the ammo mod stay), and they get the game's own score feed back, kills in the middle of the screen
 (`lua/cursed_vanilla_plus_score_feed_post.lua`); with it On Kronos's Cursed-style points stay.
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
 one file per fix) may apply to every Zombies mode. They share their hook code:

@@ -81,15 +81,19 @@ do
     return answer
   end
 
-  -- True when our three changes may change the HUD.
-  function hud_theme.allows_our_hud()
-    if not is_match_with_our_hud() then return false end
+  -- True when the theme our changes are made for is on, whatever the match.
+  function hud_theme.is_our_theme()
     local loot_id = read_loot_id()
     if loot_id ~= last_loot_id then
       last_loot_id = loot_id
       log_line("number " .. tostring(loot_id) .. ", Aetherium: " .. tostring(loot_id == AETHERIUM_LOOT_ID))
     end
     return loot_id == AETHERIUM_LOOT_ID or not ONLY_WITH_AETHERIUM
+  end
+
+  -- True when our three changes may change the HUD.
+  function hud_theme.allows_our_hud()
+    return is_match_with_our_hud() and hud_theme.is_our_theme()
   end
 
   rawset(_G, "CursedVanillaPlusHudTheme", hud_theme)

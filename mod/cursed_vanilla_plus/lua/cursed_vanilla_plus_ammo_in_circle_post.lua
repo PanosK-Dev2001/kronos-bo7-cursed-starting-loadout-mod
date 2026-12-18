@@ -20,8 +20,12 @@
 -- width. So the width comes from the number of digits (DIGIT_WIDTH, read from a
 -- screenshot), and the panel is moved so that the numbers' middle is the circle's middle.
 --
--- Only with the Aetherium theme (cursed_vanilla_plus_hud_theme_post.lua), in every
--- Zombies mode: the widget is only in Zombies. Log lines "[cvp] ammo in circle: ..."
+-- The Pack-a-Punch tier (I, II, III): the game puts it closer to the circle's middle than
+-- the ammo mod icon on the other side. While the corner has the game's look we move only
+-- the tier, opposite the ammo mod (the user, 2026-12-18).
+--
+-- Only with the Aetherium theme. The ammo in the circle only where our HUD shows
+-- (cursed_vanilla_plus_hud_theme_post.lua), the tier in every Zombies mode. Log lines "[cvp] ammo in circle: ..."
 -- in cod25\poi_reg.log.
 
 do
@@ -56,6 +60,11 @@ do
   -- akimbo numbers. Then 10 more to the right, both (the user, 2026-12-18).
   local AMMO_MOD_MIDDLE = { x = 195, y = 179 }
   local PAP_TIER_MIDDLE = { x = 269, y = 179 }
+  -- The tier's middle while the corner has the game's look. The game has the ammo mod at
+  -- 198, 196 and the tier at 258, 190. The circle looks centred at x 232 (also the middle
+  -- of the two places above), so opposite the ammo mod is 266. Not the place above:
+  -- there the tier would touch the weapon picture.
+  local PAP_TIER_MIDDLE_GAME_LOOK = { x = 266, y = 191 }
   -- Melee weapons treated as guns: they have ammo (Lua patterns, the game name).
   local MELEE_WITH_AMMO = { "ballisticknife" }
 
@@ -175,6 +184,11 @@ do
     return hud_theme ~= nil and hud_theme.allows_our_hud() == true
   end
 
+  local function is_our_theme()
+    local hud_theme = rawget(_G, "CursedVanillaPlusHudTheme")
+    return hud_theme ~= nil and hud_theme.is_our_theme() == true
+  end
+
   -- Digits in a shown number part: 0 when it is hidden, DIGITS_WHEN_UNREAD when the
   -- game gives no text, and "?" after the count in the second answer then.
   local function digits_of(part)
@@ -252,6 +266,22 @@ do
     end
   end
 
+  -- The tier opposite the ammo mod, or where the game has it. The panel must be at the
+  -- game's place: the tier is placed from its right edge and its middle.
+  local function place_tier_in_game_look(entry, opposite_the_ammo_mod)
+    local place = PAP_TIER_ICON.game_place
+    if opposite_the_ammo_mod then
+      local from_right = PAP_TIER_MIDDLE_GAME_LOOK.x - PAP_TIER_ICON.size / 2 - AMMO_PANEL_PLACE.right
+      local from_middle = PAP_TIER_MIDDLE_GAME_LOOK.y - PAP_TIER_ICON.size / 2 - (AMMO_PANEL_PLACE.top + AMMO_PANEL_PLACE.bottom) / 2
+      place = { from_right, from_right + PAP_TIER_ICON.size, from_middle, from_middle + PAP_TIER_ICON.size }
+    end
+    call_method(get_field(get_field(entry.widget, AMMO_PANEL), PAP_TIER_ICON.part), "SetAnchorsAndPosition", 1, 0, 0.5, 0.5, unpack(place))
+    if entry.tier_moved ~= opposite_the_ammo_mod then
+      log_line(opposite_the_ammo_mod and "tier opposite the ammo mod" or "tier in the game's place")
+    end
+    entry.tier_moved = opposite_the_ammo_mod
+  end
+
   -- Where the panel goes so the numbers' middle is the circle's middle.
   local function ammo_place_in_circle(entry)
     local counter = get_field(get_field(get_field(entry.widget, AMMO_PANEL), AMMO_COUNTER_PANEL), AMMO_COUNTER)
@@ -292,6 +322,8 @@ do
         put_back(entry)
         log_line("game's look for " .. tostring(weapon_name and weapon_name:match("^[^+]+")))
       end
+      local move_tier = is_our_theme()
+      if move_tier or entry.tier_moved then place_tier_in_game_look(entry, move_tier) end
       return
     end
     show_pictures(entry, false)
@@ -314,6 +346,7 @@ do
     end
     for _, entry in ipairs(state.widgets) do
       if entry.changed then pcall(put_back, entry) end
+      if entry.tier_moved then pcall(place_tier_in_game_look, entry, false) end
     end
   end
 

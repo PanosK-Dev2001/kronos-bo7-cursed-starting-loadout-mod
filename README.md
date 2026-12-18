@@ -83,8 +83,9 @@ stays as you left it after a restart.
 | HUD - CVP rework in Standard | Standard and Survival matches also show [our HUD](#hud) (Aetherium theme only), and the points of a kill beside your player card as in Cursed (every theme) |
 
 - The Cursed modes always start without armor and show our HUD, whatever the options say. Directed and Rogue Run never do.
-- **With the HUD option Off** standard and Survival have the game's own HUD, empty GobbleGum slots and all. Only two fixes
-  stay: the place of the START :: EQUIPPED frame, and the equally bright I / II / III boxes. That includes its score feed: a kill shows in the
+- **With the HUD option Off** standard and Survival have the game's own HUD, empty GobbleGum slots and all. Only three fixes
+  stay: the place of the START :: EQUIPPED frame, the equally bright I / II / III boxes, and with the Aetherium theme the
+  Pack-a-Punch tier (I, II, III) on the circle's edge, opposite the ammo mod icon. That includes its score feed: a kill shows in the
   middle of the screen. Kronos replaces that feed with the Cursed one; we put it back.
 - In co-op the host's options count for everybody.
 - A match saved without a vest can still buy level I when you load it with the option Off.

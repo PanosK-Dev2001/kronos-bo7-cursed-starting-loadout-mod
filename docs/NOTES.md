@@ -804,6 +804,9 @@ screenshots until the user called them **perfectly centred** (2026-12-18). Keep 
     on the circle's edge at **195, 179** and **269, 179**, under the akimbo numbers (2026-12-18, the
     circle's edge about 81 from its middle; confirmed in-game by the user). They are not in the fire mode
     part (`WeaponAltInstruction`), which holds only the fire mode icons.
+  - **while the corner has the game's look** (option off, melee weapon, other modes) only the tier moves, to
+    **266, 191**: the game has it at 258, 190 and the ammo mod at 198, 196, not mirrored around the circle
+    (looks centred at x 232). Both game places are in the game's own screen file. Waits for the user's look.
   - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
     second at 259, 122 were both off.
 - **Melee weapons** (`<game>_me_...`) keep the game's look, except the Ballistic Knife, which
@@ -937,7 +940,8 @@ From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fi
 - A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The
   armor part sets it to 0, or a plate would be divided over 0 levels.
 - One Scarab boss attack takes `maxarmorhealth / platecarrierlevel`: 0 / 0 without a vest, in the Cursed modes too.
-  `tools/test_tools` tries that division (`divide_<mode>.json`).
+  **Harmless:** `tools/test_tools` tried it in a standard match (`divide_zm_rb.json`, 2026-12-18): `0 / 0` and `375 / 0` both
+  give 0, and the script goes on.
 - `#"is_loading_saved_round"` is the game's function `hash_8b52dcc4e869e5e5` (checked by compiling both names).
 
 ## Finding the real name behind a hash

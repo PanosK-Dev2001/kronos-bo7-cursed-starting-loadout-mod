@@ -817,7 +817,8 @@ With the Aetherium HUD theme, where our HUD shows (`allows_our_hud()`): the weap
 in the circle instead of the gun's picture, the fire mode icons under the circle, the ammo mod and Pack-a-Punch tier on its edge, and the scorestreak icon left of
 the I / II boxes. Melee weapons keep the game's look, except those in `MELEE_WITH_AMMO` (the Ballistic Knife). The
 numbers are centred by their digit count (the game cannot measure text). The places, confirmed by the user, are
-in `docs/NOTES.md`, "The ammo count in the weapon circle". Offline test: `test_ammo_in_circle.lua` (23 checks).
+in `docs/NOTES.md`, "The ammo count in the weapon circle". Offline test: `test_ammo_in_circle.lua` (25 checks).
+While the corner has the game's look, only the Pack-a-Punch tier moves, opposite the ammo mod icon (`PAP_TIER_MIDDLE_GAME_LOOK`), in every Zombies mode.
 Log lines: `[cvp] ammo in circle: ...`.
 
 | Function | Does |
@@ -831,6 +832,8 @@ Log lines: `[cvp] ammo in circle: ...`.
 | `show_pictures( entry, shown )` | Hides or shows both copies of the weapon picture |
 | `place_ammo_panel( entry, left, top )` | Moves the ammo numbers, and pins the scorestreak icon |
 | `ammo_place_in_circle( entry )` | Where the numbers go so their middle is the circle's |
+| `is_our_theme()` | Is the Aetherium theme on, whatever the match? |
+| `place_tier_in_game_look( entry, opposite_the_ammo_mod )` | The tier opposite the ammo mod, or back where the game has it |
 | `place_fire_mode( entry, under_the_circle )` | The fire mode icons under the circle, or back |
 | `put_back( entry )`, `update( entry, weapon_name )` | The game's look back; or our look for the weapon in hands |
 | `check_now()`, `follow_weapon_switches()`, `check_again()` | Checks at once on a weapon switch (subscribed to the weapon name), and every 100 ms |
@@ -880,6 +883,7 @@ back what it changed (`put_back`). Log lines: `[cvp] HUD theme: ...`.
 | `read_value( data_source )` | What one of the game's data sources holds for you |
 | `read_loot_id()` | The number of the theme that is on (Aetherium: 123282), or nil |
 | `is_match_with_our_hud()` | True when the dvar `cvp_our_hud` is 1. Logs a change |
+| `hud_theme.is_our_theme()` | True with the Aetherium theme, whatever the match |
 | `hud_theme.allows_our_hud()` | True when the three parts may change the HUD. Logs the theme when it changes |
 
 ## Functions: `cursed_vanilla_plus_score_feed_post.lua`
