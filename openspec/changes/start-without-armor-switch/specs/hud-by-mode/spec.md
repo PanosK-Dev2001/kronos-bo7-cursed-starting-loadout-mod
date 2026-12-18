@@ -1,0 +1,64 @@
+# Spec Delta
+
+## Purpose
+
+Defines in which Zombies modes the mod's HUD shows. The mod's HUD is three changes to the look: the area name instead of the compass, the self-revive icon on the character portrait, and the ammo count in the weapon circle.
+
+## ADDED Requirements
+
+### Requirement: Always in the Cursed modes
+In Cursed, Cursed Survival and Mister Peeks Mayhem the mod's HUD SHALL show whatever the HUD switch says.
+
+#### Scenario: Cursed with the switch OFF
+- **WHEN** the HUD switch is OFF and the player plays a Cursed, Cursed Survival or Mister Peeks Mayhem match
+- **THEN** all three HUD changes show, as before
+
+### Requirement: In standard and Survival by choice
+In standard and Survival matches the mod's HUD SHALL show only while the HUD switch is ON. With the switch OFF the player SHALL see the game's own compass, self-revive icon, weapon picture and ammo count.
+
+#### Scenario: Switch ON
+- **WHEN** the HUD switch is ON and the player plays a standard or Survival match
+- **THEN** all three HUD changes show, as in the Cursed modes
+
+#### Scenario: Switch OFF
+- **WHEN** the HUD switch is OFF and the player plays a standard or Survival match
+- **THEN** none of the three shows
+
+#### Scenario: One match after another
+- **WHEN** the HUD switch is OFF and the player plays a Cursed match and then a standard match, without closing the game
+- **THEN** the Cursed match shows the mod's HUD and the standard match the game's own
+
+### Requirement: No other mode
+In Directed, Rogue Run and every other mode the mod's HUD SHALL NOT show, whatever the switch says.
+
+#### Scenario: Directed
+- **WHEN** the HUD switch is ON and the player plays a Directed match
+- **THEN** the game's own HUD shows
+
+### Requirement: Only with the Aetherium theme
+The mod's HUD SHALL show only with the HUD theme Aetherium, in every mode.
+
+#### Scenario: Another theme
+- **WHEN** the HUD switch is ON, another HUD theme is equipped and the player plays a standard match
+- **THEN** that theme's own HUD shows
+
+### Requirement: Bug fixes stay everywhere
+The hidden empty GobbleGum slots, the place of the START :: EQUIPPED frame and the equally bright Roman numeral boxes SHALL apply in every Zombies mode, whatever the HUD switch says.
+
+#### Scenario: Switch OFF in a standard match
+- **WHEN** the HUD switch is OFF and the player uses a GobbleGum in a standard match
+- **THEN** its empty slot is hidden, as before
+
+### Requirement: Separate from the armor switch
+The HUD switch SHALL NOT change the armor, and the armor switch SHALL NOT change the mod's HUD. The hidden armor plates of a player without a vest belong to the armor.
+
+#### Scenario: Armor ON, HUD OFF
+- **WHEN** the armor switch is ON, the HUD switch is OFF and a standard match starts
+- **THEN** the player has no vest and sees no armor plates, with the game's own compass, self-revive icon and weapon corner
+
+### Requirement: Each player's own screen
+In co-op the HUD switch of each player SHALL count for that player's own screen.
+
+#### Scenario: Host ON, other player OFF
+- **WHEN** the host's HUD switch is ON and another player's is OFF in a standard match
+- **THEN** only the host sees the mod's HUD

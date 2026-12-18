@@ -10,6 +10,8 @@ Read on 2026-12-18 in our own scripts, the mods and Kronos files on this PC, and
 - **Remembering:** Vega Menu keeps its settings as `key=value;` entries inside the dvar `kronos_bo6_var`, which Kronos's `mp_bo6_store.gsc` saves to a file and loads again.
 - **Clickable parts of our own** work in the menus (the BO7 / BO6 tabs). The lobby is menu `#x089e9918304f5ed42`. In the user's screenshot the buttons G, 5, 1 and 3 are taken on the keyboard; the gamepad ones are not known yet.
 
+- **The HUD changes today:** the area name, the self-revive icon and the ammo in the circle each ask `CursedVanillaPlusHudTheme.allows_our_hud()` (`cursed_vanilla_plus_hud_theme_post.lua`) again and again, and put the game's look back when it says no. That file only looks at the theme. The first two also wait for a dvar `init()` sets in every Zombies mode; the ammo in the circle has none. The Roman numerals have a dvar of their own, and the GobbleGum fixes ask nothing.
+
 ### Quests and scripts that use armor (checked 2026-12-18)
 
 Every public Zombies script that uses the vest level (`platecarrierlevel`), armor points (`setarmorhealth`) or the armor purchase callback:
@@ -32,29 +34,35 @@ The Cursed modes run the same scripts, so the Scarab question already exists the
 
 **Goals:**
 - Reuse the Cursed armor part as it is, so both behave the same and stay one piece of code.
-- No trace in a normal match while the switch is OFF.
+- No trace of the armor part or the three HUD changes in a normal match while their switch is OFF.
+- One place that decides where the HUD shows, so a later HUD change follows it by itself.
 
 **Non-Goals:**
-- Switches for other Cursed features. The menu file may make that easy later, but nothing is built for it now.
+- Switches for other Cursed features, for the Cursed modes themselves, or for single HUD parts.
 - Own prices for normal matches, or a switch in the pause menu.
 
 ## Decisions
 
-- **Prove the link first.** The first build has only the switch and one log line in the match. No armor code is touched until the log shows that the match sees the switch.
+- **Prove the link first.** The first build has only the armor switch and one log line in the match. No armor code is touched until the log shows that the match sees the switch.
 - **One dvar for the match, `cvp_start_without_armor` ("1" or "0").** The menu writes it at every change and when the lobby opens. The script reads it once, at match load. In co-op the scripts run at the host, so the host's value counts without extra work.
-- **Remembered in Kronos's saved settings dvar**, as an entry `cvpnoarmor=1` in `kronos_bo6_var`, the way Vega Menu does it. We change only our own entry and pass all others on untouched. Alternative: a file of our own with `nengine_store_save`; only scripts in a match are known to do that, so the menu could not read it after a restart. Task 1.3 proves the choice. If it does not work, the user is asked before the spec's "After a restart" scenario is changed.
+- **The HUD decision sits in the theme file.** `allows_our_hud()` says yes when the theme is Aetherium and the match is a Cursed one, or it is standard or Survival and the HUD switch is ON. The three HUD files stay as they are. The file that holds it may get a new name then, since it no longer only asks for the theme.
+- **The kind of match for the screen:** `init()` sets the dvar `cvp_match_kind` to `cursed`, `standard` (standard and Survival) or `other`, first `other`, so nothing is left from the match before. Scripts run at the host, so in co-op another player's screen may not get it; task 4.1 checks if the screen can read the gametype itself, and that is used instead when it can.
+- **The HUD switch is read by the screen file itself** (dvar `cvp_hud_in_standard`), not by the script: so it counts for the player's own screen.
+- **Both switches remembered in Kronos's saved settings dvar**, as the entries `cvpnoarmor=1` and `cvphud=1` in `kronos_bo6_var`, the way Vega Menu does it. We change only our own entries and pass all others on untouched. Alternative: a file of our own with `nengine_store_save`; only scripts in a match are known to do that, so the menu could not read it after a restart. Task 1.3 proves the choice. If it does not work, the user is asked before the "After a restart" scenario of `lobby-settings` is changed.
 - **A list of modes that may, not of modes that may not:** `zm_rb` and `zm_rb_survival`. A mode we do not know, or a new one, then stays untouched.
 - **Start the armor part from `init()`**, with one new check: Cursed mode, or an allowed mode with the switch ON. Its place stays before the walls are made, which the titles need.
 - **Saved matches:** the game saves vest level 0 and gives it back. With the switch OFF the wall then has no price for level I. So in the allowed modes the armor part also starts when a saved match is being loaded and a player comes back without a vest. The part already leaves the vests of a loaded match alone. If the check comes too late for the wall titles, the part starts for every loaded match in these modes, and only the prices wait for the check.
 - **A vest from elsewhere counts as earned.** Today only a purchase or a saved match marks a vest as earned, so a vest from a quest could be taken at the next respawn. From the moment round 1 runs and our own taking is done, any vest level above 0 marks it.
 - **If dividing by 0 breaks something** (task 3.1), the fix goes into the armor part, so the Cursed modes get it too. What it is depends on what the test shows; the user is told first.
-- **The look:** a small box in the style of the lobby's own buttons, as wide as SELECT MATCH at most, with the text `START WITHOUT ARMOR` and `ON` / `OFF`. The user confirms the text and place on a screenshot.
-- **Gamepad:** a free button with its icon in the switch, as the game does for its own (VOICE: ALL LOBBY). Alternative: moving the focus onto the switch; that means changing the lobby's own navigation, and changing gamepad events once broke the menus (`docs/NOTES.md`). Task 1.1 finds which buttons are free, and the user picks.
+- **The look:** a small box in the style of the lobby's own buttons, as wide as SELECT MATCH at most, with the title `CVP SETTINGS` and two rows, `ARMOR IN STANDARD` and `HUD IN STANDARD`, each with `ON` / `OFF`. Both states are always in view. If there is no room, the box is one button that opens the two rows. The user confirms the text and place on a screenshot.
+- **Gamepad:** a free button for each row with its icon in it, as the game does for its own (VOICE: ALL LOBBY). Alternative: moving the focus onto the switch; that means changing the lobby's own navigation, and changing gamepad events once broke the menus (`docs/NOTES.md`). With only one free button, it opens the rows. Task 1.1 finds which buttons are free, and the user picks.
 
 ## Risks / Trade-offs
 
 - [The Scarab boss divides by 0] → Tested before the armor part runs in normal matches (task 3.1).
-- [Writing into a Kronos dvar could damage Kronos's own settings] → Only add or replace our entry, test with existing entries offline, and compare the other entries before and after in-game.
+- [Writing into a Kronos dvar could damage Kronos's own settings] → Only add or replace our entries, test with existing entries offline, and compare the other entries before and after in-game.
 - [A dvar set in the menu may be cleared when the match loads] → The first build proves it; `kronos_bo6_var` itself is the fallback, since Kronos's match scripts read that one.
 - [With Vega Menu on, the lobby has another layout] → Not part of this change; checked once that the switch does not break it, and it is hidden there if it overlaps.
-- [A player forgets the switch is ON] → The lobby shows the state, and it is easy to see.
+- [Players who liked the HUD in standard matches lose it with this version] → The README and release text say so, and one switch brings it back.
+- [Armor ON with HUD OFF leaves a gap between the portrait and the self-revive icon, where the plates were] → Accepted: the icon on the portrait is part of the HUD switch. The user sees it in task 5.1.
+- [A player forgets a switch is ON] → The lobby shows the state, and it is easy to see.
