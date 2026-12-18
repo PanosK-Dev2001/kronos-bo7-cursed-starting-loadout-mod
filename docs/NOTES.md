@@ -836,6 +836,35 @@ From the same public copies, checked with the log (2026-12-14).
   `cod25\players_backup_2026-12-18_0049`. Kronos's settings have a match option "BO6 Operator" (`bo6_operator`) that
   switches to a BO6 operator during a match.
 
+## The BO7 and BO6 tabs
+Proven in-game 2026-12-17 and 18 (`tools/ui_inspector`, our log lines, the public dump). The full story of the
+runs is in `openspec/changes/bo7-bo6-menu-tabs/design.md`; the files are
+`lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` and `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua`.
+
+- **The game's own tab rows can't be used in Zombies.** Both screens have a tab row `0x80d06d74ad5d2a5c` (BO7, BO6,
+  MW3), built only when `LOADOUT[0xfb636265a05082e6]()` says yes. Forced on, the weapon list became the game's
+  "Legacy Weapons" screen (one BO6 tab, no way out of the menu) and the operator screen's menu code failed. So the
+  tabs are our own; where the game's row is on (Multiplayer, Warzone) our files stand aside.
+- **Operators:** the screen is SoloOperatorSelect `0x6f5877a0229c03a2`, the OPERATORS tab of the lobby menu. It keeps
+  its list in `_operators` and draws grid `0x6f9269969df7d039` from it (`SetNumRows`, `SetNumChildren`,
+  `RefreshContent`). **A BO7 operator has the field `lootIndex`, a BO6 one has none** (all 52 / 72, no exception);
+  the "list of games" field `0xd55de59fd0461c20` does not tell them apart. The skin screen is ItemDetails
+  `0x2bf79e19a8b0091c`.
+- **Weapons:** the weapon list screen is WeaponBaseSelect (`#x044300646996dd154`). `WEAPON[0x651a6c4adce94d00]( picker,
+  controller )` fills its list each time the class changes, and as its last step hands the same table to
+  `LOADOUT[0x2a4a8b69a4073ac3]( controller, list, blueprints )`, which shows it. A row's `bundleData` holds the weapon
+  name (`0x89e9c01960f4c582`): `sat_` is BO7, `t10_` BO6. Heading rows (SEASONAL, PROGRESSION) have
+  `0xe960b8e9adb741b0` true and their text in `0x39f7fcec8fcb623d`. Cutting that table in place just before it is
+  shown keeps the picker, its scoped data and the screen in step. The builds list is `0x5021d169df7de2f8`: when it
+  or a part of it has the focus, the builds view is open.
+- **The right stick** reaches the menus as event `0xdbc220b2d867b42c`, sideways in `rightStickYaw`. On the operator
+  screen it did nothing before; on the weapon list it switches STATS / MASTERY (the panel does not switch by itself).
+  Its prompt is `[{button_stick_horizontal_r}]`.
+- **Clicks and input:** a click on a widget is event `0xe6b5f268c17d0d24`; `0x63f8d1201ea0ad95` tells whether mouse
+  and keyboard are in use (the stick icon hides then).
+- **Pictures of our own:** `images/<name>.png` of the mod, used by name (`cvp_tab_bo7`). The game keeps them open
+  while it runs, so `deploy.ps1` copies only pictures that changed.
+
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:
 start at `0xCBF29CE484222325`; for each character, xor, then multiply by `0x100000001B3`.

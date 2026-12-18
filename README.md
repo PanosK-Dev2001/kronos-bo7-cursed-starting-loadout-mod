@@ -18,12 +18,15 @@ The normal Cursed modes, with a few improvements:
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
 - **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
-  and the Roman numeral boxes beside the ammo all as bright.
+  the Roman numeral boxes beside the ammo all as bright, and with the Aetherium theme the ammo count in the weapon circle.
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
-  duplicate operators, the BO6 camos under their own name, and the camo categories in our order, with
-  Kronos's BO7 cut content split into BO7 Cut and BO7 PAP.
+  duplicate operators, the BO6 camos under their own name, the camo categories in our order (with
+  Kronos's BO7 cut content split into BO7 Cut and BO7 PAP), and no level widget or mode box cluttering the menus.
 - **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
   circle, and the START :: EQUIPPED frame and its text sit on the first three GobbleGums.
+- **BO7 and BO6 tabs, in every Zombies mode:** with Kronos's Carry Forward and BO6 Operators on, each weapon
+  class and the operator screen get a BO7 and a BO6 tab, switched with the right stick or a click.
+- **Start in the Black Ops 7 menu** instead of Call of Duty HQ.
 
 Called "Cursed Starting Loadout" up to v0.3.
 
@@ -163,6 +166,10 @@ With any other theme you get the game's normal HUD. To have them with every them
 
 - **No compass.** When you enter another area, its name shows at the top of the screen for 5 seconds, with the compass effect of your HUD theme behind it.
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
+- **The ammo count in the weapon circle.** With a gun, the circle at the bottom right shows your ammo
+  instead of the gun's picture, centred, with the reserve under it (both numbers with an akimbo gun). The fire
+  mode icons sit under the circle, and the scorestreak icon left of the I / II boxes. Melee weapons keep their
+  icon; the Ballistic Knife counts as a gun, since it has ammo.
 
 **The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
 HUD theme: the box of the weapon in your hands lights up in its rarity colour, equally bright for every slot. The
@@ -210,6 +217,35 @@ BO7 Cut Content is split in two: **BO7 Cut** keeps the 10 camos cut from the gam
 34 Pack-a-Punch and relic camos (the one that is also in another category last). The `<` `>` arrows inside a
 category follow the same order, through every category. The settings are at the top of
 `lua/cursed_vanilla_plus_menu_camo_order_post.lua`.
+On a BO6 weapon the camo categories have their own order, without Unlocked: Promotional, BO7 (Kronos's BO7 Cut,
+named BO7 there), BO7 PAP, BO6, MWIII, MWII.
+
+**BO7 and BO6 tabs.** With Kronos's Carry Forward on, each weapon class of the Zombies loadout (PISTOLS,
+SHOTGUNS...) lists the BO7 and the BO6 weapons mixed together; with BO6 Operators on, so does the operator
+screen. A small header above the list now has two tabs, **BO7** and **BO6**: push the right stick left or right,
+or click a tab, to switch. The stick icon beside them shows only while you use a gamepad.
+
+- The lists always open on BO7. On the weapon lists the tab stays while you switch classes with the bumpers.
+- The BO6 weapons all stand under one heading, the list's first (SEASONAL).
+- A class without BO6 weapons, or the screens without Carry Forward or BO6 Operators, show no tabs and look as before.
+- While a weapon's builds are open, the stick and clicks leave the tabs alone.
+- Backing out of a BO6 operator's skins brings you back to the BO6 tab, on that operator.
+- On the weapon lists the right stick still also switches the STATS / MASTERY panel.
+- Only BO7 and BO6: no MWIII, MWII or Vanguard tabs.
+- Picking a BO6 operator does not stick, with or without this mod: Kronos loads you as T.E.D.D. instead
+  (seen 2026-12-18, see `docs/NOTES.md`).
+
+The files are `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` and `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua`;
+the tab pictures are `images/cvp_tab_bo7.png` and `images/cvp_tab_bo6.png`.
+
+**Top bar and main menu.** The level, prestige and XP widget in the menus' top bar is gone, with a gamepad and
+with mouse and keyboard; the other two groups stay. The mode box at the bottom right of the Black Ops 7 main
+menu is gone too. The list is `HIDDEN_PARTS` in `lua/cursed_vanilla_plus_menu_hidden_parts_post.lua`.
+
+**Start in Black Ops 7.** The game starts in Call of Duty HQ; once its start-up popups are done, the mod opens
+Black Ops 7 for you, once per game start. Not with Vega Menu on (it does the same), and not when the game is
+told to start in Multiplayer or Warzone. File: `lua/cursed_vanilla_plus_boot_into_bo7_post.lua`.
+
 
 **After a game or Kronos update** these fixes are built to step aside: if one no longer fits, you
 get the menu as the game makes it. `cod25/poi_reg.log` then says why, in the lines with `[cvp]`.
@@ -277,6 +313,8 @@ Each setting is at the top of its file:
 | `level.cvp_level_..._vest_price` in `scripts/cursed_vanilla_plus_armor.gsc` | see Start without armor | Armor prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
+| `CIRCLE_MIDDLE`, `FIRE_MODE_LEFT`, `SCORESTREAK_PLACE` in `lua/cursed_vanilla_plus_ammo_in_circle_post.lua` | see the file | Where the ammo numbers, the fire mode icons and the scorestreak icon go. Confirmed centred by hand: see `docs/NOTES.md` before changing them |
+| `MELEE_WITH_AMMO` in the same file | `ballisticknife` | Melee weapons that show their ammo in the circle instead of their icon |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
 | `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
 | `THEME_EFFECT_SIZE` in the same file | `0.75` | Size of the HUD theme's effect behind the area name; `0` = none |
@@ -285,6 +323,11 @@ Each setting is at the top of its file:
 | `OPERATOR_ORDER` in the same file | 52 operators | The order of the screen, by loot id; see `docs/OPERATOR_ORDER.md` |
 | `SORT_OTHER_OPERATORS` in the same file | `true` | For operators not in `OPERATOR_ORDER`: `true` puts them in order of their names, BlackCell last; `false` keeps the game's order |
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators as the screen shows them, with place, name and id, to find the id of one |
+| `HEADER_PLACE` in `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` and in `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | see the files | Where the BO7 / BO6 header sits and its size, in the screen's units (1920 x 1080) |
+| `TAB_PICTURES` in the same two files | `cvp_tab_bo7`, `cvp_tab_bo6` | The tab pictures in `images/`; without them the tabs show "BO" and the number in its colour (`NUMBER_COLORS`) |
+| `STICK_PUSHED`, `STICK_CENTERED` in the same two files | `0.6`, `0.3` | How far the right stick must go to switch tabs, and come back before the next switch |
+| `NAME_STARTS` in `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | `sat_`, `t10_` | How a weapon's game name tells BO7 from BO6 |
+| `LOG_WEAPON_LIST` in the same file | `false` | `true` writes each weapon list to the log, weapon by weapon |
 | `BACKGROUND_OPERATORS` in `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | THE WARDEN, T.E.D.D. (`crew`) | Operators with a crew background: `crew` (the game's crew image, with its effect) or `plain` (only a colour of ours) |
 | `PLAIN_BACKGROUND_COLOR` in the same file | crew purple | The colour of the `plain` background, red, green and blue from 0 to 1 |
 | `TILE_ORDER` in `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | see Menus | The order of the camo categories after Unlocked, as you read the screen. Categories not in it come after |
@@ -292,6 +335,10 @@ Each setting is at the top of its file:
 | `PAP_CAMO_NAMES` in the same file | `sat_camo_pap_`, `sat_camo_relic_` | Which camos of Kronos's BO7 Cut Content go to BO7 PAP; the rest stays in BO7 Cut |
 | `LAST_PAP_CAMO_NAMES` in the same file | `sat_camo_pap_global_` | BO7 PAP camos shown last |
 | `LOG_CAMO_TILES` in the same file | `false` | `true` writes the tile order and the split to the log |
+| `TILE_ORDER_ON_BO6` in the same file | see Menus | The camo category order on a BO6 weapon |
+| `HIDE_UNLOCKED_ON_BO6` in the same file | `true` | `false` keeps the Unlocked tile on BO6 weapons |
+| `CUT_TILE_NAME_ON_BO6` in the same file | `BO7` | The name of the BO7 Cut tile on a BO6 weapon |
+| `HIDDEN_PARTS` in `lua/cursed_vanilla_plus_menu_hidden_parts_post.lua` | top bar level, main menu mode box | Menu parts that are hidden. Remove a line to bring one back |
 | `HIDE_EMPTY_SLOTS` in `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | `true` | `false` shows used GobbleGums as empty circles again |
 | `HIDE_OPEN_PROMPT_WHEN_ALL_EMPTY` in the same file | `true` | `false` keeps the "Open" prompt when all GobbleGum slots are empty |
 | `BLOCK_OPEN_WHEN_ALL_EMPTY` in the same file | `true` | `false` lets D-pad left open the GobbleGum menu with no GobbleGums (then your second press reaches the weapon) |

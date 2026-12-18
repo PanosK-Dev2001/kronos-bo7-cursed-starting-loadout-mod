@@ -1,11 +1,9 @@
-| `put_back( compass )` | Gives the compass back to the game: alphas, places, and no fade of ours left |
-| `remember_alpha( hidden_parts, part )` | Notes how solid the game had a part before we hide it (the most solid value seen) |
-| `hide_parts_except( widget, parts_to_keep, hidden_parts )` |# Code guide
+# Code guide
 
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
-After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes, the GobbleGum HUD fixes, the area name and self-revive icon, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons.
+After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes (the BO7 and BO6 tabs among them), the GobbleGum HUD fixes, the area name and self-revive icon, the ammo count in the weapon circle, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons. The start in the Black Ops 7 menu is for the whole game.
 
 ## Files
 
@@ -29,6 +27,10 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `lua/cursed_vanilla_plus_menu_camo_categories_post.lua` | The BO6 tile on the Camos screen says BO6, without the BlackCell look |
 | `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | The camo categories in the user's order, and Kronos's BO7 Cut Content split into BO7 Cut and BO7 PAP; on a BO6 weapon BO7 Cut is called BO7, and the tiles have their own order without Unlocked |
 | `lua/cursed_vanilla_plus_menu_hidden_parts_post.lua` | Hides the level widget in the menus' top bar and the mode box of the Black Ops 7 main menu |
+| `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` | BO7 and BO6 tabs on the operator select screen, when Kronos adds BO6 operators, in every Zombies mode |
+| `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | BO7 and BO6 tabs on each weapon class list of the Zombies loadout, when Kronos's Carry Forward adds BO6 weapons |
+| `lua/cursed_vanilla_plus_boot_into_bo7_post.lua` | Starts the game in the Black Ops 7 menu instead of Call of Duty HQ (off with Vega Menu on) |
+| `images/cvp_tab_bo7.png`, `images/cvp_tab_bo6.png` | The user's own pictures of the two tabs, used by both tab files |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
 | `lua/cursed_vanilla_plus_self_revive_icon_post.lua` | Puts the self-revive icon on the character portrait |
 | `lua/cursed_vanilla_plus_gobblegum_hud_post.lua` | Hides empty GobbleGum slots on the match HUD and centres the START :: EQUIPPED frame and its text, in every Zombies mode |
@@ -683,7 +685,9 @@ with the name, smaller and behind it: `THEME_EFFECT_SIZE` (0 = none),
 | `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to catch the compass |
 | `remember_compass( widget )` | Keeps a new compass |
 | `read_switch()` | Reads the dvar our script sets, every second |
-| `hide_parts_except( widget, parts_to_keep )` | Goes through everything directly inside the widget and makes it see-through, except the parts to keep |
+| `remember_alpha( hidden_parts, part )` | Notes how solid the game had a part before we hide it (the most solid value seen) |
+| `hide_parts_except( widget, parts_to_keep, hidden_parts )` | Goes through everything directly inside the widget and makes it see-through, except the parts to keep |
+| `put_back( compass )` | Gives the compass back to the game: alphas, places, and no fade of ours left |
 | `new_item( title, widget, ... )`, `find_items( compass, heading )` | The things we move and show: the name and the theme pictures, with their boxes |
 | `wanted_middle( item, rectangle )` | Where the middle of an item should be on the screen |
 | `keep_in_place( item )` | Moves an item and corrects its place until it fits, then repeats it |
@@ -693,6 +697,117 @@ with the name, smaller and behind it: `THEME_EFFECT_SIZE` (0 = none),
 | `show_only_area_name( compass )` | Hides the rest of the compass and the heading, then all of the above |
 | `update_compasses()` | Every 50 ms: the above for each compass on the screen; forgets closed ones |
 | `state.stop()` | Takes our wrapper out again when the file is loaded a second time |
+
+## Functions: `cursed_vanilla_plus_menu_operator_tabs_post.lua`
+
+Splits the operator grid in two tabs, BO7 and BO6, when Kronos's BO6 Operators setting adds BO6 operators.
+A BO7 operator has the field `lootIndex`, a BO6 one has none. The screen (SoloOperatorSelect
+`0x6f5877a0229c03a2`) keeps its list in `_operators`; we keep the whole list and give the screen only the open
+tab's part, then redraw its grid (`SetNumRows`, `SetNumChildren`, `RefreshContent`). The order stays the one of
+`cursed_vanilla_plus_menu_operators_post.lua`. Always opens on BO7; no BO6 operator, no tabs. Where the game's own
+tab row is on (Multiplayer, Warzone), it stands aside. Hooks through the fix runner: the screen's build, and the
+skin screen's (ItemDetails), so backing out of a BO6 operator's skins comes back to the BO6 tab and that operator.
+Settings at the top: the header's place and size, the tab pictures, colours, and how far the right stick must go.
+Offline test: `test_operator_tabs.lua` (53 checks). Log lines: `[cvp] operator tabs: ...`.
+
+| Function | Does |
+|---|---|
+| `key( hash )`, `game_function( module, hash )` | A game name as the game's tables use it; a game function by module and hash |
+| `is_bo6( operator )`, `has_bo6( operators )`, `operators_of_tab( operators, tab )` | Which game an operator is from; whether a list has BO6 ones; the part of the list for a tab |
+| `shuffle_tiles( screen )` | How many tiles the grid has before the first operator (the shuffle tile) |
+| `new_text(...)`, `tab_left( tab )`, `draw_tab_text( button, tab )` | The tab's look without its picture: "BO" in white and the number in its colour |
+| `build_tab(...)`, `build_header( screen, log_line )` | The header: the stick icon, two clickable tabs and the line under the open one |
+| `show_chosen_tab( header, tab )`, `show_stick_icon( screen, state )` | Highlights the open tab; shows the stick icon only while a gamepad is in use |
+| `redraw_grid( screen, state, operators, first_time )`, `place_of( wanted )` | Gives the grid the open tab's operators and redraws it; finds an operator's tile |
+| `show_tab( screen, state, tab, first_time )` | Opens a tab |
+| `check_screen()` | Every 150 ms: a new list from the game is kept and cut again |
+| `can_switch( screen )`, `on_click( screen, tab )`, `on_stick( screen, event )` | A click on a tab, or a right stick push left or right, switches tabs (once per push) |
+| `fix.change_answers`, `details_fix.change_answers` | The two fix runner hooks: the operator screen and its skin screen |
+
+## Functions: `cursed_vanilla_plus_menu_weapon_tabs_post.lua`
+
+Splits each weapon class list (PISTOLS, SHOTGUNS...) of the Zombies loadout in two tabs, BO7 (`sat_` weapons) and
+BO6 (`t10_`), when Kronos's Carry Forward adds BO6 weapons. The game fills the list with
+`WEAPON[0x651a6c4adce94d00]( picker, controller )`, which hands it to `LOADOUT[0x2a4a8b69a4073ac3]( controller,
+list, blueprints )` to show it. Just before that, we cut the list in place to the open tab's weapons and drop
+headings with nothing under them; on the BO6 tab all weapons stand under the list's first heading (SEASONAL, or
+PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Always opens on BO7; the
+open tab stays while switching classes with the bumpers; a class without BO6 weapons has no tabs. In the builds
+view (a weapon's builds open) the tabs take no stick and no clicks. The right stick still also switches the
+STATS / MASTERY panel (task 3.2 of `openspec/changes/bo7-bo6-menu-tabs` is open). Settings as in the operator tabs,
+plus `NAME_STARTS` and `LOG_WEAPON_LIST`. Offline test: `test_weapon_tabs.lua` (26 checks). Log lines:
+`[cvp] weapon tabs: ...`.
+
+| Function | Does |
+|---|---|
+| `key( hash )`, `game_function( module, hash )` | As in the operator tabs |
+| `is_heading( row )`, `weapon_name( row )`, `tab_of( row )` | A heading row (SEASONAL...); a row's weapon name; its tab from the name |
+| `has_bo6( list )`, `bo6_rows( list )`, `rows_of_tab( list, tab )` | Whether a list has BO6 weapons; the BO6 rows under one heading; the rows of a tab |
+| `text_of( value )`, `log_list( list, log_line )` | Writes a list to the log, weapon by weapon (`LOG_WEAPON_LIST`) |
+| `new_text(...)`, `tab_left`, `draw_tab_text`, `build_tab`, `build_header`, `show_chosen_tab`, `show_stick_icon` | The header, as in the operator tabs |
+| `game_tabs_on( picker )` | Is the game's own tab row on? Then we stand aside |
+| `fill_fix.before_call`, `fill_fix.change_answers` | Around the game's fill: keeps the picker, builds the header, opens on BO7 for a new list |
+| `show_fix.before_call( log_line, controller, list )` | Cuts the list to the open tab just before the game shows it |
+| `show_tab( picker, state, tab )` | Opens a tab: the game fills the list again. On an error the tabs go and the whole list comes back |
+| `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open |
+| `on_click( picker, tab )`, `on_stick( picker, event )` | A click or a right stick push switches tabs |
+| `check_again()` | Every 150 ms: stick back in the middle, stick icon shown or hidden |
+
+## Functions: `cursed_vanilla_plus_menu_hidden_parts_post.lua`
+
+Hides two parts of the menus, in every mode: the level widget in the top bar (type `0xddc1f7838e9f0e4e`) and the
+mode box at the bottom right of the Black Ops 7 main menu (type `0x3a8b7ba4b90a9302`). One fix runner fix per part,
+on `MenuBuilder.BuildRegisteredType` with `only_for`. The first top bar can be built before the hook is ready, so
+for 3 minutes after start the screen is also searched once a second for these parts, by their id and their
+parent's id. The list is `HIDDEN_PARTS`. Offline test: `test_hidden_parts.lua` (8 checks).
+
+| Function | Does |
+|---|---|
+| `call_method( object, name, ... )` | Calls a widget method if it has it, errors caught |
+| `hide( widget )` | Hides a part: not visible, see-through, no mouse |
+| `fix.change_answers( answers, log_line )` | Hides the part the game just built |
+| `to_hash( name )`, `id_of( widget )` | A name as the game's hash; a widget's id |
+| `look_through_screen()`, `look_again()` | Searches the screen for parts built before the hook; again every second until all are found or 3 minutes passed |
+
+## Functions: `cursed_vanilla_plus_ammo_in_circle_post.lua`
+
+With the Aetherium HUD theme, in every Zombies mode: the weapon corner (`ZMHUDLoadoutWidget`) shows the ammo count
+in the circle instead of the gun's picture, the fire mode icons under the circle and the scorestreak icon left of
+the I / II boxes. Melee weapons keep the game's look, except those in `MELEE_WITH_AMMO` (the Ballistic Knife). The
+numbers are centred by their digit count (the game cannot measure text). The places, confirmed by the user, are
+in `docs/NOTES.md`, "The ammo count in the weapon circle". Offline test: `test_ammo_in_circle.lua` (19 checks).
+Log lines: `[cvp] ammo in circle: ...`.
+
+| Function | Does |
+|---|---|
+| `log_line`, `to_hash`, `get_field`, `call_method`, `keep_all_results`, `player_number` | As in the self-revive icon file |
+| `weapon_in_hands()` | The game name of the weapon in the player's hands |
+| `keeps_its_icon( weapon_name )` | A melee weapon without ammo: keeps the game's look |
+| `theme_allows()` | Is the Aetherium theme on (`CursedVanillaPlusHudTheme`)? |
+| `digits_of( part )` | Digits of a shown number; 2 when the game gives no text |
+| `hook_widget_builder()` | Wraps `MenuBuilder.BuildRegisteredType` to keep each weapon corner |
+| `show_pictures( entry, shown )` | Hides or shows both copies of the weapon picture |
+| `place_ammo_panel( entry, left, top )` | Moves the ammo numbers, and pins the scorestreak icon |
+| `ammo_place_in_circle( entry )` | Where the numbers go so their middle is the circle's |
+| `place_fire_mode( entry, under_the_circle )` | The fire mode icons under the circle, or back |
+| `put_back( entry )`, `update( entry, weapon_name )` | The game's look back; or our look for the weapon in hands |
+| `check_now()`, `follow_weapon_switches()`, `check_again()` | Checks at once on a weapon switch (subscribed to the weapon name), and every 100 ms |
+| `state.stop()` | Undoes everything when the file is loaded again |
+
+## Functions: `cursed_vanilla_plus_boot_into_bo7_post.lua`
+
+Once per game start, when Call of Duty HQ (menu `mainmenu`) is on top and its start-up popups are done, it uses the
+game's own launch action for Black Ops 7 (menu `gamemainmenu`). It does nothing with Vega Menu on (Vega does the
+same), or when the game is told to start in Multiplayer or Warzone. Coming back to Call of Duty HQ later is left alone.
+
+| Function | Does |
+|---|---|
+| `log_once`, `to_hash`, `get_field`, `call_function`, `is_name` | Helpers, as in the other Lua files |
+| `topmost_menu()` | The menu on top (`LUI.FlowManager.GetTopmostMenu()`) |
+| `hq_popups_done( controller )` | Has Call of Duty HQ finished its start-up popups? |
+| `forced_to_other_game()` | Is the game told to start in Multiplayer or Warzone? |
+| `check_once()`, `check_again()` | Launches Black Ops 7 once, when all of the above allow it |
+| `state.stop()` | Stops when the file is loaded again |
 
 ## Functions: `cursed_vanilla_plus_hud_theme_post.lua`
 
