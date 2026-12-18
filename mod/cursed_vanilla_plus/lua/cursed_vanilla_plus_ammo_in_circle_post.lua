@@ -64,7 +64,7 @@ do
   -- 198, 196 and the tier at 258, 190. The circle looks centred at x 232 (also the middle
   -- of the two places above), so opposite the ammo mod is 266. Not the place above:
   -- there the tier would touch the weapon picture.
-  local PAP_TIER_MIDDLE_GAME_LOOK = { x = 266, y = 191 }
+  local PAP_TIER_MIDDLE_GAME_LOOK = { x = 266, y = 195 }
   -- Melee weapons treated as guns: they have ammo (Lua patterns, the game name).
   local MELEE_WITH_AMMO = { "ballisticknife" }
 

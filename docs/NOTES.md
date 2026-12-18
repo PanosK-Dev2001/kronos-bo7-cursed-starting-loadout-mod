@@ -805,8 +805,8 @@ screenshots until the user called them **perfectly centred** (2026-12-18). Keep 
     circle's edge about 81 from its middle; confirmed in-game by the user). They are not in the fire mode
     part (`WeaponAltInstruction`), which holds only the fire mode icons.
   - **while the corner has the game's look** (option off, melee weapon, other modes) only the tier moves, to
-    **266, 191**: the game has it at 258, 190 and the ammo mod at 198, 196, not mirrored around the circle
-    (looks centred at x 232). Both game places are in the game's own screen file. Waits for the user's look.
+    **266, 195**: the game has it at 258, 190 and the ammo mod at 198, 196, not mirrored around the circle
+    (looks centred at x 232). Both game places are in the game's own screen file. 191 was a little too high (the user, 2026-12-18).
   - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
     second at 259, 122 were both off.
 - **Melee weapons** (`<game>_me_...`) keep the game's look, except the Ballistic Knife, which
