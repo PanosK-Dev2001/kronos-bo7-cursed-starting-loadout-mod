@@ -4,6 +4,8 @@ Black Ops 7 Zombies mod (GSC, plus Lua for the menus) for the Kronos offline cli
 the normal Cursed modes: the pistol and melee from the player's normal Zombies
 loadout instead of the forced 1911 + knife, a start without an armor vest, and
 HUD improvements. Everything goes into this one mod, and only the Cursed modes change.
+With the option "Cursed Armor Rework in Standard" (the CVP OPTIONS page in the Zombies lobby, Off at first, `lua/cursed_vanilla_plus_menu_cvp_options_post.lua`,
+2026-12-18) standard and Survival matches start without a vest too; never Directed or Rogue Run.
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
 one file per fix) may apply to every Zombies mode. They share their hook code:
 `lua/cursed_vanilla_plus_menu_fix_runner_post.lua`, see "fix_runner" in `docs/CODE_GUIDE.md`.

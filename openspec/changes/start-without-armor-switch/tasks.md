@@ -2,10 +2,10 @@
 
 ## 1. Prove a switch reaches the match (no armor or HUD change)
 
-- [ ] 1.1 Build the CVP OPTIONS button and its page with both options in `cursed_vanilla_plus_menu_cvp_options_post.lua`, and an offline Lua test. Verify in-game that the button and page work with the mouse and with a controller, and that the lobby and the game's own settings work as before
-- [ ] 1.2 One debug log line in `init()` with both options as the match sees them. Verify in `debug_zm_rb.json` with the options on and off
-- [ ] 1.3 Remember the options as our entries `cvpnoarmor` and `cvphud` in the settings of Kronos's BO6 builds (`kronos_bo6_zmb`). Verify with the offline test that other entries stay untouched, and in-game that an option is still On after closing and starting the game
-- [ ] 1.4 Write the results in `docs/NOTES.md` (menu to match, remembering, lobby widgets) and correct `design.md` where the log shows something else; verify that both name the log lines
+- [x] 1.1 Build the CVP OPTIONS button and its page with both options in `cursed_vanilla_plus_menu_cvp_options_post.lua`, and an offline Lua test. Verify in-game that the button and page work with the mouse and with a controller, and that the lobby and the game's own settings work as before
+- [x] 1.2 One debug log line in `init()` with both options as the match sees them. Verify in `debug_zm_rb.json` with the options on and off
+- [x] 1.3 Remember the options as our entries `cvpnoarmor` and `cvphud` in the settings of Kronos's BO6 builds (`kronos_bo6_zmb`). Verify with the offline test that other entries stay untouched, and in-game that an option is still On after closing and starting the game
+- [x] 1.4 Write the results in `docs/NOTES.md` (menu to match, remembering, lobby widgets) and correct `design.md` where the log shows something else; verify that both name the log lines
 
 ## 2. Finish the button and page
 

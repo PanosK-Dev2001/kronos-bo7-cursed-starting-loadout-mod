@@ -1,5 +1,6 @@
 // Cursed Vanilla Plus: start without an armor vest.
-// In the Cursed modes you spawn with no vest, and the armor wall buy first sells
+// In the Cursed modes, and in standard and Survival matches when the player turned on
+// "Cursed Armor Rework in Standard" (CVP OPTIONS in the lobby), you spawn with no vest, and the armor wall buy first sells
 // a level 1 vest, then level 2 and level 3 as usual (and gold, when the match
 // has it). The game's own purchase code does the selling; we only add what it
 // misses: a price, a title, the right chalk color and a HUD without armor.
@@ -8,7 +9,8 @@
 // Reimagined is on: it has its own start without armor.
 //
 // How (all confirmed in-game with the armor_wallbuy_diag test build):
-//  1. Vest:   taken away after each spawn, until the player buys one.
+//  1. Vest:   the starting one is taken away. A vest you buy, get from a quest or had in
+//             a saved match stays.
 //  2. Prices: the game's price list has no level 1, so we add it, and level 2 and
 //             3 get our own price. Gold keeps the game's price.
 //  3. Title:  the wall gets the text of the level 1 vest pickup. The file
@@ -33,7 +35,7 @@
 
 #namespace cvp_armor;
 
-// Called once by init() in the main file, in the Cursed modes only.
+// Called once, by the main file or by start_if_saved_without_vest().
 function start()
 {
     // CONSTANTS (set once here and never changed)
@@ -52,6 +54,47 @@ function start()
     level thread cvp_give_new_walls_our_text();
 
     level thread cvp_start_unless_cursed_reimagined_is_on();
+}
+
+// Called by the main file when the armor option is off: a match saved without a vest must
+// stay playable. Every other match keeps the game's own armor.
+function start_if_saved_without_vest()
+{
+    level.cvp_max_seconds_waiting_for_saved_players = 30;
+    level thread cvp_watch_for_saved_player_without_vest();
+}
+
+function private cvp_watch_for_saved_player_without_vest()
+{
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    for ( second = 0; second < level.cvp_max_seconds_waiting_for_saved_players && cvp_is_loading_saved_round(); second++ )
+    {
+        wait 1;
+        if ( cvp_is_anyone_without_vest() )
+        {
+            cvp_debug_log::add_line( "ARMOR the option is off, but this match was saved without a vest" );
+            start();
+            return;
+        }
+    }
+}
+
+// No local variable here, only "return" from inside the loop (see the top).
+function private cvp_is_anyone_without_vest()
+{
+    if ( cvp_is_gold_only_relic_on() )
+    {
+        return false;
+    }
+    foreach ( player in level.players )
+    {
+        if ( isdefined( player ) && isdefined( player.platecarrierlevel ) && player.platecarrierlevel == 0 && !player cvp_has_gold_vest() )
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 function private cvp_start_unless_cursed_reimagined_is_on()
@@ -109,8 +152,8 @@ function private cvp_on_player_spawned( params )
     }
     if ( cvp_is_loading_saved_round() )
     {
-        self.cvp_has_earned_vest = 1;    // the player gets the saved vest back
-        cvp_debug_log::add_line( "ARMOR saved round load, vest left alone" );
+        self.cvp_is_starting_vest_gone = 1;    // the game gives the saved vest back, not a starting one
+        self thread cvp_check_saved_vest();
         return;
     }
     self thread cvp_take_unearned_vest();
@@ -120,6 +163,21 @@ function private cvp_on_player_spawned( params )
 function private cvp_is_loading_saved_round()
 {
     return utility::issharedfuncdefined( #"zombie", #"is_loading_saved_round" ) && istrue( utility::callsharedfunc( #"zombie", #"is_loading_saved_round" ) );
+}
+
+// Saved without a vest: the game gives back vest level 0, but leaves room for armor
+// points, and a plate would then be divided over 0 levels. The saved plates stay.
+function private cvp_check_saved_vest()
+{
+    self endon( #"disconnect" );
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    wait 1;
+    cvp_debug_log::add_line( "ARMOR saved match, vest of " + cvp_debug_log::to_text( self.name ) + ": level=" + cvp_debug_log::to_text( self.platecarrierlevel ) + " points=" + cvp_debug_log::to_text( self.armorhealth ) + " of " + cvp_debug_log::to_text( self.maxarmorhealth ) );
+    if ( isdefined( self.platecarrierlevel ) && self.platecarrierlevel == 0 && !self cvp_has_gold_vest() )
+    {
+        self cvp_remove_armor_points();
+    }
 }
 
 // The game hands out the starting armor a few frames after the spawn, and may do
@@ -138,10 +196,12 @@ function private cvp_take_unearned_vest()
     }
     wait 1;
     self cvp_take_vest_if_unearned();
+    self.cvp_is_starting_vest_gone = 1;
 }
 
 // Also after a respawn without a vest: the game then gives armor points and
-// plates again, but no vest.
+// plates again, but no vest. A vest found after the starting one is gone was bought,
+// or came from a quest, a pickup or a GobbleGum: the player keeps it.
 function private cvp_take_vest_if_unearned()
 {
     if ( !isdefined( self.platecarrierlevel ) )
@@ -149,7 +209,7 @@ function private cvp_take_vest_if_unearned()
         return;    // no armor handed out yet
     }
     // Gold bought with the gold-only relic can leave the vest level at 0.
-    if ( istrue( self.cvp_has_earned_vest ) && ( self.platecarrierlevel > 0 || self cvp_has_gold_vest() ) )
+    if ( ( istrue( self.cvp_has_earned_vest ) || istrue( self.cvp_is_starting_vest_gone ) ) && ( self.platecarrierlevel > 0 || self cvp_has_gold_vest() ) )
     {
         return;
     }
@@ -159,10 +219,16 @@ function private cvp_take_vest_if_unearned()
     }
     cvp_debug_log::add_line( "ARMOR take vest of " + cvp_debug_log::to_text( self.name ) + ", level=" + self.platecarrierlevel + " points=" + cvp_debug_log::to_text( self.armorhealth ) );
     self.platecarrierlevel = 0;
-    self.maxarmorhealth = 0;
     self setclientomnvar( "ui_armor_current_level", 0 );    // the vest number the HUD gets
-    self armor::setarmorhealth( 0, 1, 1 );
+    self cvp_remove_armor_points();
     self armor::external_setarmorplates( 0 );               // the plates the player carries
+}
+
+// With room for 0 points the game sees the armor as full, so no plate can be used.
+function private cvp_remove_armor_points()
+{
+    self.maxarmorhealth = 0;
+    self armor::setarmorhealth( 0, 1, 1 );
 }
 
 // The game's "wallbuy_armor_purchased" callback. self = the player who bought.

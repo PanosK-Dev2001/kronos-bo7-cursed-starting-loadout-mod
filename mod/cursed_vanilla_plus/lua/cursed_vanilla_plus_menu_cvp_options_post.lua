@@ -4,8 +4,7 @@
 -- from SELECT MATCH). It opens the game's own settings screen with one page in it, ours,
 -- with an on/off row for each option. To add an option, add a line to OPTION_ROWS.
 -- Every option is off until the player turns it on, then remembered.
--- TEST BUILD: the match only writes the armor option to its log; armor and HUD do not
--- change yet.
+-- TEST BUILD: the HUD option does nothing yet.
 --
 -- How the page gets there: the settings screen asks the game for its list of pages, and
 -- for the data of each row (name, description, kind, how to read and change it). While
@@ -21,6 +20,9 @@
 -- full, and Kronos throws entries out of it to make room.) The match reads the same
 -- entry: the game refuses a new dvar made by a menu file (tested 2026-12-18). A dvar is
 -- a named value of the game that both scripts and menu files can read.
+-- For a moment after the game starts, and after a match, those settings are still empty:
+-- Kronos has not read its file yet. Writing then could replace what the file has. So a
+-- change made too early waits in shared.wanted, and the timer writes it once they are there.
 --
 -- The hooks on the game functions are in cursed_vanilla_plus_menu_fix_runner_post.lua.
 -- Log lines "[cvp] cvp options: ..." in cod25\poi_reg.log.
@@ -48,6 +50,7 @@ do
   local SELECTED_TEXT_COLOR = { r = 0.18, g = 0.84, b = 1 }
   local CHECK_EVERY_MS = 500
   local MAX_CHECKS_TO_OPEN = 10                    -- 5 seconds for the page to open
+  local CHECKS_UNTIL_NOTHING_SAVED = 10            -- settings still empty after 5 seconds in the lobby: the player has none
   local MAX_LOG_LINES = 80
 
   ---------------------------------------------------------------------------
@@ -90,6 +93,8 @@ do
   local shared = rawget(_G, "CursedVanillaPlusOptions") or {}
   rawset(_G, "CursedVanillaPlusOptions", shared)
   shared.copy = (shared.copy or 0) + 1
+  shared.wanted = shared.wanted or {}              -- changes not written yet: entry -> "1" or "0"
+  shared.lobby_checks = 0                          -- how often the timer saw the lobby
   local this_copy = shared.copy
 
   local log_lines = 0
@@ -142,15 +147,24 @@ do
     return nil
   end
 
+  -- What the player chose last, also while it still waits to be written.
   local function is_on(option)
     local _, _, _, value = find_entry(option.entry)
-    return value == "1"
+    return (shared.wanted[option.entry] or value) == "1"
   end
 
-  -- Changes only our own entry. A new one goes into the last empty
-  -- setting: never into one that may still be waiting for the builds from Kronos's file.
-  local function remember(option, on)
-    local entry_text = option.entry .. "=" .. (on and "1" or "0") .. ";"
+  -- Kronos fills all its settings at once, so one with text in it is enough.
+  local function are_settings_loaded()
+    if shared.lobby_checks >= CHECKS_UNTIL_NOTHING_SAVED then return true end
+    for index = 0, STORE_COUNT - 1 do
+      if read_dvar(store_name(index)) ~= "" then return true end
+    end
+    return false
+  end
+
+  -- Changes only our own entry (value: "1" or "0"). A new one goes into the last empty setting.
+  local function remember(option, value)
+    local entry_text = option.entry .. "=" .. value .. ";"
     local index, before, after = find_entry(option.entry)
     if index == nil then
       for empty = STORE_COUNT - 1, 0, -1 do
@@ -163,6 +177,35 @@ do
     local kronos = rawget(_G, "KronosBo6ZombieBuilds")
     if type(kronos) == "table" then kronos.stale = true end
     return written, "setting " .. index
+  end
+
+  -- Writes the changes that wait. Called at every change and by the timer.
+  local function remember_wanted()
+    if next(shared.wanted) == nil or not are_settings_loaded() then return end
+    for _, option in ipairs(OPTION_ROWS) do
+      local value = shared.wanted[option.entry]
+      if value ~= nil then
+        local written, where = remember(option, value)
+        if written then
+          shared.wanted[option.entry] = nil
+          log_line(option.name .. " remembered as " .. value .. " (" .. where .. ")")
+        elseif not shared.refused then
+          shared.refused = true
+          log_line("ERROR: " .. option.name .. " not remembered yet (" .. where .. "), trying again")
+        end
+      end
+    end
+  end
+
+  -- For the log, once: what the options were when the settings had been loaded.
+  local function log_loaded_options()
+    if shared.logged_options or not are_settings_loaded() then return end
+    shared.logged_options = true
+    for _, option in ipairs(OPTION_ROWS) do
+      local index, _, _, value = find_entry(option.entry)
+      log_line("settings loaded, " .. option.name .. " was " .. tostring(value)
+        .. (index and " (setting " .. index .. ")" or ""))
+    end
   end
 
   ---------------------------------------------------------------------------
@@ -214,9 +257,10 @@ do
       [FIELD_READ] = function() return is_on(option) and ON_CHOICE or OFF_CHOICE end,
       [FIELD_CHANGE] = function(_, choice)
         local on = choice == ON_CHOICE
-        local remembered, where = remember(option, on)
-        log_line(option.name .. " set to " .. (on and "On" or "Off") .. ", remembered "
-          .. tostring(remembered) .. " (" .. where .. ")")
+        shared.wanted[option.entry] = on and "1" or "0"
+        log_line(option.name .. " set to " .. (on and "On" or "Off")
+          .. (are_settings_loaded() and "" or ", waiting for the saved settings"))
+        remember_wanted()
       end,
     })
   end
@@ -343,11 +387,7 @@ do
       local button = build_button(type(options) == "table" and options.controllerIndex or 0)
       screen:addElement(button)
       shared.screen, shared.button = screen, button
-      for _, option in ipairs(OPTION_ROWS) do
-        local index, _, _, value = find_entry(option.entry)
-        log_line("button shown, " .. option.name .. " remembered as " .. tostring(value)
-          .. (index and " (setting " .. index .. ")" or ""))
-      end
+      log_line("button shown")
       link_button()
     end,
   }
@@ -406,8 +446,11 @@ do
     local succeeded, error_message = pcall(check_page)
     if not succeeded then log_line("ERROR: " .. tostring(error_message)) end
     if shared.button ~= nil and shared.screen:getParent() ~= nil then
-      succeeded, error_message = pcall(link_button)
-      if not succeeded then log_line("ERROR: " .. tostring(error_message)) end
+      shared.lobby_checks = shared.lobby_checks + 1
+      for _, work in ipairs({ link_button, log_loaded_options, remember_wanted }) do
+        succeeded, error_message = pcall(work)
+        if not succeeded then log_line("ERROR: " .. tostring(error_message)) end
+      end
     end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again
   end

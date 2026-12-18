@@ -903,7 +903,10 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 - First test box, log of 14:44: a click was remembered (`cvpnoarmor` in `kronos_bo6_zmb39`, written to Kronos's
   `builds.json`, all builds intact), but a new dvar made from the menu was refused (`match dvar false`). So the match has
   to read the remembered entry. It survived a restart (`remembered as 0 (setting 39)` in the next
-  game start). Not proven yet: the match sees it.
+  game start). The match sees it: `CVP OPTIONS: armor=1 hud=1` in `debug_zm_rb.json` (15:02).
+- Right after the lobby appears the settings are still empty: Kronos's lobby script (`mp_bo6_store.gsc`) has not read
+  its file yet. It fills all 40 at once, each only when empty, so a change written before that could replace what the
+  file has. Our page waits until one has text, or 5 seconds in the lobby without any.
 - The lobby's controller routes are in the `navigation` table (`up`, `down`, `left`, `right`) of each button. The game
   writes them again in `Lobby[0xb844a5a5b69a9834]` (public copy of the menu scripts).
 - The settings screen (`0x62fef28ef5004504`) asks `OPTIONS` for its pages and rows; Kronos's Debug Options add rows
@@ -911,6 +914,17 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 - Button events: `0xb0a3c7cac3e03af5` is "got the focus" and `0xe7eefe998522ec88` is "pressed".
 - The settings screen brings up the settings drawer when it closes, unless it was opened "by shortcut" (third value
   of the open function). A group of rows without a name is shown as UNAVAILABLE.
+
+## A vest level of 0 in the game's own scripts (2026-12-18)
+
+From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fight.gsc`; not yet seen in-game:
+- The game gives level 1 only when a player has no level at all. After our part set 0, a respawn gives 0 again, so a level
+  above 0 later on always comes from a purchase, a quest, a pickup or a GobbleGum.
+- A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The
+  armor part sets it to 0, or a plate would be divided over 0 levels.
+- One Scarab boss attack takes `maxarmorhealth / platecarrierlevel`: 0 / 0 without a vest, in the Cursed modes too.
+  `tools/test_tools` tries that division (`divide_<mode>.json`).
+- `#"is_loading_saved_round"` is the game's function `hash_8b52dcc4e869e5e5` (checked by compiling both names).
 
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:

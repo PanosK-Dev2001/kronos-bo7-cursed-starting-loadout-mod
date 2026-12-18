@@ -64,6 +64,8 @@ function init()
     level.cvp_mode_cursed = "zm_rb_r_mod";
     level.cvp_mode_cursed_survival = "zm_rb_r_mod_survival";
     level.cvp_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
+    level.cvp_mode_standard = "zm_rb";    // this one and the next only with an option of the CVP OPTIONS page
+    level.cvp_mode_survival = "zm_rb_survival";
     level.cvp_zombies_mode_marker = "zm_";    // every Zombies gametype has it (zm_rb is the standard mode); Multiplayer ones do not
 
     // The weapons the Cursed modes force at spawn.
@@ -96,7 +98,7 @@ function init()
     // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
     cvp_debug_log::start_if_enabled();
     cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
-    // Test: does the match see the options of the lobby's CVP OPTIONS page? Nothing uses them yet.
+    // What the player chose on the lobby's CVP OPTIONS page.
     cvp_debug_log::add_line( "CVP OPTIONS: armor=" + cvp_option( "cvpnoarmor" ) + " hud=" + cvp_option( "cvphud" ) );
 
     // In every Zombies mode (the user's decision, 2026-12-15): weapons picked up
@@ -125,6 +127,7 @@ function init()
 
     if ( !cvp_is_cursed_mode() )
     {
+        cvp_start_armor_in_standard_modes();
         return;
     }
     level callback::add( #"player_spawned", &cvp_on_player_spawned );
@@ -154,6 +157,23 @@ function init()
 function private cvp_is_zombies_mode()
 {
     return isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_zombies_mode_marker );
+}
+
+// Standard and Survival start without a vest when the player turned the armor option on.
+// With the option off, only a saved match whose player has no vest gets the armor part:
+// the game's own wall has no price for level 1.
+function private cvp_start_armor_in_standard_modes()
+{
+    if ( level.cvp_gametype != level.cvp_mode_standard && level.cvp_gametype != level.cvp_mode_survival )
+    {
+        return;
+    }
+    if ( cvp_option( "cvpnoarmor" ) == "1" )
+    {
+        cvp_armor::start();
+        return;
+    }
+    cvp_armor::start_if_saved_without_vest();
 }
 
 // An option of the lobby's CVP OPTIONS page: "1", "0", or "none" when it was never used.
