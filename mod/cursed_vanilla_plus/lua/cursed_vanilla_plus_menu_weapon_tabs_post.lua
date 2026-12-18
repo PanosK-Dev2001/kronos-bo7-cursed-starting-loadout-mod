@@ -159,13 +159,13 @@ do
 
   -- The rows of the BO6 tab: all its weapons under one heading, in the game's
   -- order (the user, 2026-12-18: the game splits them between SEASONAL and
-  -- PROGRESSION, differently in each class). The heading is the list's last one:
-  -- PROGRESSION, or SEASONAL in a class that has no PROGRESSION part.
+  -- PROGRESSION, differently in each class). The heading is the list's first one:
+  -- SEASONAL (the user, 2026-12-18), or PROGRESSION in a class that has no SEASONAL part.
   local function bo6_rows(list)
     local heading, weapons_of_tab = nil, {}
     for _, row in ipairs(list) do
       if is_heading(row) then
-        heading = row
+        heading = heading or row
       elseif tab_of(row) == 2 then
         weapons_of_tab[#weapons_of_tab + 1] = row
       end
