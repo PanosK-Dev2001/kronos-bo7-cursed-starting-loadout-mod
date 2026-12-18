@@ -322,20 +322,18 @@ look every second for the whole match.
 
 ## Functions: `cursed_vanilla_plus_bo6_build_reticles.gsc`
 
-The match half of the reticles, in every Zombies mode. The weapon you start with: the game's own check makes its reticle
-"none" before it builds the weapon, so we build it once more. Box, walls and ground: Kronos gives every BO6 build the
-reticle "none" and skips the `@r` entries our menu file writes, so we put them on the builds (`favoriteweapons`).
-Log lines: `RETICLE ...`. The loops keep their counters in `level.` fields and use no `foreach` (see the armor rules).
+The match half of the reticles, in every Zombies mode. Kronos gives every BO6 build the reticle "none" and skips the `@r`
+entries our menu file writes, so we write them into the builds (`favoriteweapons`), the way Kronos does with the camo.
+Not the weapon you start with: the game builds that from the loadout. Setting: `level.cvp_bo6_build_reticles`. Log lines:
+`RETICLE ...`. The loops keep their counters in `level.` fields and use no `foreach` (see the armor rules).
 
 | Function | Does |
 |---|---|
-| `start()` | Called once by `init()`, before the main file wraps the loadout callback itself |
+| `start()` | Called once by `init()`: constants, starts the loop |
 | `cvp_read_reticles_if_changed()`, `cvp_read_reticles()`, `cvp_read_entry( entry )`, `cvp_setting_text( index )` | Read the `@r` entries of Kronos's 40 settings, again when they change |
-| `cvp_hook_loadout_built_callback()`, `cvp_on_loadout_built( loadout_struct )` | The starting weapon: replaces it when the new one is the same weapon with no fewer attachments |
-| `cvp_build_again_with_reticle( old_weapon, reticle, loadout_struct )` | The same weapon (attachments, camo, blueprint, stickers, charm) plus the reticle |
 | `cvp_keep_reticles_on_builds()`, `cvp_put_reticles_on_all_players()`, `cvp_put_reticles_on_builds()` | Every second: all players, all builds with a reticle |
-| `cvp_put_reticle_on_build( weapon_mp_name )` | Sets the reticle once per build and builds the weapon as a test; when the game refuses, it goes back to "none" |
-| `cvp_is_usable_weapon( candidate_weapon )`, `cvp_reticle_text( built_weapon )` | Helpers; the second reads the reticle that is really on a weapon |
+| `cvp_put_reticle_on_build( weapon_mp_name )` | Writes the reticle into the build, nothing more |
+| `cvp_log_weapon_in_hand()` | Log only: which reticle is really on the weapon in your hands |
 
 ## Functions: `cursed_vanilla_plus_weapon_pickup_builds.gsc`
 

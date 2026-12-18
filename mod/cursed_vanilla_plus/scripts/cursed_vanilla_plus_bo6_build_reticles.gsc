@@ -2,32 +2,25 @@
 //
 // Our menu file lua/cursed_vanilla_plus_bo6_build_camos_post.lua writes the reticle
 // down beside the build, as "t10_sm_p52_lisbon@r=<reticle>" in Kronos's settings
-// kronos_bo6_zmb to kronos_bo6_zmb39. This file puts it on your weapons, in two places:
-//  1. The weapon you start with. The game builds it from your loadout, and checks the
-//     reticle first: class.gsc, function_d6a06bf022cc9c90 makes it "none" when it does
-//     not find the optic's reticle category (public copy). We build the weapon
-//     once more with the reticle, in the game's "loadout built" callback.
-//  2. Weapons from the Mystery Box, the walls and the ground. Those use your Zombie
-//     Build, which Kronos hands to the player about 3.5 seconds after the spawn
-//     (custom_scripts/zm_bo6_builds.gsc), always with the reticle "none".
+// kronos_bo6_zmb to kronos_bo6_zmb39. Here we do the same as Kronos does with the camo:
+// write it into your Zombie Build and nothing more. Kronos hands the builds to the player
+// about 3.5 seconds after the spawn (custom_scripts/zm_bo6_builds.gsc), with the
+// reticle "none". The Mystery Box, the walls and weapons from the ground use the build.
 //
-// A reticle the game refuses must never cost the weapon: then the weapon or the build
-// stays as it was.
+// Not the weapon you start with: the game builds that one from your loadout. An earlier
+// version built it again with its reticle, and also built all the builds once as a
+// test. With that version matches dropped at the start (2026-12-18, docs/NOTES.md).
 //
 // The loops keep their counters in level fields and use no foreach: the first version
 // had a foreach in the loop that waits and never wrote a log line (2026-12-18).
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
-#using scripts\common\weapon;
-#using scripts\mp\weaponmetadata;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
 
 #namespace cvp_bo6_build_reticles;
 
-// Called once by init() in the main file, in every Zombies mode, before the main file
-// wraps the "loadout built" callback itself: so the Cursed starting pistol has its
-// reticle when the main file remembers it.
+// Called once by init() in the main file, in every Zombies mode.
 function start()
 {
     if ( !istrue( level.cvp_bo6_build_reticles ) )
@@ -42,7 +35,6 @@ function start()
     level.cvp_bo6_reticles = [];            // reticle by weapon: [ "t10_sm_p52_lisbon_mp" ]
     level.cvp_bo6_reticle_weapons = [];     // the same weapons as a list
     cvp_debug_log::add_line( "RETICLE started" );
-    level thread cvp_hook_loadout_built_callback();
     level thread cvp_keep_reticles_on_builds();
 }
 
@@ -114,65 +106,7 @@ function private cvp_read_entry( entry )
 }
 
 // ---------------------------------------------------------------------
-// 1. The weapon you start with
-// ---------------------------------------------------------------------
-
-// level.var_1f72e89d9af3c430: the game's "loadout built" callback (see the main file).
-// Kronos sets it from an autoexec, so we wait and wrap its function.
-function private cvp_hook_loadout_built_callback()
-{
-    waitframe();
-    waitframe();
-    level.cvp_loadout_built_callback_before_reticles = level.var_1f72e89d9af3c430;
-    level.var_1f72e89d9af3c430 = &cvp_on_loadout_built;
-    cvp_debug_log::add_line( "RETICLE loadout callback wrapped" );
-}
-
-// self = the player. Loadout fields (the game's names):
-//   loadoutprimaryobject     the starting weapon, already built
-//   loadoutprimaryfullname   its complete name
-//   loadoutprimaryreticle    its reticle, after the game's check
-function private cvp_on_loadout_built( loadout_struct )
-{
-    if ( isfunction( level.cvp_loadout_built_callback_before_reticles ) )
-    {
-        self [[ level.cvp_loadout_built_callback_before_reticles ]]( loadout_struct );
-    }
-    if ( !isdefined( loadout_struct ) || !cvp_is_usable_weapon( loadout_struct.loadoutprimaryobject ) )
-    {
-        return;
-    }
-    cvp_read_reticles_if_changed();
-    old_weapon = loadout_struct.loadoutprimaryobject;
-    reticle = level.cvp_bo6_reticles[ old_weapon.basename ];
-    if ( !isdefined( reticle ) )
-    {
-        return;
-    }
-    new_weapon = cvp_build_again_with_reticle( old_weapon, reticle, loadout_struct );
-    cvp_debug_log::add_line( "RETICLE start " + old_weapon.basename + ": loadout says=" + cvp_debug_log::to_text( loadout_struct.loadoutprimaryreticle )
-        + " before=" + cvp_reticle_text( old_weapon ) + " wanted=" + reticle + " after=" + cvp_reticle_text( new_weapon ) );
-    if ( !cvp_is_usable_weapon( new_weapon ) || new_weapon.basename != old_weapon.basename || new_weapon.attachments.size < old_weapon.attachments.size )
-    {
-        cvp_debug_log::add_line( "RETICLE start: the new weapon is not right, the old one stays" );
-        return;
-    }
-    loadout_struct.loadoutprimaryreticle = reticle;
-    loadout_struct.loadoutprimaryobject = new_weapon;
-    loadout_struct.loadoutprimaryfullname = getcompleteweaponname( new_weapon );
-}
-
-// The same weapon with everything on it, as the game does it in
-// weaponmetadata::set_current_weapon_level, plus the reticle and the charm.
-function private cvp_build_again_with_reticle( old_weapon, reticle, loadout_struct )
-{
-    stickers = [ old_weapon.stickerslot0, old_weapon.stickerslot1, old_weapon.stickerslot2, old_weapon.stickerslot3, old_weapon.var_73762c7cb8b2063 ];
-    // var_277379f78fc833f4 (hashed name): the attachments the blueprint leaves out
-    return weapon::buildweapon( old_weapon.basename, old_weapon.attachments, getweaponcamoname( old_weapon ), reticle, getweaponvariantindex( old_weapon ), old_weapon.attachmentvarindices, loadout_struct.loadoutprimarycosmeticattachment, stickers, undefined, undefined, undefined, loadout_struct.var_277379f78fc833f4 );
-}
-
-// ---------------------------------------------------------------------
-// 2. The Zombie Builds
+// Putting them on the Zombie Builds
 // ---------------------------------------------------------------------
 
 // Every second, the whole match: Kronos gives the builds late, and again when they change.
@@ -199,6 +133,7 @@ function private cvp_put_reticles_on_all_players()
         if ( isdefined( level.players[ level.cvp_bo6_player_index ] ) )
         {
             level.players[ level.cvp_bo6_player_index ] cvp_put_reticles_on_builds();
+            level.players[ level.cvp_bo6_player_index ] cvp_log_weapon_in_hand();
         }
         level.cvp_bo6_player_index++;
     }
@@ -219,8 +154,7 @@ function private cvp_put_reticles_on_builds()
     }
 }
 
-// weaponmetadata::function_c68204eff69ed046( name ) (hashed name): the game's "build
-// this weapon from my Zombie Build" call.
+// Only writes the name into the build, as Kronos does with the camo.
 function private cvp_put_reticle_on_build( weapon_mp_name )
 {
     zombie_build = self.favoriteweapons[ weapon_mp_name ];
@@ -229,37 +163,37 @@ function private cvp_put_reticle_on_build( weapon_mp_name )
     {
         return;    // Kronos has not given it yet
     }
-    if ( isdefined( zombie_build.cvp_reticle_tried ) && zombie_build.cvp_reticle_tried == reticle )
+    if ( isdefined( zombie_build.reticle ) && isstring( zombie_build.reticle ) && zombie_build.reticle == reticle )
     {
         return;
     }
-    zombie_build.cvp_reticle_tried = reticle;
     zombie_build.reticle = reticle;
-    built_weapon = self weaponmetadata::function_c68204eff69ed046( weapon_mp_name );
-    if ( !cvp_is_usable_weapon( built_weapon ) )
+    cvp_debug_log::add_line( "RETICLE written in the build of " + weapon_mp_name + ": " + reticle );
+}
+
+// ---------------------------------------------------------------------
+// For the log only
+// ---------------------------------------------------------------------
+
+// Which reticle is really on the weapon in your hands, when it has one in its build.
+// function_4af0b444e167186d (hashed name): the game's "reticle of this weapon", such as
+// "scope3"; "scope0" is the optic's normal one.
+function private cvp_log_weapon_in_hand()
+{
+    held_weapon = self getcurrentweapon();
+    if ( !isdefined( held_weapon ) || !isweapon( held_weapon ) || isnullweapon( held_weapon ) )
     {
-        zombie_build.reticle = "none";
-        cvp_debug_log::add_line( "RETICLE build " + weapon_mp_name + ": the game refused " + reticle );
         return;
     }
-    cvp_debug_log::add_line( "RETICLE build " + weapon_mp_name + ": wanted=" + reticle + " after=" + cvp_reticle_text( built_weapon ) );
-}
-
-// ---------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------
-
-function private cvp_is_usable_weapon( candidate_weapon )
-{
-    return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
-}
-
-// function_4af0b444e167186d (hashed name): the game's "which reticle is on this weapon".
-function private cvp_reticle_text( built_weapon )
-{
-    if ( !cvp_is_usable_weapon( built_weapon ) )
+    if ( !isdefined( level.cvp_bo6_reticles[ held_weapon.basename ] ) )
     {
-        return "no weapon";
+        return;
     }
-    return cvp_debug_log::to_text( function_4af0b444e167186d( built_weapon ) );
+    message = "RETICLE in hand: " + held_weapon.basename + " has " + cvp_debug_log::to_text( function_4af0b444e167186d( held_weapon ) );
+    if ( isdefined( self.cvp_last_reticle_message ) && self.cvp_last_reticle_message == message )
+    {
+        return;
+    }
+    self.cvp_last_reticle_message = message;
+    cvp_debug_log::add_line( message );
 }

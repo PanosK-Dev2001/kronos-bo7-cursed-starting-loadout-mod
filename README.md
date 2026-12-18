@@ -146,8 +146,8 @@ With Carry Forward on, Kronos gives BO6 weapons from the Mystery Box the attachm
 the camo. This mod adds the camo of your saved build, in the box and from the ground. Charms and stickers are not
 kept by Kronos. File: `lua/cursed_vanilla_plus_bo6_build_camos_post.lua`.
 
-Reticles are not kept yet: the script for them (`scripts/cursed_vanilla_plus_bo6_build_reticles.gsc`) is switched off,
-because with it matches dropped a few seconds after the start.
+The reticle of your optic is kept the same way, but not on the weapon you start with. Kronos's match script cannot read
+one, so a script of ours writes it into the build: `scripts/cursed_vanilla_plus_bo6_build_reticles.gsc`.
 
 ### Weapons from the ground
 

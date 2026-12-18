@@ -566,7 +566,8 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   **Second test (17:51, Survival): the reticles were really on the weapons** (start weapon `scope0` -> `scope3`, all 13 builds `scope3`,
   none refused), **but the match dropped a few seconds after the start**, before the HUD was up; the user could not boot any map. No error
   text anywhere. Not known yet: the start weapon or the 13 test builds, and whether the reticle's files are loaded in a match.
-  Switched off with `level.cvp_bo6_build_reticles = 0`.
+  With the script off, Cursed and standard loaded again (17:55 and 17:57). Third version: only writes the reticle into the builds, as Kronos
+  does with the camo; no new starting weapon, no test builds. Not tested yet.
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
