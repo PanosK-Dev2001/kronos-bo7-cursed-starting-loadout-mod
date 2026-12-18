@@ -168,7 +168,8 @@ With any other theme you get the game's normal HUD. To have them with every them
 - **The self-revive icon** (the cross) sits on the bottom right corner of your portrait, so there is no gap next to your player card.
 - **The ammo count in the weapon circle.** With a gun, the circle at the bottom right shows your ammo
   instead of the gun's picture, centred, with the reserve under it (both numbers with an akimbo gun). The fire
-  mode icons sit under the circle, and the scorestreak icon left of the I / II boxes. Melee weapons keep their
+  mode icons sit under the circle, the ammo mod icon and the Pack-a-Punch tier on its bottom edge, and the
+  scorestreak icon left of the I / II boxes. Melee weapons keep their
   icon; the Ballistic Knife counts as a gun, since it has ammo.
 
 **The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
@@ -204,7 +205,7 @@ robots, two soldiers in grey masks, and a monster without a name. They are only 
 The others are in our own order: the Zombies crew first, then a fixed list chosen by hand (see
 [docs/OPERATOR_ORDER.md](docs/OPERATOR_ORDER.md)). An operator the game adds later comes after them, by name,
 the BlackCell ones last. THE WARDEN and T.E.D.D., right after the crew, get the crew's purple
-background, with its animated effect. The lists are `HIDDEN_OPERATORS` and `OPERATOR_ORDER` in
+background, with its animated effect; so do KLAUS and BRUTUS on the BO6 tab. The lists are `HIDDEN_OPERATORS` and `OPERATOR_ORDER` in
 `lua/cursed_vanilla_plus_menu_operators_post.lua`, and `BACKGROUND_OPERATORS` in
 `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua`.
 
@@ -234,8 +235,11 @@ or click a tab, to switch. The stick icon beside them shows only while you use a
   switches by itself every 10 seconds instead (`SWITCH_PANEL_EVERY_MS`). Its RS prompt is hidden then. In the builds view, and without tabs,
   the stick switches it as in the game.
 - Only BO7 and BO6: no MWIII, MWII or Vanguard tabs.
-- Picking a BO6 operator does not stick, with or without this mod: Kronos loads you as T.E.D.D. instead
-  (seen 2026-12-18, see `docs/NOTES.md`).
+- The BO6 operators are in an order chosen by hand too, and four are hidden: CHOPPER, COMPETITOR, JACK and JILL
+  (see [docs/OPERATOR_ORDER.md](docs/OPERATOR_ORDER.md)). They are recognised by their English names, so in another
+  language the order and the hiding do not apply.
+- Sometimes Kronos loads you as T.E.D.D. instead of the BO6 operator you picked, with or without this mod
+  (seen 2026-12-18; it comes and goes, see `docs/NOTES.md`).
 
 The files are `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` and `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua`;
 the tab pictures are `images/cvp_tab_bo7.png` and `images/cvp_tab_bo6.png`.
@@ -269,8 +273,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 
 What it does:
 
-- Copies `mod/cursed_vanilla_plus/mod.json`, `scripts/*.gsc` and `lua/*.lua` into
-  `cod25/kronos/mods/cursed_vanilla_plus/`.
+- Copies `mod/cursed_vanilla_plus/mod.json`, `scripts/*.gsc`, `lua/*.lua` and `images/*.png` (only pictures
+  that changed) into `cod25/kronos/mods/cursed_vanilla_plus/`.
 - Deletes Lua files there that the repo no longer has (renamed or removed ones).
 - Deletes the old compiled cache (`scripts/compiled/*.gscc`), so Kronos
   rebuilds the scripts on the next launch instead of running an outdated copy.
@@ -316,6 +320,7 @@ Each setting is at the top of its file:
 | `level.cvp_ammo_price_...` in `scripts/cursed_vanilla_plus_ammo_prices.gsc` | see Ammo crate prices | Ammo prices, one set for Mister Peeks Mayhem and one for the other Cursed modes |
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
 | `CIRCLE_MIDDLE`, `FIRE_MODE_LEFT`, `SCORESTREAK_PLACE` in `lua/cursed_vanilla_plus_ammo_in_circle_post.lua` | see the file | Where the ammo numbers, the fire mode icons and the scorestreak icon go. Confirmed centred by hand: see `docs/NOTES.md` before changing them |
+| `AMMO_MOD_MIDDLE`, `PAP_TIER_MIDDLE` in the same file | see the file | Where the ammo mod icon and the Pack-a-Punch tier sit on the circle's edge |
 | `MELEE_WITH_AMMO` in the same file | `ballisticknife` | Melee weapons that show their ammo in the circle instead of their icon |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
 | `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
@@ -323,14 +328,18 @@ Each setting is at the top of its file:
 | `MAP_NAME_ORDER`, `SURVIVAL_CARD_ORDER`, `ROGUE_RUN_CARD_ORDER` in `lua/cursed_vanilla_plus_menu_map_order_post.lua` | see Menus | The order of the maps |
 | `HIDDEN_OPERATORS` in `lua/cursed_vanilla_plus_menu_operators_post.lua` | 8 operators | Operators that are not shown. Remove a line to bring one back |
 | `OPERATOR_ORDER` in the same file | 52 operators | The order of the screen, by loot id; see `docs/OPERATOR_ORDER.md` |
-| `SORT_OTHER_OPERATORS` in the same file | `true` | For operators not in `OPERATOR_ORDER`: `true` puts them in order of their names, BlackCell last; `false` keeps the game's order |
+| `BO6_OPERATOR_ORDER` in the same file | see `docs/OPERATOR_ORDER.md` | The order of the BO6 tab, by English name |
+| `HIDDEN_BO6_OPERATORS` in the same file | 4 operators | BO6 operators that are not shown, by English name |
+| `SORT_OTHER_OPERATORS` in the same file | `true` | For operators in neither order list: `true` puts them in order of their names, BlackCell last; `false` keeps the game's order |
 | `LOG_OPERATOR_LIST` in the same file | `false` | `true` writes all operators as the screen shows them, with place, name and id, to find the id of one |
 | `HEADER_PLACE` in `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` and in `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | see the files | Where the BO7 / BO6 header sits and its size, in the screen's units (1920 x 1080) |
 | `TAB_PICTURES` in the same two files | `cvp_tab_bo7`, `cvp_tab_bo6` | The tab pictures in `images/`; without them the tabs show "BO" and the number in its colour (`NUMBER_COLORS`) |
 | `STICK_PUSHED`, `STICK_CENTERED` in the same two files | `0.6`, `0.3` | How far the right stick must go to switch tabs, and come back before the next switch |
 | `NAME_STARTS` in `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | `sat_`, `t10_` | How a weapon's game name tells BO7 from BO6 |
+| `SWITCH_PANEL_EVERY_MS` in the same file | `10000` | How often the STATS / MASTERY panel switches by itself while the tabs are shown, in milliseconds; `0` = never |
 | `LOG_WEAPON_LIST` in the same file | `false` | `true` writes each weapon list to the log, weapon by weapon |
 | `BACKGROUND_OPERATORS` in `lua/cursed_vanilla_plus_menu_operator_backgrounds_post.lua` | THE WARDEN, T.E.D.D. (`crew`) | Operators with a crew background: `crew` (the game's crew image, with its effect) or `plain` (only a colour of ours) |
+| `BACKGROUND_BO6_OPERATORS` in the same file | KLAUS, BRUTUS (`crew`) | The same for BO6 operators, by English name |
 | `PLAIN_BACKGROUND_COLOR` in the same file | crew purple | The colour of the `plain` background, red, green and blue from 0 to 1 |
 | `TILE_ORDER` in `lua/cursed_vanilla_plus_menu_camo_order_post.lua` | see Menus | The order of the camo categories after Unlocked, as you read the screen. Categories not in it come after |
 | `READ_ACROSS_ROWS` in the same file | `true` | `false`: the order goes down each column instead (the screen fills its two rows column by column) |
@@ -362,6 +371,8 @@ Each setting is at the top of its file:
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |
 | `docs/DEVLOG.md` | How the mod was built, and the pitfalls on the way |
+| `docs/OPERATOR_ORDER.md` | The order of the operator screen, BO7 and BO6 |
+| `openspec/` | Specs of the features, and the archived plans behind them |
 | `CLAUDE.md` | Project guide for AI-assisted development sessions |
 | `deploy.ps1` | Copies the mod into the Kronos mods folder |
 
