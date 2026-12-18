@@ -733,9 +733,10 @@ list, blueprints )` to show it. Just before that, we cut the list in place to th
 headings with nothing under them; on the BO6 tab all weapons stand under the list's first heading (SEASONAL, or
 PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Always opens on BO7; the
 open tab stays while switching classes with the bumpers; a class without BO6 weapons has no tabs. In the builds
-view (a weapon's builds open) the tabs take no stick and no clicks. The right stick still also switches the
-STATS / MASTERY panel (task 3.2 of `openspec/changes/bo7-bo6-menu-tabs` is open). Settings as in the operator tabs,
-plus `NAME_STARTS` and `LOG_WEAPON_LIST`. Offline test: `test_weapon_tabs.lua` (26 checks). Log lines:
+view (a weapon's builds open) the tabs take no stick and no clicks. While the tabs are shown, the right stick no
+longer switches the STATS / MASTERY panel (the picker's gamepad button handler is wrapped); the panel switches by
+itself every `SWITCH_PANEL_EVERY_MS` (10 s) instead, as the stick would. Settings as in the operator tabs,
+plus `NAME_STARTS`, `LOG_WEAPON_LIST` and `SWITCH_PANEL_EVERY_MS`. The RS prompt beside STATS / MASTERY is hidden then: every part of the picker with that prompt's text (our header left out), on every check, since hiding the named part once was not enough. Offline test: `test_weapon_tabs.lua` (39 checks). Log lines:
 `[cvp] weapon tabs: ...`.
 
 | Function | Does |
@@ -750,6 +751,10 @@ plus `NAME_STARTS` and `LOG_WEAPON_LIST`. Offline test: `test_weapon_tabs.lua` (
 | `show_fix.before_call( log_line, controller, list )` | Cuts the list to the open tab just before the game shows it |
 | `show_tab( picker, state, tab )` | Opens a tab: the game fills the list again. On an error the tabs go and the whole list comes back |
 | `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open |
+| `value_at( path )`, `stick_switches_panel( picker, event )` | A game value by its path; would the game switch STATS / MASTERY on this event? |
+| `panel.take_over_stick( picker, state )` | Wraps the picker's gamepad button handler once: a right stick push left or right stops there while the tabs are shown |
+| `switch_panel( state )`, `on_screen( picker )`, `panel.count( picker, state )` | Every 10 s, on the weapon list with tabs (not the builds view): STATS / MASTERY to the other side, as the stick would |
+| `find_prompts( picker, state )`, `panel.show_prompt( picker, state )` | Finds every RS prompt in the picker (again every second) and hides them on every check while the tabs take the stick (`SetVisible`, so the game's fades stay) |
 | `on_click( picker, tab )`, `on_stick( picker, event )` | A click or a right stick push switches tabs |
 | `check_again()` | Every 150 ms: stick back in the middle, stick icon shown or hidden |
 
@@ -772,10 +777,10 @@ parent's id. The list is `HIDDEN_PARTS`. Offline test: `test_hidden_parts.lua` (
 ## Functions: `cursed_vanilla_plus_ammo_in_circle_post.lua`
 
 With the Aetherium HUD theme, in every Zombies mode: the weapon corner (`ZMHUDLoadoutWidget`) shows the ammo count
-in the circle instead of the gun's picture, the fire mode icons under the circle and the scorestreak icon left of
+in the circle instead of the gun's picture, the fire mode icons under the circle, the ammo mod and Pack-a-Punch tier on its edge, and the scorestreak icon left of
 the I / II boxes. Melee weapons keep the game's look, except those in `MELEE_WITH_AMMO` (the Ballistic Knife). The
 numbers are centred by their digit count (the game cannot measure text). The places, confirmed by the user, are
-in `docs/NOTES.md`, "The ammo count in the weapon circle". Offline test: `test_ammo_in_circle.lua` (19 checks).
+in `docs/NOTES.md`, "The ammo count in the weapon circle". Offline test: `test_ammo_in_circle.lua` (23 checks).
 Log lines: `[cvp] ammo in circle: ...`.
 
 | Function | Does |

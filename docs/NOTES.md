@@ -771,6 +771,11 @@ screenshots until the user called them **perfectly centred** (2026-12-18). Keep 
     **left 183, top 198**;
   - scorestreak icon (`0x18b65747a92461e5`, inside the ammo panel) pinned at **left -15,
     middle y 80, 80 x 80**: just left of the I / II boxes.
+  - ammo mod icon (`0x4126cc0e7b8196fd`, 32 x 32) and Pack-a-Punch tier (`0xe0b3b9f107fab685`, 20 x 20),
+    both inside the ammo panel, right of the numbers (placed from the panel's right edge and middle):
+    on the circle's edge at **195, 179** and **269, 179**, under the akimbo numbers (2026-12-18, the
+    circle's edge about 81 from its middle; not yet confirmed in-game). They are not in the fire mode
+    part (`WeaponAltInstruction`), which holds only the fire mode icons.
   - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
     second at 259, 122 were both off.
 - **Melee weapons** (`<game>_me_...`) keep the game's look, except the Ballistic Knife, which
@@ -835,6 +840,8 @@ From the same public copies, checked with the log (2026-12-14).
   again"), which may be too late for the player's operator. A copy of the saves from that day is in
   `cod25\players_backup_2026-12-18_0049`. Kronos's settings have a match option "BO6 Operator" (`bo6_operator`) that
   switches to a BO6 operator during a match.
+  Later the same day (2026-12-18) a BO6 operator picked from our tab did load in a Cursed match: the bug comes
+  and goes.
 
 ## The BO7 and BO6 tabs
 Proven in-game 2026-12-17 and 18 (`tools/ui_inspector`, our log lines, the public dump). The full story of the
@@ -860,6 +867,14 @@ runs is in `openspec/changes/bo7-bo6-menu-tabs/design.md`; the files are
 - **The right stick** reaches the menus as event `0xdbc220b2d867b42c`, sideways in `rightStickYaw`. On the operator
   screen it did nothing before; on the weapon list it switches STATS / MASTERY (the panel does not switch by itself).
   Its prompt is `[{button_stick_horizontal_r}]`.
+- **STATS / MASTERY** (public copy of WeaponBaseSelect, 2026-12-18): the picker hears the gamepad button event
+  `0x13db0863509199a1` (its handler in `m_eventHandlers`), asks `CONDITIONS[0xa8fd4d43f1b91b42]` / `[0x52f6ced43ad4074f]`
+  ( picker, event ) whether the right stick went left / right, and sets two on/off values with
+  `DatasourceUtils[0x45c26814372f380e]( controller, value, on )`: off = STATS, on = MASTERY. The values are
+  `_DataSources...[0x8c58f68f1b37dd22][0xc5afc092f2bf14c9]` and, when `MASTERY[0x73faf8416d26772b]()`,
+  `_DataSources[0x65bd4931568b0af6][0x294fa1b3f0f5f070][0x5da8a0d5db28bc7e][0xc5afc092f2bf14c9]`.
+  The panel is LoadoutItemDetails `0x354c9534d2cdc8b2` (a part of the picker); its RS prompt left of STATS is the
+  text `0x356cf8ff6e7ead5b`, built only when MASTERY is shown, faded by the game's own animations.
 - **Clicks and input:** a click on a widget is event `0xe6b5f268c17d0d24`; `0x63f8d1201ea0ad95` tells whether mouse
   and keyboard are in use (the stick icon hides then).
 - **Pictures of our own:** `images/<name>.png` of the mod, used by name (`cvp_tab_bo7`). The game keeps them open
