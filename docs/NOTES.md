@@ -774,7 +774,7 @@ screenshots until the user called them **perfectly centred** (2026-12-18). Keep 
   - ammo mod icon (`0x4126cc0e7b8196fd`, 32 x 32) and Pack-a-Punch tier (`0xe0b3b9f107fab685`, 20 x 20),
     both inside the ammo panel, right of the numbers (placed from the panel's right edge and middle):
     on the circle's edge at **195, 179** and **269, 179**, under the akimbo numbers (2026-12-18, the
-    circle's edge about 81 from its middle; not yet confirmed in-game). They are not in the fire mode
+    circle's edge about 81 from its middle; confirmed in-game by the user). They are not in the fire mode
     part (`WeaponAltInstruction`), which holds only the fire mode icons.
   - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
     second at 259, 122 were both off.
