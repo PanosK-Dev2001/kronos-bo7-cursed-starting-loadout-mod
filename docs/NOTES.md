@@ -560,6 +560,10 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
+- **Confirmed in-game (2026-12-18, user and logs):** 31 of 31 builds got their camo, none refused; right camo from the
+  box and after a pickup. Later in that session 6 builds, all made from a blueprint, were "not found" in the saved list
+  (why is not known). They keep the camo already written; a new camo on them may only follow after a restart.
+- The BO7 / BO6 tabs opening on the equipped weapon or operator: confirmed in-game by the user the same day.
 
 ## Weapons picked up from the ground
 
