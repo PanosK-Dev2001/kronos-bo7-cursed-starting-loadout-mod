@@ -591,3 +591,5 @@ count in the weapon circle.
 | Right after the lobby appeared the options read as empty | Kronos has not read its file yet: changes wait until it has |
 | A vest from a quest would have been taken at the next respawn, in the Cursed modes too (read in the code) | Only the starting vest is taken; any later one is the player's |
 | BO6 builds had no reticle either (the user) | Kronos leaves it out in the menus and sets "none" in the match: our menu file writes it down, our script puts it on the build |
+| First version of that script wrote no log line at all | It had a `foreach` in the loop that waits, against our own rule, and the game gives no error, so the exact cause is not proven. Rewritten with counters in `level.` fields and a log line for each step |
+| The weapon you start with never uses the build | The game makes its reticle "none" in its own check; we build that weapon once more in the loadout callback |

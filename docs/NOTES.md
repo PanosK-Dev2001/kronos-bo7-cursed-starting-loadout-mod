@@ -560,6 +560,9 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
 - **Reticles:** Kronos writes none, and its match script sets `reticle` to "none" and skips entries it does not know. We write `@r`
   and set it on the build ourselves. The game's `buildweapon()` takes the same name as for a BO7 build (`reticledata:<name>`,
   public copy). A saved build gives it with `0x484d8b7ead300d6d`. Not seen in-game yet (2026-12-18).
+- **The starting weapon** does not use the build: `class.gsc` builds it from the loadout, and `function_d6a06bf022cc9c90` first makes
+  the reticle "none" when the optic's data has no `reticlecategory` (public copy). `function_4af0b444e167186d( weapon )` reads the
+  reticle that is on a weapon. First test (17:40): the menu half worked (13 builds with `@r`), the match half did not.
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
