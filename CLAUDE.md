@@ -8,7 +8,7 @@ With the option "Armor - CVP rework in Standard" (the CVP OPTIONS page in the Zo
 2026-12-18) standard and Survival matches start without a vest too; never Directed or Rogue Run.
 Its second option, "HUD - CVP rework in Standard", does the same for our HUD (area name without the compass, self-revive icon
 on the portrait, ammo in the weapon circle): always in the Cursed modes, in standard and Survival only with the option, nowhere
-else. With it Off they also get the game's own score feed back, kills in the middle of the screen
+else. With it Off the GobbleGum slots and numeral boxes below are the game's own too (only the START :: EQUIPPED frame fix stays), and they get the game's own score feed back, kills in the middle of the screen
 (`lua/cursed_vanilla_plus_score_feed_post.lua`); with it On Kronos's Cursed-style points stay.
 The exception, at the user's request: menu fixes (`lua/cursed_vanilla_plus_menu_<what>_post.lua`,
 one file per fix) may apply to every Zombies mode. They share their hook code:
@@ -16,7 +16,7 @@ one file per fix) may apply to every Zombies mode. They share their hook code:
 The GobbleGum HUD fixes (`lua/cursed_vanilla_plus_gobblegum_hud_post.lua`) also work in every
 Zombies mode and with every HUD theme (the user's decision, 2026-12-15).
 So do the power-up GobbleGums that drop in front of you (the user's decision, 2026-12-17).
-So do the equally bright Roman numeral boxes beside the ammo
+So do, except in standard and Survival with the HUD option Off, the equally bright Roman numeral boxes beside the ammo
 (`lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua`, with every HUD theme, 2026-12-17).
 So do the BO7 and BO6 tabs on the weapon lists and the operator screen (`lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua`,
 `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua`, 2026-12-17) and the hidden menu parts (`lua/cursed_vanilla_plus_menu_hidden_parts_post.lua`).

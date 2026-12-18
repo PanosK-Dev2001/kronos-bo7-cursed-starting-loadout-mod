@@ -22,7 +22,7 @@ In standard and Survival matches the mod's HUD SHALL show only while the HUD swi
 
 #### Scenario: Switch OFF
 - **WHEN** the HUD switch is OFF and the player plays a standard or Survival match
-- **THEN** none of the three shows
+- **THEN** none of the three shows, empty GobbleGum slots stay on the screen and the Roman numeral boxes look as the game draws them
 
 #### Scenario: One match after another
 - **WHEN** the HUD switch is OFF and the player plays a Cursed match and then a standard match, without closing the game
@@ -57,12 +57,12 @@ The mod's HUD SHALL show only with the HUD theme Aetherium, in every mode.
 - **WHEN** the HUD switch is ON, another HUD theme is equipped and the player plays a standard match
 - **THEN** that theme's own HUD shows
 
-### Requirement: Bug fixes stay everywhere
-The hidden empty GobbleGum slots, the place of the START :: EQUIPPED frame and the equally bright Roman numeral boxes SHALL apply in every Zombies mode, whatever the HUD switch says.
+### Requirement: The frame fix stays everywhere
+The place of the START :: EQUIPPED frame and its text SHALL be right in every Zombies mode, whatever the HUD switch says. It is the only HUD change of the mod that a standard or Survival match has with the switch OFF.
 
 #### Scenario: Switch OFF in a standard match
-- **WHEN** the HUD switch is OFF and the player uses a GobbleGum in a standard match
-- **THEN** its empty slot is hidden, as before
+- **WHEN** the HUD switch is OFF and the player opens the GobbleGum overview in a standard match
+- **THEN** the frame surrounds the first three GobbleGums, with its text centred above it
 
 ### Requirement: Separate from the armor switch
 The HUD switch SHALL NOT change the armor, and the armor switch SHALL NOT change the mod's HUD. The hidden armor plates of a player without a vest belong to the armor.

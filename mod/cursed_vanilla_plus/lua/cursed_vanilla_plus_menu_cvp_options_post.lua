@@ -37,7 +37,7 @@ do
     { id = "0x6376700000000001", entry = "cvpnoarmor", name = "Armor - CVP rework in Standard",
       description = "Standard and Survival matches start without an armor vest, and the armor wall sells level I, II and III, as in the Cursed modes. The Cursed modes always do this." },
     { id = "0x6376700000000002", entry = "cvphud", name = "HUD - CVP rework in Standard",
-      description = "Standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, the ammo count in the weapon circle, and points beside your player card as in Cursed. Off: the game's own HUD, with kills in the middle of the screen. The Cursed modes always show the mod's HUD. Apart from the points it needs the Aetherium HUD theme." },
+      description = "Standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, the ammo count in the weapon circle, no empty GobbleGum slots, and points beside your player card as in Cursed. Off: the game's own HUD, with kills in the middle of the screen. The Cursed modes always show the mod's HUD. The first three need the Aetherium HUD theme." },
   }
   -- The button's place on the PLAY tab, which is 1920 wide and 1080 high. SELECT MATCH
   -- is at 90 to 520, from 857 down, with small decorations from about 820.

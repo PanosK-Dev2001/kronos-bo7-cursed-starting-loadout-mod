@@ -18,7 +18,8 @@
 -- The game still gives them their colour and fades them in and out with the
 -- selected box, exactly as it does box III's piece.
 --
--- On in every Zombies mode, with every HUD theme: our script
+-- On in every Zombies mode, with every HUD theme, but not in standard and Survival
+-- with the HUD option of CVP OPTIONS off (2026-12-18): our script
 -- (scripts/cursed_vanilla_plus.gsc) sets the dvar SWITCH_DVAR to 1 there.
 --
 -- Writes a log to cod25\poi_reg.log, lines "[cvp] weapon slot numerals: ...".

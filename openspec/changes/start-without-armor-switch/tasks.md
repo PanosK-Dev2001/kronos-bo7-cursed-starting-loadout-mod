@@ -23,12 +23,13 @@
 ## 4. The HUD by mode
 
 - [x] 4.1 Let `init()` decide by mode and HUD switch and tell the screen files with the dvar `cvp_our_hud`. Verify that the script compiles
-- [x] 4.2 Ask that dvar in `allows_our_hud()`, before the theme. Verify with the offline Lua test, and that the GobbleGum and numeral fixes are not touched
-- [ ] 4.3 Verify in-game: a standard match with the switch OFF (the game's compass, self-revive icon and weapon corner; empty GobbleGum slots still hidden) and one with it ON (all three HUD changes)
+- [x] 4.2 Ask that dvar in `allows_our_hud()`, before the theme. Verify with the offline Lua test
+- [ ] 4.3 Verify in-game: a standard match with the switch OFF (the game's compass, self-revive icon and weapon corner and score feed; empty GobbleGum slots shown; the START :: EQUIPPED frame right) and one with it ON (all three HUD changes)
 - [ ] 4.4 Play a Cursed match and then a standard one with the switch OFF, without closing the game. Verify that the first has the mod's HUD and the second the game's own
 - [x] 4.5 Update README (HUD: the modes, the switch, and that it is no longer on everywhere), code guide, notes, devlog and the scope lines of `CLAUDE.md`; search for "every Zombies mode" and verify that each place is still right
 - [x] 4.6 Score feed: with the switch OFF bring back the game's own in standard and Survival (script and `cursed_vanilla_plus_score_feed_post.lua`). Verify with the offline Lua test and the compile check
 - [ ] 4.7 Verify the score feed in-game: switch OFF, a critical melee kill shows its text in the middle and nothing beside the player card; switch ON, the other way round; Cursed as before
+- [x] 4.8 With the switch OFF also leave the empty GobbleGum slots, D-pad left and the numeral boxes to the game, but not the START :: EQUIPPED frame. Verify with the offline Lua test
 
 ## 5. Whole check
 

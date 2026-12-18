@@ -19,8 +19,8 @@ The normal Cursed modes, with a few improvements:
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
 - **A tidier HUD in the Cursed modes,** with the Aetherium theme: the area name without the compass, the self-revive icon on your
-  portrait and the ammo count in the weapon circle. In standard and Survival it is an option. In every Zombies mode the Roman
-  numeral boxes beside the ammo are all as bright.
+  portrait and the ammo count in the weapon circle. In standard and Survival it is an option. The Roman
+  numeral boxes beside the ammo are all as bright too.
 - **The game's own score feed in standard and Survival:** kills in the middle of the screen again ("+150 Critical Melee Kill").
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, the BO6 camos under their own name, the camo categories in our order (with
@@ -83,7 +83,8 @@ stays as you left it after a restart.
 | HUD - CVP rework in Standard | Standard and Survival matches also show [our HUD](#hud) (Aetherium theme only), and the points of a kill beside your player card as in Cursed (every theme) |
 
 - The Cursed modes always start without armor and show our HUD, whatever the options say. Directed and Rogue Run never do.
-- **With the HUD option Off** standard and Survival have the game's own HUD. That includes its score feed: a kill shows in the
+- **With the HUD option Off** standard and Survival have the game's own HUD, empty GobbleGum slots and all. Only the place of the
+  START :: EQUIPPED frame is still fixed. That includes its score feed: a kill shows in the
   middle of the screen. Kronos replaces that feed with the Cursed one; we put it back.
 - In co-op the host's options count for everybody.
 - A match saved without a vest can still buy level I when you load it with the option Off.
@@ -198,13 +199,13 @@ With any other theme you get the game's normal HUD. To have them with every them
   scorestreak icon left of the I / II boxes. Melee weapons keep their
   icon; the Ballistic Knife counts as a gun, since it has ammo.
 
-**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
+**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode (standard and Survival: with the HUD option) and with every
 HUD theme: the box of the weapon in your hands lights up in its rarity colour, equally bright for every slot. The
 game drew box III brighter: only box III got the small full-colour piece on its left edge. Boxes I and II get it too now.
 
 **GobbleGums,** in every Zombies mode and with every HUD theme:
 
-- **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
+- **No empty slots** (standard and Survival: with the HUD option). A GobbleGum you used leaves no empty circle on the right of the screen. The ones
   you still have stay where they are, and a slot shows again when it gets a GobbleGum back.
   Once every slot is empty, the "Open" prompt under them goes too, and D-pad left no longer opens an
   empty GobbleGum menu: it goes straight to your weapon (select fire, double tap to inspect).

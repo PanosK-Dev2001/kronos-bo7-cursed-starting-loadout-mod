@@ -653,7 +653,8 @@ and `CROSS_OVERHANG` (how much of the cross sticks out of the corner).
 
 ## Functions: `cursed_vanilla_plus_gobblegum_hud_post.lua`
 
-Two GobbleGum fixes, in every Zombies mode and with every HUD theme. The file catches two widgets when the
+Two GobbleGum fixes, in every Zombies mode and with every HUD theme; in standard and Survival with the HUD option off
+(dvar `cvp_game_hud` = 1, `wants_game_hud()`) only the frame, and `show_all_again()` gives hidden slots back. The file catches two widgets when the
 game builds them (`MenuBuilder.BuildRegisteredType`): the slot list on the match HUD (`ZMGobbleGumModalList`)
 and the START :: EQUIPPED frame (`GobbleGumStartEquipped`). Every 100 ms it hides empty slots and centres
 each frame on the first three GobbleGums of its row, and its START :: EQUIPPED text (`0x00c5df7b7eff8b6a`, a sibling of the frame) above them.
@@ -680,7 +681,7 @@ Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_
 
 ## Functions: `cursed_vanilla_plus_weapon_slot_numerals_post.lua`
 
-The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode and with every HUD theme,
+The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode (standard and Survival: with the HUD option) and with every HUD theme,
 while our script has set the dvar `cvp_bright_weapon_slot_numerals` to 1 (setting `level.cvp_bright_weapon_slot_numerals`).
 The game's widget `HudActiveWeapon` (`0x9caf71225181fa24`) draws each box as three parts: the box in the rarity colour
 at 40 percent, the numeral, and a small piece in the full rarity colour on the box's left edge. The game shows box III's
@@ -885,7 +886,7 @@ back what it changed (`put_back`). Log lines: `[cvp] HUD theme: ...`.
 
 The game's own score feed in standard and Survival with the HUD option off. Kronos replaces it in two halves
 (`docs/NOTES.md`, "The score feed"). The script undoes the first (`cvp_bring_back_game_score_feed()`) and sets the
-dvar `cvp_game_score_feed` to 1; this file switches off the second, the points beside the player card.
+dvar `cvp_game_hud` to 1; this file switches off the second, the points beside the player card.
 Log lines: `[cvp] score feed: ...`.
 
 | Function | Does |

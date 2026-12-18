@@ -14,7 +14,7 @@
 -- Log lines "[cvp] score feed: ..." in cod25\poi_reg.log.
 
 do
-  local SWITCH_DVAR = "cvp_game_score_feed"
+  local SWITCH_DVAR = "cvp_game_hud"
   local KRONOS_NUMBERS = "LumenCursedPointsP2"     -- the global table of Kronos's file
   local CHECK_EVERY_MS = 250                       -- the menu files can load before the script has run
 

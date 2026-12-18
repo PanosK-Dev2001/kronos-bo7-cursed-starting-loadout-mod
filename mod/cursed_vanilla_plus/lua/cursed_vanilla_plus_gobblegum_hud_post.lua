@@ -1,7 +1,8 @@
 -- Cursed Vanilla Plus: the GobbleGum HUD.
 --
 -- Two fixes, in every Zombies mode and with every HUD theme (the user's
--- decision, 2026-12-15):
+-- decision, 2026-12-15). Only the second one in standard and Survival matches with the
+-- HUD option of CVP OPTIONS off (2026-12-18): our script then sets GAME_HUD_DVAR to 1.
 --   1. EMPTY SLOTS: the GobbleGum slots on the match HUD (right side) stayed on
 --      the screen as empty circles after you used the GobbleGum in them. We hide
 --      each empty slot. The other slots stay where they are. When every
@@ -64,6 +65,10 @@ do
   local HAS_GOBBLEGUM = "0xc1dbbf2e5176f527"      -- the game's own check: ( gobblegum, player ) -> true when not empty
   -- In the game's LUI.GobbleGumLayer:
   local IS_MENU_OPEN = "0x2a03d95d9e3a9a1c"       -- ( player ) -> true while the GobbleGum menu is open
+
+  ---------------------------------------------------------------------------
+  -- A dvar is a named value of the game that scripts and menu files share.
+  local GAME_HUD_DVAR = "cvp_game_hud"
 
   ---------------------------------------------------------------------------
   -- Timings and limits
@@ -142,6 +147,15 @@ do
 
   -- Keep every value a function returned, even trailing nils.
   local function keep_all_results(...) return { count = select("#", ...), ... } end
+
+  -- True when this match shows the game's own HUD: leave the slots alone.
+  local function wants_game_hud()
+    local xhashdvar = rawget(_G, "xhashdvar")
+    local read_dvar = get_field(rawget(_G, "Dvar"), "GetDvarString")
+    if type(xhashdvar) ~= "function" or type(read_dvar) ~= "function" then return false end
+    local succeeded, value = pcall(function() return read_dvar(xhashdvar(GAME_HUD_DVAR)) end)
+    return succeeded and tostring(value) == "1"
+  end
 
   -- The widget's rectangle on the screen, or nil while it has none.
   local function measure(widget)
@@ -238,6 +252,10 @@ do
     if widget == nil or not state.hidden[widget] then return end
     call_method(widget, "SetAlpha", state.hidden[widget], 0)
     state.hidden[widget] = nil
+  end
+
+  local function show_all_again()
+    for widget in pairs(state.hidden) do pcall(show, widget) end
   end
 
   local function hide_empty_slots()
@@ -387,6 +405,7 @@ do
     local player = get_field(layer, "_controllerIndex") or 0
     local is_menu_open = get_field(gobblegum_layer, IS_MENU_OPEN)
     if type(is_menu_open) == "function" and is_menu_open(player) ~= false then return false end    -- open, or can't tell: the game's
+    if wants_game_hud() then return false end    -- the empty slots show, so the menu opens as the game has it
     if not all_slots_empty(player) then return false end
     log_line("D-pad left goes to the weapon: no GobbleGum to open")
     return true
@@ -427,19 +446,26 @@ do
     if our_traps_input ~= nil and gobblegum_layer.TrapsInput == our_traps_input then
       pcall(function() gobblegum_layer.TrapsInput = original_traps_input end)
     end
-    for widget in pairs(state.hidden) do pcall(show, widget) end
+    show_all_again()
   end
 
   -- A timer is an empty widget of our own.
   local timer = LUI.UIElement.new()
   LUI.GetRoot():addElement(timer)
 
+  local was_game_hud = false
   local function check_again()
     if not state.active then return end
     local succeeded, error_message = pcall(function()
       if original_build == nil then hook_widget_builder() end    -- MenuBuilder may come later than this file
       if BLOCK_OPEN_WHEN_ALL_EMPTY and original_traps_input == nil then hook_open_button() end    -- the same for the GobbleGum layer
-      if HIDE_EMPTY_SLOTS then hide_empty_slots() end
+      local game_hud = wants_game_hud()
+      if game_hud ~= was_game_hud then
+        was_game_hud = game_hud
+        log_line(game_hud and "slots left to the game in this match" or "empty slots get hidden")
+        if game_hud then show_all_again() end
+      end
+      if HIDE_EMPTY_SLOTS and not game_hud then hide_empty_slots() end
       if CENTRE_FRAME_ON_FIRST_THREE then
         for _, entry in ipairs(state.frames) do centre_frame(entry) end
       end

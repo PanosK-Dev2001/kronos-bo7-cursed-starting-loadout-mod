@@ -11,7 +11,7 @@ The start without an armor vest makes the Cursed modes harder and gives the firs
   - **HUD in standard:** standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, the ammo count in the weapon circle, and the points beside the player card as in Cursed. With it OFF they get the game's own HUD, with the kills in the middle of the screen again, which Kronos had replaced (the user's wish, 2026-12-18).
 - Both switches are OFF until the player turns them on, and they are remembered.
 - **BREAKING:** the mod's HUD no longer shows in every Zombies mode. It shows in Cursed, Cursed Survival and Mister Peeks Mayhem always, in standard and Survival only with its switch ON, and in Directed and Rogue Run not at all.
-- The HUD bug fixes stay in every Zombies mode, whatever the switch says: no empty GobbleGum slots, the START :: EQUIPPED frame, equally bright Roman numeral boxes.
+- The hidden empty GobbleGum slots and the equally bright Roman numeral boxes go off in standard and Survival with the switch OFF, and stay in every other Zombies mode. The place of the START :: EQUIPPED frame stays right everywhere, whatever the switch says (the user's decision, 2026-12-18).
 - The mod's HUD still needs the Aetherium theme.
 - The Cursed modes are exactly as today; the switches do not matter there.
 - In co-op the host's switches count for everyone.
@@ -26,7 +26,10 @@ The start without an armor vest makes the Cursed modes harder and gives the firs
 
 ### Modified Capabilities
 
-None. `gobblegum-hud` and `weapon-slot-numerals` stay as they are, in every Zombies mode. The Cursed start without armor (v0.3) and the three HUD changes were built without a spec of their own.
+- `gobblegum-hud`: empty slots are not hidden in standard and Survival with the HUD switch OFF. The frame and its text stay as they are.
+- `weapon-slot-numerals`: the same for the equally bright boxes.
+
+The Cursed start without armor (v0.3) and the three HUD changes were built without a spec of their own.
 
 ## Impact
 
