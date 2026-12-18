@@ -1,7 +1,8 @@
 -- Cursed Vanilla Plus: the camo categories on the Camos screen of the Gunsmith
 -- in the user's order (2026-12-17), and Kronos's BO7 Cut Content category split
 -- in two: BO7 Cut (the 10 camos cut from the game) and BO7 PAP (the maps'
--- Pack-a-Punch and relic camos).
+-- Pack-a-Punch and relic camos). On a BO6 weapon, BO7 Cut is called BO7: there it
+-- holds every BO7 camo, and the tiles have their own order without Unlocked.
 --
 -- How the screen is made: when the Camos tab opens, the game fills a list of
 -- tiles, WEAPON_CAMO_CATEGORY[0x2931b7f8ff93f2af] (Unlocked first, then one
@@ -52,6 +53,17 @@ do
     "MWII",             -- Kronos
     "BO7 Cut",          -- ours: the camos cut from the game
   }
+  -- On a BO6 weapon (the user, 2026-12-18): no Unlocked tile, and this order. There
+  -- the BO7 Cut tile is called BO7 (see CUT_TILE_NAME_ON_BO6).
+  local TILE_ORDER_ON_BO6 = {
+    "incentive",        -- Promotional
+    "BO7 Cut",          -- ours, called BO7 here: every BO7 camo
+    "BO7 PAP",          -- ours
+    "BO6",              -- Kronos
+    "MWIII",            -- Kronos
+    "MWII",             -- Kronos
+  }
+  local HIDE_UNLOCKED_ON_BO6 = true
   -- The screen fills its two rows column by column. true: put the tiles so the
   -- order above reads across the top row, then across the bottom row.
   -- false: down each column.
@@ -64,6 +76,11 @@ do
   -- BO7 PAP camos shown last: this one is also in another category.
   local LAST_PAP_CAMO_NAMES = { "^sat_camo_pap_global_" }
   local CUT_TILE_NAME, PAP_TILE_NAME = "BO7 Cut", "BO7 PAP"
+  -- On a BO6 weapon (t10_...) Kronos's BO7 Cut Content holds every BO7 camo, not
+  -- only the cut ones: there the BO7 Cut tile is called this (the user, 2026-12-18).
+  -- It keeps BO7 Cut's place in TILE_ORDER.
+  local CUT_TILE_NAME_ON_BO6 = "BO7"
+  local BO6_WEAPON_NAME_START = "t10_"
   local PREVIEW_CAMOS = 5            -- camos shown on a tile, as on Kronos's tiles
 
   local LOG_CAMO_TILES = false       -- true: write the order and the split to the log
@@ -157,8 +174,9 @@ do
     return start .. owned .. middle .. total
   end
 
-  local function make_tile(kronos_tile, name, category, camos, controller)
-    local tile = { name = name, cvp_name = name, bundle = category, isPremium = false, isLocked = false,
+  -- name: the name on the tile; order_name: its name in TILE_ORDER.
+  local function make_tile(kronos_tile, name, category, camos, controller, order_name)
+    local tile = { name = name, cvp_name = order_name or name, bundle = category, isPremium = false, isLocked = false,
       command = kronos_tile.command, camoData = { count = 0 } }
     local owned = 0
     for _, camo in ipairs(camos) do
@@ -182,15 +200,18 @@ do
     local tiles = camos_module[key(TILE_LIST)]
     if type(tiles) ~= "table" or tiles == screen.tiles then return end
 
+    local weapon = LOADOUT[key(WEAPON_IN_SLOT)](controller, LOADOUT[key(SELECTED_SLOT)](controller))
+    local on_bo6 = string.sub(tostring(weapon), 1, #BO6_WEAPON_NAME_START) == BO6_WEAPON_NAME_START
+
     -- 1. Split Kronos's BO7 Cut Content tile.
     local new_tiles = {}
     for _, tile in ipairs(tiles) do
       if tile.name == KRONOS_CUT_CONTENT and tile.bundle ~= nil then
         screen.kronos_cut_category = tile.bundle
-        local weapon = LOADOUT[key(WEAPON_IN_SLOT)](controller, LOADOUT[key(SELECTED_SLOT)](controller))
         local camos = camos_module[key(CATEGORY_CAMOS)](controller, tile.bundle, weapon) or {}
         local cut, pap = split_camos(camos, function(camo) return camo end)
-        if #cut > 0 then new_tiles[#new_tiles + 1] = make_tile(tile, CUT_TILE_NAME, tile.bundle, cut, controller) end
+        local cut_name = on_bo6 and CUT_TILE_NAME_ON_BO6 or CUT_TILE_NAME
+        if #cut > 0 then new_tiles[#new_tiles + 1] = make_tile(tile, cut_name, tile.bundle, cut, controller, CUT_TILE_NAME) end
         if #pap > 0 then new_tiles[#new_tiles + 1] = make_tile(tile, PAP_TILE_NAME, PAP_CATEGORY, pap, controller) end
         if LOG_CAMO_TILES then log_line(("%s of %s: %d camos, %d to %s"):format(KRONOS_CUT_CONTENT, tostring(weapon), #camos, #pap, PAP_TILE_NAME)) end
       else
@@ -199,12 +220,17 @@ do
     end
 
     -- 2. The reading order: the tiles without a category (Unlocked) first, then ours.
+    -- On a BO6 weapon Unlocked can go: the game turns a tile into its category by
+    -- its place minus TILES_BEFORE_CATEGORIES, and our answers use the same sum.
     local reading, placed = {}, {}
     for _, tile in ipairs(new_tiles) do
-      if tile.bundle == nil then reading[#reading + 1] = tile; placed[tile] = true end
+      if tile.bundle == nil then
+        placed[tile] = true
+        if not (on_bo6 and HIDE_UNLOCKED_ON_BO6) then reading[#reading + 1] = tile end
+      end
     end
     local first_category = #reading + 1
-    for _, wanted in ipairs(TILE_ORDER) do
+    for _, wanted in ipairs(on_bo6 and TILE_ORDER_ON_BO6 or TILE_ORDER) do
       for _, tile in ipairs(new_tiles) do
         if not placed[tile] and tile_name(tile) == wanted then reading[#reading + 1] = tile; placed[tile] = true end
       end

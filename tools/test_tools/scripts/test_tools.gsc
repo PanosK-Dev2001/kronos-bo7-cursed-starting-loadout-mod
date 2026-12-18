@@ -10,6 +10,8 @@
 //   list, without spinning the box. Writes kronos/test_tools/rolls_<mode>.json.
 // - Essence: every player gets a lot of Essence once, when round 1 starts, to
 //   check prices without playing for it.
+// - Salvage: the same for salvage (the game's currency #"salvage"), to craft
+//   without playing for it.
 // Everything this tool adds starts with tt_.
 //
 // WONDER WEAPONS. How (public copy of the game's scripts, magicbox.gsc): after the
@@ -63,10 +65,12 @@ function init()
     // SWITCHES: 1 = on, 0 = off
     level.tt_test_wonder_weapons = 1;     // every box spin asks for the map's own Wonder Weapon
     level.tt_test_ballistic_knife = 0;    // count Ballistic Knives in 3000 rolls of each box list
-    level.tt_give_essence = 0;            // every player gets level.tt_essence when round 1 starts
+    level.tt_give_essence = 1;            // every player gets level.tt_essence when round 1 starts
+    level.tt_give_salvage = 1;            // every player gets level.tt_salvage then
 
     // SETTINGS
     level.tt_essence = 900000;    // the game's own maximum is 999999
+    level.tt_salvage = 50000;
 
     // CONSTANTS
     level.tt_rolls_per_list = 3000;
@@ -88,7 +92,7 @@ function init()
         level.tt_lines = [];
         level thread tt_count_knives( mode );
     }
-    if ( level.tt_give_essence )
+    if ( level.tt_give_essence || level.tt_give_salvage )
     {
         level callback::add( #"player_spawned", &tt_on_player_spawned );
     }
@@ -270,7 +274,7 @@ function private tt_save( mode )
 }
 
 // ---------------------------------------------------------------------
-// Essence
+// Essence and salvage
 // ---------------------------------------------------------------------
 
 // self = player. Runs at every spawn; gives once per player.
@@ -290,5 +294,12 @@ function private tt_give_essence()
     level endon( #"game_ended" );
     level utility::flag_wait( "begin_round_logic" );
     wait 1;
-    self currency::add_currency_amount( #"essence", level.tt_essence, #"test_tools" );
+    if ( level.tt_give_essence )
+    {
+        self currency::add_currency_amount( #"essence", level.tt_essence, #"test_tools" );
+    }
+    if ( level.tt_give_salvage )
+    {
+        self currency::add_currency_amount( #"salvage", level.tt_salvage, #"test_tools" );
+    }
 }

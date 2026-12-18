@@ -13,6 +13,11 @@ So do the power-up GobbleGums that drop in front of you, the area name without t
 icon on the portrait (the user's decision, 2026-12-17; the two HUD changes still only with the Aetherium theme).
 So do the equally bright Roman numeral boxes beside the ammo
 (`lua/cursed_vanilla_plus_weapon_slot_numerals_post.lua`, with every HUD theme, 2026-12-17).
+So do the BO7 and BO6 tabs on the weapon lists and the operator screen (`lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua`,
+`lua/cursed_vanilla_plus_menu_operator_tabs_post.lua`, 2026-12-17), the hidden menu parts (`lua/cursed_vanilla_plus_menu_hidden_parts_post.lua`)
+and the ammo count in the weapon circle (`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, 2026-12-18; its places,
+confirmed by the user, are in `docs/NOTES.md`). The start in the Black Ops 7 menu (`lua/cursed_vanilla_plus_boot_into_bo7_post.lua`)
+works for the whole game.
 Weapons picked up from the ground get the player's full Zombie Build in every Zombies mode too
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
 So does the map's own Wonder Weapon in the Mystery Box before its quest
@@ -59,7 +64,7 @@ So does the map's own Wonder Weapon in the Mystery Box before its quest
 
 1. Edit in this repo (`mod/cursed_vanilla_plus/`).
 2. Deploy to the game: `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`
-   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`, `-TestTools` `tools/test_tools` (box Wonder Weapons, Ballistic Knife counts, Essence), `-UiInspector` `tools/ui_inspector` (logs HUD and menu parts)). It clears the compiled
+   (`-Diag` also deploys `tools/starting_loadout_diag`, `-MenuDiag` `tools/loadout_menu_diag`, `-ArmorDiag` `tools/armor_wallbuy_diag`, `-TestTools` `tools/test_tools` (box Wonder Weapons, Ballistic Knife counts, Essence, salvage), `-UiInspector` `tools/ui_inspector` (logs HUD and menu parts)). It clears the compiled
    cache so Kronos recompiles.
    The game keeps Lua files loaded: it must be closed completely and started again.
 3. User plays a Cursed match (launcher: this mod on, others as the test says).

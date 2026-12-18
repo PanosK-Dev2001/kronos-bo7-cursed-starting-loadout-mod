@@ -532,3 +532,37 @@ Pack-a-Punch and relic camos, the duplicate last) and to put the categories in t
 |---|---|
 | Our step hung on the tab's build, which doesn't happen when the tab is already open | Also run it before the tab function, which the Gunsmith calls after every fill |
 | Kronos logs its fill a dozen times per weapon | Normal: count the fills against our log lines to find a missed path |
+
+## 2026-12-17 and 18: BO7 and BO6 tabs, and menu and HUD tidy-ups (branch `feature/bo7-carry-forward`)
+
+### The goal
+With Kronos's Carry Forward and BO6 Operators on, the weapon lists and the operator screen mix both games. The
+user wanted a BO7 and a BO6 tab on each, switched with the right stick, as in a video of Vega Menu. Only BO7 and
+BO6, every Zombies mode, always opening on BO7. Planned as the OpenSpec change `bo7-bo6-menu-tabs`. On the way the
+user asked for a start in the Black Ops 7 menu, a cleaner top bar and main menu, a BO6 camo order, and the ammo
+count in the weapon circle.
+
+### How it went
+1. The UI inspector and five runs showed the game's own tab rows exist but break in Zombies (a "Legacy Weapons"
+   screen, a failed operator screen): route B, our own tabs (`design.md` has every run).
+2. `lootIndex` tells BO7 operators from BO6 ones; the operator screen is rebuilt from its own `_operators` list.
+3. The weapon list is cut in place just before the game shows it; a tab switch asks the game to fill it again.
+4. The header went from text tabs to the user's own pictures, with the game's right-stick icon, clickable, hidden
+   with mouse and keyboard, and was scaled down after screenshots.
+5. Menus: the level widget and the main menu mode box were found with the inspector's widget chain and hidden by
+   type; on a BO6 weapon the camo tiles got their own order without Unlocked.
+6. The ammo circle: the gun picture hidden, the numbers centred by digit count (no text measuring in the game Lua),
+   tuned on three rounds of screenshots until the user called it perfectly centred.
+
+| Pitfall | Fix |
+|---|---|
+| The right stick did nothing at first: we listened for D-pad-like left/right | The stick comes as its own event with `rightStickYaw`; one switch per push, back to the middle before the next |
+| Text tabs were not clickable | Our own buttons with the click event; then the user's PNG pictures |
+| The stick switched tabs while a weapon's builds were open | No switching while the builds list has the focus |
+| Back from a BO6 operator's skins landed on the BO7 tab | Remember the tab and operator on the skin screen's build |
+| A BO6 operator pick loads T.E.D.D. | Kronos's own bug, also with our mod off (`docs/NOTES.md`); task 2.4 blocked |
+| `deploy.ps1` failed while the game ran | The game holds the PNGs open: copy only pictures that changed |
+| The level widget showed for a few seconds after start | The first top bar is built before our hook: also search the screen for 3 minutes |
+| The ammo numbers sat left of the circle | They are one widget deeper than the dump suggested (`ZMAmmoCounterPanel` > `AmmoCounterPanel`), so 0 digits were read |
+| The circle's middle is not the weapon picture's | Measured on screenshots: 222, 107 in the corner |
+| The game's place flashed for 0.1 s after switching from the knife | Subscribe to the weapon name and check at once |
