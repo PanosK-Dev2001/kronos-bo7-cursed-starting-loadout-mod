@@ -571,6 +571,10 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   starts with the optic's normal reticle, and after dropping it and picking it up it has the build's reticle (`cer_reticle_microreflex04_01_zm`).
   So the reticle itself is fine in a match; the drop came from the new starting weapon or the test builds. Not tested: from the box,
   after Pack-a-Punch.
+- **Swapping a held weapon:** `zm_sat_hornet_ee_roll.gsc` (`function_f1adcf6e411f375b`) notes ammo, Pack-a-Punch level, ammo mod and rarity,
+  then `takeweapon`, `giveweapon`, `switchtoweaponimmediate`, and puts them back. We do the same for the starting weapon, about 4 s after
+  Kronos's builds (`self.zm_bo6_zb_ver`). Searched the public scripts: no quest remembers the starting weapon; `primaryweaponobj` is only
+  used for statistics and by a killstreak. Not tested yet (2026-12-18).
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).

@@ -57,6 +57,7 @@ function init()
     level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
     level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
     level.cvp_bo6_build_reticles = 1;    // 1 = BO6 weapons from the box, walls and ground get the reticle of your Zombie Build, 0 = the optic's normal one
+    level.cvp_bo6_starting_weapon_reticle = 1;    // 1 = also the BO6 weapon you start with, some seconds into the match (needs the line above), 0 = only after you drop it and pick it up
     level.cvp_box_map_wonder_weapons = 1;    // 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done
     level.cvp_box_survival_only_ray_guns = 1;    // 1 = in Survival the box keeps the map's own Wonder Weapon out: Ray Gun and Ray Gun Mark II only (not with Mister Peeks Mayhem)
     level.cvp_box_same_weapons_as_standard = 1;    // 1 = in Cursed the box gives the same weapons as in the standard mode (Cursed adds the Ballistic Knife)

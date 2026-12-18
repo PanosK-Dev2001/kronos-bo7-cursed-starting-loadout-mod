@@ -7,15 +7,18 @@
 // about 3.5 seconds after the spawn (custom_scripts/zm_bo6_builds.gsc), with the
 // reticle "none". The Mystery Box, the walls and weapons from the ground use the build.
 //
-// Not the weapon you start with: the game builds that one from your loadout. An earlier
-// version built it again with its reticle, and also built all the builds once as a
-// test. With that version matches dropped at the start (2026-12-18, docs/NOTES.md).
+// The weapon you start with: the game builds that one from your loadout, without the
+// reticle. Some seconds after the builds are there we swap it for your build, the way
+// the game swaps a held weapon itself (Hornet's Easter egg "roll", public copy). Not
+// earlier: a version that changed it while the match was loading, and also built all the
+// builds once as a test, made matches drop at the start (2026-12-18, docs/NOTES.md).
 //
 // The loops keep their counters in level fields and use no foreach: the first version
 // had a foreach in the loop that waits and never wrote a log line (2026-12-18).
 //
 // Started by the main file, cursed_vanilla_plus.gsc.
 
+#using scripts\common\utility;
 #using custom_scripts\cursed_vanilla_plus_debug_log;
 
 #namespace cvp_bo6_build_reticles;
@@ -30,6 +33,8 @@ function start()
     // CONSTANTS (set once here and never changed)
     level.cvp_bo6_setting_name = "kronos_bo6_zmb";
     level.cvp_bo6_setting_count = 40;
+    level.cvp_bo6_checks_before_swap = 4;   // the starting weapon is swapped this many seconds after the builds are there
+    level.cvp_bo6_checks_at_most = 60;      // not in your hands by then: it stays as it is
 
     level.cvp_bo6_setting_texts = [];       // what we read last, to see a change
     level.cvp_bo6_reticles = [];            // reticle by weapon: [ "t10_sm_p52_lisbon_mp" ]
@@ -133,6 +138,8 @@ function private cvp_put_reticles_on_all_players()
         if ( isdefined( level.players[ level.cvp_bo6_player_index ] ) )
         {
             level.players[ level.cvp_bo6_player_index ] cvp_put_reticles_on_builds();
+            // In a thread of its own: an error there can't stop this loop.
+            level.players[ level.cvp_bo6_player_index ] thread cvp_check_starting_weapon();
         }
         level.cvp_bo6_player_index++;
     }
@@ -168,4 +175,138 @@ function private cvp_put_reticle_on_build( weapon_mp_name )
     }
     zombie_build.reticle = reticle;
     cvp_debug_log::add_line( "RETICLE written in the build of " + weapon_mp_name + ": " + reticle );
+}
+
+// ---------------------------------------------------------------------
+// The weapon you start with
+// ---------------------------------------------------------------------
+
+// Every second, self = the player. What the game's functions on the player give back is
+// kept in self. fields: in a local variable it has come back undefined before (DEVLOG.md).
+function private cvp_check_starting_weapon()
+{
+    if ( !istrue( level.cvp_bo6_starting_weapon_reticle ) || istrue( self.cvp_starting_weapon_done ) || !isalive( self ) || istrue( self.inlaststand ) )
+    {
+        return;
+    }
+    self.cvp_held_weapon = self getcurrentweapon();
+    if ( !cvp_is_usable_weapon( self.cvp_held_weapon ) )
+    {
+        return;
+    }
+    // zm_bo6_zb_ver: Kronos sets it on the player when it has handed over the builds.
+    if ( !isdefined( self.zm_bo6_zb_ver ) )
+    {
+        // Not there yet, so this is still a weapon you started with.
+        self.cvp_starting_weapon = self.cvp_held_weapon;
+        self.cvp_starting_weapon_checks = 0;
+        return;
+    }
+    if ( !isdefined( self.cvp_starting_weapon ) || !isdefined( level.cvp_bo6_reticles[ self.cvp_starting_weapon.basename ] ) )
+    {
+        self.cvp_starting_weapon_done = 1;    // nothing to do for this one
+        return;
+    }
+    self.cvp_starting_weapon_checks++;
+    if ( self.cvp_starting_weapon_checks > level.cvp_bo6_checks_at_most )
+    {
+        self.cvp_starting_weapon_done = 1;
+        cvp_debug_log::add_line( "RETICLE start: the weapon was not in hand in time, it stays as it is" );
+        return;
+    }
+    if ( self.cvp_starting_weapon_checks < level.cvp_bo6_checks_before_swap || self.cvp_held_weapon != self.cvp_starting_weapon )
+    {
+        return;
+    }
+    self.cvp_starting_weapon_done = 1;
+    self cvp_swap_starting_weapon();
+}
+
+function private cvp_swap_starting_weapon()
+{
+    if ( !isfunction( level.cvp_build_with_zombie_build_function ) )
+    {
+        return;
+    }
+    self.cvp_starting_weapon_new = self [[ level.cvp_build_with_zombie_build_function ]]( self.cvp_starting_weapon.basename );
+    reason = self cvp_reason_not_to_swap( self.cvp_starting_weapon, self.cvp_starting_weapon_new );
+    if ( isdefined( reason ) )
+    {
+        cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon.basename + " left alone: " + reason );
+        return;
+    }
+    cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon.basename + ": swapping" );
+
+    // What the weapon had: ammo, and its rarity (the game keeps that by weapon).
+    self.cvp_clip_ammo = self getweaponammoclip( self.cvp_starting_weapon );
+    self.cvp_stock_ammo = self getweaponammostock( self.cvp_starting_weapon );
+    self.cvp_starting_rarity = undefined;
+    if ( utility::issharedfuncdefined( #"zombie", #"GetPlayerWeaponRarity" ) )
+    {
+        self.cvp_starting_rarity = self utility::callsharedfunc( #"zombie", #"GetPlayerWeaponRarity", self.cvp_starting_weapon );
+    }
+
+    self takeweapon( self.cvp_starting_weapon );
+    self giveweapon( self.cvp_starting_weapon_new );
+    self switchtoweaponimmediate( self.cvp_starting_weapon_new );
+    self setweaponammoclip( self.cvp_starting_weapon_new, self.cvp_clip_ammo );
+    self setweaponammostock( self.cvp_starting_weapon_new, self.cvp_stock_ammo );
+    // #"hash_e546039029657cd5" (hashed name): the game's "give this weapon a rarity"
+    if ( isdefined( self.cvp_starting_rarity ) && self.cvp_starting_rarity > 0 && utility::issharedfuncdefined( #"zombie", #"hash_e546039029657cd5" ) )
+    {
+        self utility::callsharedfunc( #"zombie", #"hash_e546039029657cd5", self.cvp_starting_weapon_new, self.cvp_starting_rarity );
+    }
+    // primaryweaponobj: the game's note of your first weapon (statistics)
+    if ( isdefined( self.primaryweaponobj ) && self.primaryweaponobj == self.cvp_starting_weapon )
+    {
+        self.primaryweaponobj = self.cvp_starting_weapon_new;
+    }
+    cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon_new.basename + ": swapped, ammo " + cvp_debug_log::to_text( self.cvp_clip_ammo )
+        + " / " + cvp_debug_log::to_text( self.cvp_stock_ammo ) + ", rarity " + cvp_debug_log::to_text( self.cvp_starting_rarity ) );
+}
+
+// Only the reticle may change. Undefined = swap.
+function private cvp_reason_not_to_swap( old_weapon, new_weapon )
+{
+    if ( !cvp_is_usable_weapon( new_weapon ) || new_weapon.basename != old_weapon.basename )
+    {
+        return "the build could not be made";
+    }
+    if ( new_weapon == old_weapon )
+    {
+        return "already your build";
+    }
+    if ( istrue( old_weapon.isdualwield ) || old_weapon != old_weapon getnoaltweapon() )
+    {
+        return "akimbo or an alternate version";
+    }
+    if ( new_weapon.attachments.size < old_weapon.attachments.size )
+    {
+        return "the build has fewer attachments";
+    }
+    // Kronos keeps no charm and no stickers in a BO6 build.
+    if ( isdefined( old_weapon.charmscriptbundle ) )
+    {
+        return "it would lose its charm";
+    }
+    if ( !( old_weapon.stickerslot0 === new_weapon.stickerslot0 && old_weapon.stickerslot1 === new_weapon.stickerslot1
+        && old_weapon.stickerslot2 === new_weapon.stickerslot2 && old_weapon.stickerslot3 === new_weapon.stickerslot3 ) )
+    {
+        return "it would lose its stickers";
+    }
+    // get_pap_level: the weapon's Pack-a-Punch level (a saved match)
+    if ( utility::issharedfuncdefined( #"pack_a_punch", #"get_pap_level" ) )
+    {
+        pap_level = self utility::callsharedfunc( #"pack_a_punch", #"get_pap_level", old_weapon );
+        if ( isdefined( pap_level ) && pap_level > 0 )
+        {
+            return "Pack-a-Punched";
+        }
+    }
+    return undefined;
+}
+
+function private cvp_is_usable_weapon( candidate_weapon )
+{
+    return isdefined( candidate_weapon ) && isweapon( candidate_weapon ) && !isnullweapon( candidate_weapon );
 }
