@@ -911,6 +911,8 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
   writes them again in `Lobby[0xb844a5a5b69a9834]` (public copy of the menu scripts).
 - The settings screen (`0x62fef28ef5004504`) asks `OPTIONS` for its pages and rows; Kronos's Debug Options add rows
   the same way. `ACTIONS[0x8ae007e284e3fc26]` opens it at a page. Our own page in it works (second test, 2026-12-18).
+- LOADOUT, AUGMENTS, ZOMBIES SKINS and FIRING RANGE are the widget `0x5347348e83c176eb` (`MPWeaponMenuButton`), its text the
+  field `0x39f7fcec8fcb623d`. It needs no data of its own and takes any size (read in the public copy); CVP OPTIONS uses it.
 - Button events: `0xb0a3c7cac3e03af5` is "got the focus" and `0xe7eefe998522ec88` is "pressed".
 - The settings screen brings up the settings drawer when it closes, unless it was opened "by shortcut" (third value
   of the open function). A group of rows without a name is shown as UNAVAILABLE.

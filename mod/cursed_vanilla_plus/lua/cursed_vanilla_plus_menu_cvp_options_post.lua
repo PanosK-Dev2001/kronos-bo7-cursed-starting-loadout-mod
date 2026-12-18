@@ -43,11 +43,7 @@ do
   -- The button's place on the PLAY tab, which is 1920 wide and 1080 high. SELECT MATCH
   -- is at 90 to 520, from 857 down, with small decorations from about 820.
   local BUTTON_PLACE = { left = 90, top = 764, width = 430, height = 46 }
-  local TEXT_SIZE, TEXT_MARGIN = 26, 12
-  -- Red, green and blue, from 0 to 1.
-  local BUTTON_COLOR, BUTTON_ALPHA = { r = 0.1, g = 0.11, b = 0.14 }, 0.85
-  local TEXT_COLOR = { r = 1, g = 1, b = 1 }
-  local SELECTED_TEXT_COLOR = { r = 0.18, g = 0.84, b = 1 }
+  local TEXT_SIZE = 33                             -- the game has 36 on its buttons of 50 high
   local CHECK_EVERY_MS = 500
   local MAX_CHECKS_TO_OPEN = 10                    -- 5 seconds for the page to open
   local CHECKS_UNTIL_NOTHING_SAVED = 10            -- settings still empty after 5 seconds in the lobby: the player has none
@@ -58,12 +54,14 @@ do
   ---------------------------------------------------------------------------
   local PLAY_TAB_WIDGET = "0x7b4082f076a1aac5"     -- ZMPlayMenu: the PLAY tab of the Zombies lobby
   local SELECT_MATCH = "0x7440db132e41f482"        -- the SELECT MATCH button, a field of that tab
-  local BUTTON_WIDGET = "0xa1824a9a46f763c4"       -- MinimalButton: an empty button with the game's frame and sounds
+  -- MPWeaponMenuButton: the button of LOADOUT, AUGMENTS and FIRING RANGE. It brings its own
+  -- frame, centred text, colours when selected and sounds, at any size.
+  local BUTTON_WIDGET = "0x5347348e83c176eb"
+  local BUTTON_LABEL = "0x39f7fcec8fcb623d"        -- its text, a field of the button
   local SETTINGS_SCREEN = "0x62fef28ef5004504"     -- OptionsMenuLayout
   -- Events of a button.
   -- (0xb0a3c7cac3e03af5 is "got the focus", not "pressed": it opened the page on passing over.)
   local PRESSED_EVENT = "0xe7eefe998522ec88"
-  local SELECTED_EVENT, LEFT_EVENT = "0x51573f49a6333a48", "0x3872fd384b8e9347"
   -- Functions. The first is in ACTIONS, the others are in OPTIONS.
   local OPEN_SETTINGS = "0x8ae007e284e3fc26"       -- (player, page id, by shortcut, without page list, refresh)
   local GET_PAGE_LIST = "0x8efe237d7efb0f68"       -- (player, pages to add) -> list of pages
@@ -332,22 +330,9 @@ do
     local button = rawget(_G, "MenuBuilder").BuildRegisteredType(name_hash(BUTTON_WIDGET), { controllerIndex = player })
     button.id = "cvp_options_button"
     button:SetAnchorsAndPosition(0, 1, 0, 1, place.left, place.left + place.width, place.top, place.top + place.height)
-    local background = LUI.UIImage.new()
-    background:SetRGB(BUTTON_COLOR)
-    background:SetAlpha(BUTTON_ALPHA)
-    background:SetAnchorsAndPosition(0, 1, 0, 1, 0, place.width, 0, place.height)
-    button:addElement(background)
-    local label = LUI.UIText.new()
-    local text_top = (place.height - TEXT_SIZE) / 2
-    label:SetAnchorsAndPosition(0, 1, 0, 1, TEXT_MARGIN, place.width - TEXT_MARGIN, text_top, text_top + TEXT_SIZE)
-    pcall(function() label:SetFont(rawget(_G, "FONT_HANDLE").PrimaryBold) end)
+    local label = button[name_hash(BUTTON_LABEL)]
     label:SetFontSize(TEXT_SIZE * (tonumber(rawget(_G, "_PT")) or 1))
-    pcall(function() label:SetAlignment(LUI.Alignment.Left) end)
-    label:SetRGB(TEXT_COLOR)
     label:setText(BUTTON_TEXT)
-    button:addElement(label)
-    button:addEventHandler(name_hash(SELECTED_EVENT), function() label:SetRGB(SELECTED_TEXT_COLOR) end)
-    button:addEventHandler(name_hash(LEFT_EVENT), function() label:SetRGB(TEXT_COLOR) end)
     button:addEventHandler(name_hash(PRESSED_EVENT), function(_, event)
       local succeeded, error_message = pcall(open_page, type(event) == "table" and event.controller or player)
       if not succeeded then log_line("ERROR after a press: " .. tostring(error_message)) end

@@ -511,7 +511,7 @@ while our page is open we answer with ours. A new option is one line in `OPTION_
 | `new_page()`, `page_groups()`, `row_data( option )` | The page, its one group of rows, and one row with its name, description, and how to read and change it |
 | `open_page( player )` | Keeps what the settings screen remembers, then opens it at our page |
 | `check_page()` | Timer: notices that the page was closed, and calls `put_back_memory` |
-| `build_button( player )` | The CVP OPTIONS button, from the game's empty button |
+| `build_button( player )` | The CVP OPTIONS button: the game's own button of LOADOUT and AUGMENTS, at our size and with our text |
 | `link_button()` | Controller: up from SELECT MATCH goes to our button, down goes back |
 
 ## Functions: `cursed_vanilla_plus_menu_operators_post.lua`
