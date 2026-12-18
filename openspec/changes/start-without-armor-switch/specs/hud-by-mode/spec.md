@@ -22,7 +22,7 @@ In standard and Survival matches the mod's HUD SHALL show only while the HUD swi
 
 #### Scenario: Switch OFF
 - **WHEN** the HUD switch is OFF and the player plays a standard or Survival match
-- **THEN** none of the three shows, empty GobbleGum slots stay on the screen and the Roman numeral boxes look as the game draws them
+- **THEN** none of the three shows, and empty GobbleGum slots stay on the screen
 
 #### Scenario: One match after another
 - **WHEN** the HUD switch is OFF and the player plays a Cursed match and then a standard match, without closing the game
@@ -57,8 +57,12 @@ The mod's HUD SHALL show only with the HUD theme Aetherium, in every mode.
 - **WHEN** the HUD switch is ON, another HUD theme is equipped and the player plays a standard match
 - **THEN** that theme's own HUD shows
 
-### Requirement: The frame fix stays everywhere
-The place of the START :: EQUIPPED frame and its text SHALL be right in every Zombies mode, whatever the HUD switch says. It is the only HUD change of the mod that a standard or Survival match has with the switch OFF.
+### Requirement: Two fixes stay everywhere
+The place of the START :: EQUIPPED frame and its text SHALL be right, and the Roman numeral boxes SHALL be equally bright, in every Zombies mode, whatever the HUD switch says. They are the only HUD changes of the mod that a standard or Survival match has with the switch OFF.
+
+#### Scenario: Weapon in slot I with the switch OFF
+- **WHEN** the HUD switch is OFF and the player holds the weapon of slot I or II in a standard match
+- **THEN** its box lights up as brightly as box III does
 
 #### Scenario: Switch OFF in a standard match
 - **WHEN** the HUD switch is OFF and the player opens the GobbleGum overview in a standard match

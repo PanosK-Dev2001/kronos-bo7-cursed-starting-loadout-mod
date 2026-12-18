@@ -103,42 +103,42 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 |---|---|---|
 | `__init__system__()` | 43 | `autoexec`: registers the system so `init()` runs during level load |
 | `init()` | 48 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the three HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
-| `cvp_is_zombies_mode()` | 165 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
-| `cvp_is_standard_or_survival()` | 170 | True in the two modes the CVP OPTIONS page is about |
-| `cvp_shows_our_hud()` | 176 | True in the Cursed modes, and in standard and Survival with the HUD option on. `init()` puts it in the dvar `cvp_our_hud` |
-| `cvp_bring_back_game_score_feed()` | 190 | Standard and Survival with the HUD option off: waits until Kronos has turned the text in the middle of the screen off, and turns it on again |
-| `cvp_option( name )` | 227 | An option of the CVP OPTIONS page as the match sees it: "1", "0" or "none" |
-| `cvp_start_armor_in_standard_modes()` | 210 | In the standard mode and Survival: starts the armor part when the armor option is on; with it off, only for a match saved without a vest |
-| `cvp_is_cursed_mode()` | 244 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
-| `cvp_is_pistol( weapon_name )` | 252 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
-| `cvp_is_melee( weapon_name )` | 261 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
-| `cvp_mp_name( weapon_name )` | 272 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
+| `cvp_is_zombies_mode()` | 168 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
+| `cvp_is_standard_or_survival()` | 173 | True in the two modes the CVP OPTIONS page is about |
+| `cvp_shows_our_hud()` | 179 | True in the Cursed modes, and in standard and Survival with the HUD option on. `init()` puts it in the dvar `cvp_our_hud` |
+| `cvp_bring_back_game_score_feed()` | 193 | Standard and Survival with the HUD option off: waits until Kronos has turned the text in the middle of the screen off, and turns it on again |
+| `cvp_option( name )` | 230 | An option of the CVP OPTIONS page as the match sees it: "1", "0" or "none" |
+| `cvp_start_armor_in_standard_modes()` | 213 | In the standard mode and Survival: starts the armor part when the armor option is on; with it off, only for a match saved without a vest |
+| `cvp_is_cursed_mode()` | 247 | True in Cursed, Cursed Survival and Mister Peeks Mayhem |
+| `cvp_is_pistol( weapon_name )` | 255 | Name contains `sat_pi_` or `t10_pi_`, and not `raygun` |
+| `cvp_is_melee( weapon_name )` | 264 | Name contains `sat_me_` or `t10_me_`, and not `fists` |
+| `cvp_mp_name( weapon_name )` | 275 | Adds `_mp` (built weapons and Zombie Build lookups use it) |
 
 ### 1. Remember the loadout picks
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_loadout_built_callback()` | 285 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
-| `cvp_on_loadout_built( loadout_struct )` | 299 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
+| `cvp_hook_loadout_built_callback()` | 288 | Waits 2 frames (Kronos sets the callback in an autoexec), saves the old callback in `level.cvp_previous_loadout_built_callback`, installs `cvp_on_loadout_built` |
+| `cvp_on_loadout_built( loadout_struct )` | 302 | Calls the previous callback **first** (Kronos may rewrite BO6 slots), then stores the pick on the player. Pistol: `loadoutPrimary` if it is a pistol, else the 1911 (with its Zombie Build). Melee: `loadoutTertiary` if it is a melee, else the knife. Also keeps the loadout's built weapons as a fallback |
 
 ### 2. Arm the swap at spawn
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_on_player_spawned( params )` | 342 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
-| `cvp_mode_forces_starting_weapons()` | 374 | Reads the game's hashed "forced starting weapons" flag |
-| `cvp_is_loading_saved_round()` | 381 | Asks the game whether a saved round is loading |
-| `cvp_cancel_swap_after_window()` | 388 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
+| `cvp_on_player_spawned( params )` | 345 | Only when the mode forces starting weapons and no saved round is loading: sets the one-time flags `cvp_pistol_swap_pending` / `cvp_melee_swap_pending` and starts the 5 s window |
+| `cvp_mode_forces_starting_weapons()` | 377 | Reads the game's hashed "forced starting weapons" flag |
+| `cvp_is_loading_saved_round()` | 384 | Asks the game whether a saved round is loading |
+| `cvp_cancel_swap_after_window()` | 391 | After 5 s clears both flags (logs if the hand-out never came), so no later 1911 / knife (Box, wall-buy) is ever swapped |
 
 ### 3. Swap the 1911 / knife
 
 | Function | Line | Does |
 |---|---|---|
-| `cvp_hook_add_base_attachments()` | 410 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
-| `cvp_on_add_base_attachments( requested_weapon )` | 435 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
-| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 471 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
-| `cvp_build_with_zombie_build( weapon_mp_name )` | 523 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after. Also used by the picked-up weapons file, through `level.cvp_build_with_zombie_build_function` |
-| `cvp_is_usable_weapon( candidate_weapon )` | 556 | Defined, a weapon, and not the "no weapon" placeholder |
+| `cvp_hook_add_base_attachments()` | 413 | Waits for `level.addbaseattachments` (max 600 frames), then up to 10 frames for Cursed Reimagined's wrapper (`level.cursed_1911_build_hooked`), then wraps it so ours is the **outermost** |
+| `cvp_on_add_base_attachments( requested_weapon )` | 438 | The hook. If a flag is armed and the weapon is the 1911 / knife: **cancel the flag first**, then return `cvp_swap_weapon(...)`. Otherwise, or if the swap failed: pass to the previous hook |
+| `cvp_swap_weapon( slot, weapon_name, loadout_weapon )` | 474 | Turns off Cursed Reimagined's matching flag while building; tries the Zombie Build, then the loadout's built weapon (must have the same name); on failure restores Cursed's flags and returns `undefined` |
+| `cvp_build_with_zombie_build( weapon_mp_name )` | 526 | Calls the game's Zombie Build function. If Cursed Reimagined moved the build's attachments to `builds_pap_att`, puts them back **for this one call only** and restores them right after. Also used by the picked-up weapons file, through `level.cvp_build_with_zombie_build_function` |
+| `cvp_is_usable_weapon( candidate_weapon )` | 559 | Defined, a weapon, and not the "no weapon" placeholder |
 
 ## Functions: `cursed_vanilla_plus_armor.gsc`
 
@@ -681,7 +681,7 @@ Settings at the top of the file: `HIDE_EMPTY_SLOTS`, `HIDE_OPEN_PROMPT_WHEN_ALL_
 
 ## Functions: `cursed_vanilla_plus_weapon_slot_numerals_post.lua`
 
-The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode (standard and Survival: with the HUD option) and with every HUD theme,
+The Roman numeral boxes beside the ammo (I, II, and III with Mule Kick), in every Zombies mode, whatever the HUD option says, and with every HUD theme,
 while our script has set the dvar `cvp_bright_weapon_slot_numerals` to 1 (setting `level.cvp_bright_weapon_slot_numerals`).
 The game's widget `HudActiveWeapon` (`0x9caf71225181fa24`) draws each box as three parts: the box in the rarity colour
 at 40 percent, the numeral, and a small piece in the full rarity colour on the box's left edge. The game shows box III's

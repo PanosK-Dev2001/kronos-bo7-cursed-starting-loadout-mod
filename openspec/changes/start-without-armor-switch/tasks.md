@@ -29,7 +29,7 @@
 - [x] 4.5 Update README (HUD: the modes, the switch, and that it is no longer on everywhere), code guide, notes, devlog and the scope lines of `CLAUDE.md`; search for "every Zombies mode" and verify that each place is still right
 - [x] 4.6 Score feed: with the switch OFF bring back the game's own in standard and Survival (script and `cursed_vanilla_plus_score_feed_post.lua`). Verify with the offline Lua test and the compile check
 - [ ] 4.7 Verify the score feed in-game: switch OFF, a critical melee kill shows its text in the middle and nothing beside the player card; switch ON, the other way round; Cursed as before
-- [x] 4.8 With the switch OFF also leave the empty GobbleGum slots, D-pad left and the numeral boxes to the game, but not the START :: EQUIPPED frame. Verify with the offline Lua test
+- [x] 4.8 With the switch OFF also leave the empty GobbleGum slots and D-pad left to the game, but not the START :: EQUIPPED frame or the numeral boxes. Verify with the offline Lua test
 
 ## 5. Whole check
 

@@ -123,11 +123,10 @@ function init()
     // cvp_shows_our_hud(), and only with the Aetherium theme (the screen parts check that).
     setdvar( "cvp_our_hud", cvp_shows_our_hud() ? "1" : "0" );
     // Standard and Survival with the HUD option off: the game's own HUD. This also turns
-    // off the hidden empty GobbleGum slots and the bright numeral boxes (the user's
-    // decision, 2026-12-18). Only the place of the START :: EQUIPPED frame stays.
+    // off the hidden empty GobbleGum slots. Only two fixes stay: the place of the
+    // START :: EQUIPPED frame and the bright numeral boxes (the user's decision, 2026-12-18).
     if ( cvp_is_standard_or_survival() && !cvp_shows_our_hud() )
     {
-        level.cvp_bright_weapon_slot_numerals = 0;
         setdvar( "cvp_game_hud", "1" );
         level thread cvp_bring_back_game_score_feed();
     }
