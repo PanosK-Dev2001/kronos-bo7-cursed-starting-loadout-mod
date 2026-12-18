@@ -704,7 +704,7 @@ Splits the operator grid in two tabs, BO7 and BO6, when Kronos's BO6 Operators s
 A BO7 operator has the field `lootIndex`, a BO6 one has none. The screen (SoloOperatorSelect
 `0x6f5877a0229c03a2`) keeps its list in `_operators`; we keep the whole list and give the screen only the open
 tab's part, then redraw its grid (`SetNumRows`, `SetNumChildren`, `RefreshContent`). The order stays the one of
-`cursed_vanilla_plus_menu_operators_post.lua`. Always opens on BO7; no BO6 operator, no tabs. Where the game's own
+`cursed_vanilla_plus_menu_operators_post.lua`. Opens on the tab of the equipped operator; no BO6 operator, no tabs. Where the game's own
 tab row is on (Multiplayer, Warzone), it stands aside. Hooks through the fix runner: the screen's build, and the
 skin screen's (ItemDetails), so backing out of a BO6 operator's skins comes back to the BO6 tab and that operator.
 Settings at the top: the header's place and size, the tab pictures, colours, and how far the right stick must go.
@@ -731,7 +731,7 @@ BO6 (`t10_`), when Kronos's Carry Forward adds BO6 weapons. The game fills the l
 `WEAPON[0x651a6c4adce94d00]( picker, controller )`, which hands it to `LOADOUT[0x2a4a8b69a4073ac3]( controller,
 list, blueprints )` to show it. Just before that, we cut the list in place to the open tab's weapons and drop
 headings with nothing under them; on the BO6 tab all weapons stand under the list's first heading (SEASONAL, or
-PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Opens on BO7, or on the remembered tab when you come back from the Gunsmith (`cvp_open_tab` in the screen's scoped data); the
+PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Opens on the tab of the equipped weapon, or on the tab you left when you come back from the Gunsmith (see `opening_tab`); the
 open tab stays while switching classes with the bumpers; a class without BO6 weapons has no tabs. In the builds
 view (a weapon's builds open) the tabs take no stick and no clicks. While the tabs are shown, the right stick no
 longer switches the STATS / MASTERY panel (the picker's gamepad button handler is wrapped); the panel switches by
@@ -748,7 +748,9 @@ plus `NAME_STARTS`, `LOG_WEAPON_LIST` and `SWITCH_PANEL_EVERY_MS`. The RS prompt
 | `new_text(...)`, `tab_left`, `draw_tab_text`, `build_tab`, `build_header`, `show_chosen_tab`, `show_stick_icon` | The header, as in the operator tabs |
 | `game_tabs_on( picker )` | Is the game's own tab row on? Then we stand aside |
 | `fill_fix.before_call`, `fill_fix.change_answers` | Around the game's fill: keeps the picker, builds the header, starts the state of a new picker |
-| `show_fix.before_call( log_line, controller, list )` | Looks up the remembered tab once per picker. Cuts the list to the open tab just before the game shows it |
+| `show_fix.before_call( log_line, controller, list )` | The first time with tabs it asks `opening_tab`. Cuts the list to the open tab just before the game shows it |
+| `equipped_tab( picker, controller )` | The tab and name of the equipped weapon: the picker's `_equippedWeapon`, else the loadout |
+| `opening_tab( picker, state, scoped )` | The tab a new picker opens on, and why (for the log): the remembered tab (`cvp_open_tab` in the screen's scoped data), the tab you left when the builds are open, the equipped weapon's tab, BO7 |
 | `show_tab( picker, state, tab )` | Opens a tab and remembers it: the game fills the list again. On an error the tabs go and the whole list comes back |
 | `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open: the game's own value of the open view (`OPEN_VIEW`), or the focus on the builds list |
 | `value_at( path )`, `stick_switches_panel( picker, event )` | A game value by its path; would the game switch STATS / MASTERY on this event? |

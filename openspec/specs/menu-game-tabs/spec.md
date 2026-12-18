@@ -66,16 +66,24 @@ Where the weapon list shows the tabs, the details panel SHALL switch between STA
 - **WHEN** Carry Forward is off and the player opens a weapon list
 - **THEN** the right stick switches STATS and MASTERY as today and the panel does not switch by itself
 
-### Requirement: A list opens on the BO7 tab
-Every weapon list and the operator screen SHALL open on the BO7 tab, also when the equipped weapon or operator is a BO6 one (the user's decision, 2026-12-17).
+### Requirement: A list opens on the tab of the equipped item
+Every weapon list and the operator screen SHALL open on the tab of the equipped weapon or operator, and on BO7 when nothing is equipped (the user's decision, 2026-12-18; before, always on BO7).
 
 #### Scenario: BO6 weapon equipped
 - **WHEN** the player's equipped weapon of a category is a BO6 weapon and the player opens that category
+- **THEN** the list opens on the BO6 tab
+
+#### Scenario: BO7 weapon equipped
+- **WHEN** the player's equipped weapon is a BO7 weapon and the player opens the list
 - **THEN** the list opens on the BO7 tab
 
+#### Scenario: BO6 operator equipped
+- **WHEN** the player's equipped operator is a BO6 one and the player opens the operator screen
+- **THEN** the screen opens on the BO6 tab with that operator in focus
+
 #### Scenario: Opened again
-- **WHEN** the player leaves a list on the BO6 tab and opens it again
-- **THEN** it opens on the BO7 tab
+- **WHEN** the player leaves a list on the other tab without equipping anything and opens it again
+- **THEN** it opens on the equipped item's tab
 
 #### Scenario: Back from the Gunsmith
 - **WHEN** the player edits a weapon from the BO6 tab in the Gunsmith and comes back

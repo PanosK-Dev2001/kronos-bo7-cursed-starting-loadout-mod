@@ -6,7 +6,7 @@
 -- a small header above the grid: BO7 and BO6, the number in the game's colour. The right stick, left
 -- or right, or a click on a tab switches tabs; the stick icon shows only while a
 -- gamepad is in use.
--- The screen always opens on BO7. Without BO6 operators there are no tabs and
+-- The screen opens on the tab of the equipped operator. Without BO6 operators there are no tabs and
 -- nothing changes.
 --
 -- How the game does it: the operator screen (SoloOperatorSelect) keeps its list
@@ -345,6 +345,22 @@ do
   ---------------------------------------------------------------------------
   -- Watch the screen's list
   ---------------------------------------------------------------------------
+  -- The tab of the equipped operator (the user, 2026-12-18), or nil.
+  local function equipped_tab(screen, operators)
+    local succeeded, equipped = pcall(function()
+      return game_function("OPERATOR", EQUIPPED_OPERATOR)(screen._controllerIndex, screen._forShowcase)
+    end)
+    for _, operator in ipairs(operators) do
+      if succeeded and equipped ~= nil and operator.ref == equipped then
+        local tab = is_bo6(operator) and 2 or 1
+        screen.cvp_operator_tabs.log_line("equipped operator is on the " .. TAB_NAMES[tab] .. " tab")
+        return tab
+      end
+    end
+    screen.cvp_operator_tabs.log_line("equipped operator not in the list: " .. tostring(equipped))
+    return nil
+  end
+
   local function check_screen()
     local screen = tabs.screen
     if screen == nil then return end
@@ -364,7 +380,7 @@ do
     state.header.widget:SetVisible(true)
     show_stick_icon(screen, state)
     local first_time = state.tab == nil
-    show_tab(screen, state, state.tab or state.start_tab or 1, first_time)
+    show_tab(screen, state, state.tab or state.start_tab or equipped_tab(screen, operators) or 1, first_time)
   end
 
   -- Switches when the screen has tabs and the list on it is ours.
@@ -449,7 +465,7 @@ do
 
   -- The skin screen (ItemDetails): opening an operator's skins and backing out
   -- builds a new operator screen. That one starts on the tab you came from;
-  -- opening the operator screen any other way starts on BO7.
+  -- opening the operator screen any other way starts on the equipped operator's tab.
   local details_fix = {
     module_name = "MenuBuilder",
     function_name = "BuildRegisteredType",
