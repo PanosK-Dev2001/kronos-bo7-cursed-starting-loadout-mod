@@ -29,6 +29,7 @@ After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work
 | `lua/cursed_vanilla_plus_menu_hidden_parts_post.lua` | Hides the level widget in the menus' top bar and the mode box of the Black Ops 7 main menu |
 | `lua/cursed_vanilla_plus_menu_operator_tabs_post.lua` | BO7 and BO6 tabs on the operator select screen, when Kronos adds BO6 operators, in every Zombies mode |
 | `lua/cursed_vanilla_plus_menu_weapon_tabs_post.lua` | BO7 and BO6 tabs on each weapon class list of the Zombies loadout, when Kronos's Carry Forward adds BO6 weapons |
+| `lua/cursed_vanilla_plus_bo6_build_camos_post.lua` | Adds the camo to the BO6 Zombie Builds Kronos keeps, so BO6 weapons from the box and the ground have it |
 | `lua/cursed_vanilla_plus_boot_into_bo7_post.lua` | Starts the game in the Black Ops 7 menu instead of Call of Duty HQ (off with Vega Menu on) |
 | `images/cvp_tab_bo7.png`, `images/cvp_tab_bo6.png` | The user's own pictures of the two tabs, used by both tab files |
 | `lua/cursed_vanilla_plus_armor_title_post.lua` | Writes "Level I Armor Vest" on the purchase prompt during a match |
@@ -800,6 +801,19 @@ Log lines: `[cvp] ammo in circle: ...`.
 | `put_back( entry )`, `update( entry, weapon_name )` | The game's look back; or our look for the weapon in hands |
 | `check_now()`, `follow_weapon_switches()`, `check_again()` | Checks at once on a weapon switch (subscribed to the weapon name), and every 100 ms |
 | `state.stop()` | Undoes everything when the file is loaded again |
+
+## Functions: `cursed_vanilla_plus_bo6_build_camos_post.lua`
+
+Every 2 s in the menus. The text format of Kronos's settings is at the top of the file and in `docs/NOTES.md`.
+
+| Function | Does |
+|---|---|
+| `log_once`, `key`, `setting_hash` | Helpers; hashes are made once and kept |
+| `read_settings()`, `read_builds( texts )` | The 40 settings, and the same as a list of weapons with their entries |
+| `camo_of_saved_build( weapon, place )` | The camo the game keeps in a saved build; nil when that place holds another weapon |
+| `fix_build( build )` | Adds, changes or removes the camo entry; true when something changed |
+| `settings_text( builds )`, `write_settings( old, new )` | Shares the builds out over the settings (900 characters each), writes the changed ones and tells Kronos's Lua to read again |
+| `check_builds()`, `check_again()` | One round; if the game refuses the text, the old text goes back and the file stops |
 
 ## Functions: `cursed_vanilla_plus_boot_into_bo7_post.lua`
 

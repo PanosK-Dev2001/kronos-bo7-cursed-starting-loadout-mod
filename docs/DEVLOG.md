@@ -567,5 +567,6 @@ count in the weapon circle.
 | The circle's middle is not the weapon picture's | Measured on screenshots: 222, 107 in the corner |
 | The game's place flashed for 0.1 s after switching from the knife | Subscribe to the weapon name and check at once |
 | The stick still switched tabs in a weapon's builds (branch `fix/weapon-tabs-stick`) | We guessed the view from the focus; the game has a value for the open view, read that |
+| BO6 weapons from the box and the ground had their attachments but no camo | Not our pickup code: the build itself said `camo_none`. Kronos leaves the camo out of saved BO6 builds; we add it to its settings |
 | The RS prompt beside STATS / MASTERY flashed at every tab switch | The game fades it in again when another weapon is selected; empty its text instead of only hiding it |
 | After editing a BO6 weapon the list came back on BO7 | The game builds a new picker on the way back. The scoped data (`LUI.FlowManager.GetScopedData`) did not keep our tab either (no such line in the log, 2026-12-18), so a new picker also looks at the open view (a weapon's builds: the tab you left) and at the equipped weapon |

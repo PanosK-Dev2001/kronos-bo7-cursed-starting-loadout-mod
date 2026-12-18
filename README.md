@@ -118,6 +118,12 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - In every Zombies mode: Cursed, standard and Survival (since 2026-12-17; before, Cursed only).
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
 
+### Camos of BO6 Zombie Builds
+
+With Carry Forward on, Kronos gives BO6 weapons from the Mystery Box the attachments of your Zombie Build, but not
+the camo. This mod adds the camo of your saved build, in the box and from the ground. Charms and stickers are not
+kept by Kronos. File: `lua/cursed_vanilla_plus_bo6_build_camos_post.lua`.
+
 ### Weapons from the ground
 
 A weapon on the ground keeps the attachments it lies there with. A weapon knocked out of the Mystery Box
