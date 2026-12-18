@@ -1,17 +1,18 @@
--- Cursed Vanilla Plus: your BO6 Zombie Builds keep their camo in a match.
+-- Cursed Vanilla Plus: your BO6 Zombie Builds keep their camo and reticle in a match.
 --
 -- A BO6 weapon from the Mystery Box or the ground gets the attachments of your
--- Zombie Build, but came without its camo (the user, 2026-12-18).
+-- Zombie Build, but came without its camo and reticle (the user, 2026-12-18).
 --
 -- Why: the game cannot keep a Zombie Build for a BO6 weapon, so Kronos keeps it
 -- (Assets/Lua/bo6_zombie_builds_post.lua) as text in 40 settings of the game
 -- (dvars), kronos_bo6_zmb to kronos_bo6_zmb39, and gives it to you in the match
 -- (custom_scripts/zm_bo6_builds.gsc). For a build saved in the Gunsmith, Kronos
 -- writes down the attachments and the place of the build in your list, not the
--- camo. The match script does read a camo, "name@c=...", when there is one.
+-- camo or reticle. The match script does read a camo, "name@c=...", when there is one.
+-- It knows no reticle: our own script reads that (cursed_vanilla_plus_bo6_build_reticles.gsc).
 --
 -- How: every few seconds in the menus we go through those builds, ask the game for
--- the camo of each saved build and add what is missing. A camo you change later is
+-- the camo and reticle of each saved build and add what is missing. One you change later is
 -- followed, and one you take off is removed. Nothing is written when all is right.
 -- Kronos's own Lua keeps our entries when it writes another weapon's build.
 --
@@ -20,6 +21,7 @@
 --   t10_sm_p21_pparis90@a=...;   attachments        @v=...;  their blueprints
 --   t10_sm_p21_pparis90@i=98;    the build's place in your list (only a saved build)
 --   t10_sm_p21_pparis90@c=...;   the camo (ours)
+--   t10_sm_p21_pparis90@r=...;   the reticle (ours)
 -- A setting holds at most 900 characters, and a weapon is never split over two.
 
 do
@@ -27,7 +29,7 @@ do
   local SETTING_NAME = "kronos_bo6_zmb"
   local SETTING_COUNT = 40
   local SETTING_SIZE = 900               -- the same as Kronos's
-  local MAX_LOG_LINES = 60
+  local MAX_LOG_LINES = 120
 
   -- Names of the game (public copy of its menu Lua, 2026-12-18)
   local IN_MENUS = "0x112586a3f4fb490e"            -- Engine: () -> in the menus, not in a match
@@ -35,7 +37,11 @@ do
   -- Functions of a saved build (the class WeaponBuildEntry):
   local IS_VALID = "0x296e1ad6c0c05ba1"
   local GET_WEAPON = "0xe8d8971e4e50aed8"
-  local GET_CAMO = "0x8ba57ffc3d100343"
+  -- What we add to a build: the name in the text, and the function that gives it.
+  local PARTS = {
+    { name = "camo", entry = "@c", get = "0x8ba57ffc3d100343" },
+    { name = "reticle", entry = "@r", get = "0x484d8b7ead300d6d" },
+  }
 
   local previous_copy = rawget(_G, "CursedVanillaPlusBo6BuildCamos")
   if type(previous_copy) == "table" then previous_copy.active = false end
@@ -110,44 +116,52 @@ do
     return table.concat(parts)
   end
 
-  -- The camo of a saved build: its name, "" for no camo, or nil when the game does
-  -- not know the build (then it is left alone).
-  local function camo_of_saved_build(weapon, place)
+  -- The camo or reticle of a saved build: its name, "" for none, or nil when the game
+  -- does not know the build (then it is left alone).
+  local function read_saved_build(weapon, place, part)
     local list_index = rawget(_G, "WeaponBuildUtils")[key(BUILD_LIST_INDEX)](place)
     local saved = rawget(_G, "WeaponBuildEntry").new(0, list_index)
     if not saved[key(IS_VALID)](saved) or saved[key(GET_WEAPON)](saved) ~= weapon then return nil end
-    local camo = saved[key(GET_CAMO)](saved)
-    if type(camo) ~= "string" then return nil end
-    if camo == "none" or camo == "camo_none" then return "" end
-    if camo:find("[;=@,]") then return nil end    -- would break the text
-    return camo
+    local value = saved[key(part.get)](saved)
+    if type(value) ~= "string" then return nil end
+    if value == "none" or value:find("_none$") then return "" end
+    if value:find("[;=@,]") then return nil end    -- would break the text
+    return value
   end
 
-  -- Puts the right camo in a build; true when something changed.
-  local function fix_build(build)
+  -- Puts the right camo or reticle in a build; true when something changed.
+  local function fix_part(build, part)
     local place = tonumber(build.values[build.weapon .. "@i"])
     if build.weapon:sub(1, 4) ~= "t10_" or place == nil then return false end
-    local succeeded, camo = pcall(camo_of_saved_build, build.weapon, place)
+    local succeeded, value = pcall(read_saved_build, build.weapon, place, part)
     if not succeeded then
-      log_once("ERROR with " .. build.weapon .. ": " .. tostring(camo))
+      log_once("ERROR with " .. build.weapon .. ": " .. tostring(value))
       return false
     end
-    if camo == nil then
-      log_once(build.weapon .. ": saved build " .. place .. " not found, left alone")
+    if value == nil then
+      log_once(build.weapon .. ": " .. part.name .. " of saved build " .. place .. " not found, left alone")
       return false
     end
-    local camo_name = build.weapon .. "@c"
-    local old_camo = build.values[camo_name]
-    if camo == (old_camo or "") then return false end
-    if old_camo == nil then build.names[#build.names + 1] = camo_name end
-    build.values[camo_name] = camo ~= "" and camo or nil
+    local entry_name = build.weapon .. part.entry
+    local old_value = build.values[entry_name]
+    if value == (old_value or "") then return false end
+    if old_value == nil then build.names[#build.names + 1] = entry_name end
+    build.values[entry_name] = value ~= "" and value or nil
     if #text_of(build) > SETTING_SIZE then
-      build.values[camo_name] = old_camo
-      log_once(build.weapon .. ": no room for its camo")
+      build.values[entry_name] = old_value
+      log_once(build.weapon .. ": no room for its " .. part.name)
       return false
     end
-    log_once(build.weapon .. ": camo " .. (camo ~= "" and camo or "removed"))
+    log_once(build.weapon .. ": " .. part.name .. " " .. (value ~= "" and value or "removed"))
     return true
+  end
+
+  local function fix_build(build)
+    local changed = false
+    for _, part in ipairs(PARTS) do
+      if fix_part(build, part) then changed = true end
+    end
+    return changed
   end
 
   -- The builds shared out over the settings, as Kronos does; nil when they don't fit.
@@ -198,7 +212,7 @@ do
       return
     end
     if write_settings(old_texts, new_texts) then
-      log_once("camos written for " .. changed .. " builds")
+      log_once("camos and reticles written for " .. changed .. " builds")
     else
       -- Never leave the builds half written.
       for index = 0, SETTING_COUNT - 1 do rawget(_G, "Dvar").SetDvarString(setting_hash(index), old_texts[index]) end

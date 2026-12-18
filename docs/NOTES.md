@@ -557,6 +557,9 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
 - Entries: `<weapon>=<blueprint>;`, `@a` attachments, `@v` their blueprints, `@i` place in the list of saved builds,
   `@c` camo. For a saved build Kronos writes no `@c` (31 of 31 builds, 2026-12-18), so `camoref` was `camo_none` in the
   box and at a pickup (log). Charms and stickers have no entry at all.
+- **Reticles:** Kronos writes none, and its match script sets `reticle` to "none" and skips entries it does not know. We write `@r`
+  and set it on the build ourselves. The game's `buildweapon()` takes the same name as for a BO7 build (`reticledata:<name>`,
+  public copy). A saved build gives it with `0x484d8b7ead300d6d`. Not seen in-game yet (2026-12-18).
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
@@ -695,8 +698,11 @@ Still untested: see "Test results (armor and HUD)" below.
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 | Camo category order, BO7 Cut and BO7 PAP | Gunsmith > Camos > Universal | The user's order across the rows, BO7 Cut 10, BO7 PAP 34, also after coming back from a category (user, screenshots, log, 2026-12-17). 1911, Ballistic Knife, Samar, Ray Gun; the Ray Gun has 56 in Kronos's category, 22 stay in BO7 Cut |
 
-**Still untested from CVP OPTIONS (2026-12-18):** standard with the HUD option on; Cursed and Survival on the final version; a match saved
-without a vest, loaded with the armor option off; Directed and Mister Peeks Mayhem; co-op (the host's options should count).
+**CVP OPTIONS, confirmed by the user and the logs (2026-12-18):** standard with both options on, and with the HUD option off; Survival with both
+on; Mister Peeks Mayhem with both off (still our HUD and no vest). Plain Cursed goes through the same check as Mayhem; no log of its own.
+
+**Still untested from CVP OPTIONS (2026-12-18):** a match saved
+without a vest, loaded with the armor option off; Directed; co-op (the host's options should count).
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor

@@ -590,3 +590,4 @@ count in the weapon circle.
 | Closing the page brought up the settings drawer | Open the screen "by shortcut" |
 | Right after the lobby appeared the options read as empty | Kronos has not read its file yet: changes wait until it has |
 | A vest from a quest would have been taken at the next respawn, in the Cursed modes too (read in the code) | Only the starting vest is taken; any later one is the player's |
+| BO6 builds had no reticle either (the user) | Kronos leaves it out in the menus and sets "none" in the match: our menu file writes it down, our script puts it on the build |

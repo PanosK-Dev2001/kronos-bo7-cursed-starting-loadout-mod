@@ -37,6 +37,7 @@
 #using custom_scripts\cursed_vanilla_plus_power_up_gums;    // our seventh file: power-up GobbleGums drop it in front of you
 #using custom_scripts\cursed_vanilla_plus_weapon_pickup_builds;    // our eighth file: weapons picked up from the ground use your Zombie Build
 #using custom_scripts\cursed_vanilla_plus_box_wonder_weapons;    // our ninth file: the map's Wonder Weapon in the Mystery Box from the start
+#using custom_scripts\cursed_vanilla_plus_bo6_build_reticles;    // our tenth file: the reticles of your BO6 Zombie Builds
 
 #namespace cursed_vanilla_plus;
 
@@ -108,6 +109,10 @@ function init()
     // cursed_vanilla_plus_weapon_pickup_builds.gsc. It builds them with ours.
     level.cvp_build_with_zombie_build_function = &cvp_build_with_zombie_build;
     cvp_weapon_pickup_builds::start();
+
+    // Your BO6 Zombie Builds keep their reticle (the user, 2026-12-18):
+    // cursed_vanilla_plus_bo6_build_reticles.gsc.
+    cvp_bo6_build_reticles::start();
 
     // Also in every Zombies mode (the user's decision, 2026-12-16): the map's own
     // Wonder Weapon in the Mystery Box from the start:
