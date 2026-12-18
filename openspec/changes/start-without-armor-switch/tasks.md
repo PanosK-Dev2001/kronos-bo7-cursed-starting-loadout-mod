@@ -4,7 +4,7 @@
 
 - [ ] 1.1 Find the lobby's parts with `tools/ui_inspector`: the widget that holds SELECT MATCH, its place, and which gamepad buttons the PLAY tab uses. Verify with `[uii]` lines in `poi_reg.log`; the user picks the gamepad buttons from the free ones
 - [ ] 1.2 Build the box with the armor switch in `cursed_vanilla_plus_menu_lobby_settings_post.lua` (mouse first), writing the dvar `cvp_start_without_armor`, and one debug log line in `init()` with the value the match sees. Verify in `debug_zm_rb.json` with the switch ON and OFF
-- [ ] 1.3 Remember the state as our entry `cvpnoarmor` in `kronos_bo6_var`. Verify with an offline Lua test that other entries stay untouched, and in-game that the switch is still ON after closing and starting the game
+- [ ] 1.3 Remember the state as our entry `cvpnoarmor` in the settings of Kronos's BO6 builds (`kronos_bo6_zmb`). Verify with an offline Lua test that other entries stay untouched, and in-game that the switch is still ON after closing and starting the game
 - [ ] 1.4 Write the results in `docs/NOTES.md` (menu to match, remembering, lobby widgets) and correct `design.md` where the log shows something else; verify that both name the log lines
 
 ## 2. Finish the settings box
