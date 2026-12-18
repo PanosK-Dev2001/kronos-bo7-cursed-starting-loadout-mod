@@ -750,6 +750,36 @@ player picks another theme during the match (log, 2026-12-14).
   `src-2026-10-17/scriptbundle/hudtheme/`.
 - The saved choice is the profile value `appliedhudthemeid`.
 
+## The ammo count in the weapon circle
+`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, every Zombies mode.
+Found with the UI inspector and the public dump (2026-12-18); the places below were tuned on
+screenshots until the user called them **perfectly centred** (2026-12-18). Keep them.
+
+- **The corner** is one game widget, `ZMHUDLoadoutWidget` (build type `0x05671cb57eb82497`,
+  about 360 x 200, its origin at about 1533, 851 on a 2031 x 1080 screen). With Aetherium the
+  game never moves its parts, so a place we set stays.
+- **Weapon picture:** two copies (`0x1636f88bf5d83896` main, `0x69cee846c0c6d4aa` faint);
+  guns show a rendered picture, melee weapons an icon in the same widget.
+- **Ammo numbers:** `ZMAmmoCounterPanel` (`0x979c695fd683d45c`, game place -125..157, 40..120)
+  > AmmoCounterPanel (`0xcc883c4f7bf18671`) > AmmoCounter (`0xbcc54b148b646f21`). Clip number
+  right end at x 204.5 in the panel, the akimbo left clip's at 131; about 28 wide per clip
+  digit, 12 per reserve digit. The game cannot measure text: we centre by digit count.
+- **The centred places (final):**
+  - middle of the numbers at **x 222, y 107** in the corner (the numbers' middle is 50 below
+    the panel's top);
+  - fire mode icons (`WeaponAltInstruction`, `0xaba06547da296214`, 100 x 27) at
+    **left 183, top 198**;
+  - scorestreak icon (`0x18b65747a92461e5`, inside the ammo panel) pinned at **left -15,
+    middle y 80, 80 x 80**: just left of the I / II boxes.
+  - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
+    second at 259, 122 were both off.
+- **Melee weapons** (`<game>_me_...`) keep the game's look, except the Ballistic Knife, which
+  has ammo and is treated as a gun (the user, 2026-12-18).
+- **Weapon switches:** a check every 0.1 s alone showed the game's place for a moment after
+  switching from a knife to a gun. We also subscribe to
+  `DataSources.alwaysLoaded.player.currentWeapon.name` (`SubscribeToModel`, as the game's own
+  WeaponImage does) and check at once.
+
 ## The operator and camo screens
 From the same public copies, checked with the log (2026-12-14).
 
