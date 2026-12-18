@@ -18,11 +18,11 @@
 
 ## 3. Weapon list tabs
 
-- [ ] 3.1 Add the weapon tabs on every weapon category of the Zombies loadout (route chosen in 1.5): BO7 (`sat_`) and BO6 (`t10_`) only, opening on BO7, right stick switches. Verify with an offline test of the filtering and in-game on two categories (one with BO6 weapons, the pistols)
+- [x] 3.1 Add the weapon tabs on every weapon category of the Zombies loadout (route chosen in 1.5): BO7 (`sat_`) and BO6 (`t10_`) only, opening on BO7, right stick switches. Verify with an offline test of the filtering and in-game on two categories (one with BO6 weapons, the pistols). Done (2026-12-18): the user confirmed both tabs in-game; BO6 weapons sit under the list's first heading (SEASONAL), the right stick is off in the builds view
 - [ ] 3.2 STATS / MASTERY by themselves: the game does not switch the panel by itself (checked, 2026-12-17); find how the right stick switches it (its event or widget, in the log); then switch it every 10 s while a weapon list with tabs is open, and keep the right stick's left/right from switching it there. Verify in-game: the panel changes every 10 s, the right stick changes only the tab, and with Carry Forward off the right stick switches the panel as today
 - [ ] 3.3 A category with no BO6 weapons, and Carry Forward off: verify in-game that no tabs are shown
 - [ ] 3.4 Pick a BO6 weapon from its tab and start a Cursed match; verify that it is handed out with its build (`debug_<mode>.json`), as before the tabs
-- [ ] 3.5 Check the gamepad and mouse with keyboard on both screens: moving, picking, backing out and the other buttons work as before; verify in-game
+- [ ] 3.5 Check the gamepad and mouse with keyboard on both screens: moving, picking, backing out and the other buttons work as before; verify in-game. Partly seen (2026-12-17/18): the tabs are clickable with the mouse and the stick icon hides with mouse and keyboard; backing out of BO6 skins returns to the same tab and operator. Still to check: picking and backing out on the weapon list with both inputs
 - [ ] 3.6 Update README, code guide, notes and devlog for the weapon tabs; verify that they name the file, its settings and the test results
 
 ## 4. Whole check
