@@ -62,6 +62,9 @@ do
   local OTHER_TAB_ALPHA = 0.45                           -- the tab not chosen, dimmed
   local STICK_ICON_SIZE = 18                             -- 0.75 of the first build's 24
   local STICK_ICON_WIDTH = 36
+  -- The button picture sits low in its text box: this much higher, to line up with
+  -- the middle of the tabs (the user, 2026-12-18, both screens).
+  local STICK_ICON_RAISE = 4
   -- Red, green and blue, from 0 to 1.
   local LINE_COLOR = { r = 0.18, g = 0.84, b = 1 }    -- under the chosen tab
   local CHECK_EVERY_MS = 150
@@ -221,6 +224,8 @@ do
       HEADER_PLACE.top, HEADER_PLACE.top + HEADER_PLACE.height)
     screen:addElement(header)
     local stick_icon = new_text(header, STICK_ICON, 0, STICK_ICON_WIDTH, STICK_ICON_SIZE)
+    local icon_top = (HEADER_PLACE.height - STICK_ICON_SIZE) / 2 - STICK_ICON_RAISE
+    stick_icon:SetAnchorsAndPosition(0, 1, 0, 1, 0, STICK_ICON_WIDTH, icon_top, icon_top + STICK_ICON_SIZE)
     local tab_looks = {}
     for tab in ipairs(TAB_NAMES) do
       tab_looks[tab] = build_tab(header, screen, tab, log_line)

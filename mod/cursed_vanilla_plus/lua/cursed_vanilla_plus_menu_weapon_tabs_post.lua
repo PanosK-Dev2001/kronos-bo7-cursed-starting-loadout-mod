@@ -75,8 +75,15 @@ do
   local OTHER_TAB_ALPHA = 0.45                           -- the tab not chosen, dimmed
   local STICK_ICON_SIZE = 18                             -- 0.75 of the operator screen's 24 (the user, 2026-12-18)
   local STICK_ICON_WIDTH = 36
+  -- The button picture sits low in its text box: this much higher, to line up with
+  -- the middle of the tabs (the user, 2026-12-18, both screens).
+  local STICK_ICON_RAISE = 4
   local LINE_COLOR = { r = 0.18, g = 0.84, b = 1 }       -- under the chosen tab (red, green, blue, 0 to 1)
   local CHECK_EVERY_MS = 150
+  -- The STATS / MASTERY panel beside the list switches by itself this often while the
+  -- tabs are shown, since the right stick switches the tabs there (the user,
+  -- 2026-12-17). 0 = never; then the panel stays as it is.
+  local SWITCH_PANEL_EVERY_MS = 10000
 
   ---------------------------------------------------------------------------
   -- Names of the game
@@ -101,6 +108,21 @@ do
   -- LUI: (controller) -> is the player on mouse and keyboard?
   local USING_MOUSE_AND_KEYBOARD = "0x63f8d1201ea0ad95"
   local STICK_SIDEWAYS_FIELD = "rightStickYaw"
+  -- How the game switches STATS / MASTERY (public copy of WeaponBaseSelect,
+  -- 2026-12-18): the picker hears the gamepad button event, asks CONDITIONS if the
+  -- right stick went left or right, and sets two on/off values (off = STATS, on =
+  -- MASTERY) with DatasourceUtils; the second only when MASTERY says it is shown.
+  local GAMEPAD_BUTTON_EVENT = "0x13db0863509199a1"
+  local STICK_WENT_LEFT = "0xa8fd4d43f1b91b42"   -- CONDITIONS: (picker, event)
+  local STICK_WENT_RIGHT = "0x52f6ced43ad4074f"  -- CONDITIONS: (picker, event)
+  local SET_VALUE = "0x45c26814372f380e"         -- DatasourceUtils: (controller, value, on or off)
+  local MASTERY_SHOWN = "0x73faf8416d26772b"     -- MASTERY: ()
+  local PICKER_PANEL_VALUE = { "0x08a94a07b5502cf8", "0x41cbd901b87fabb6", "0xf5e2f4190ce482de", "0x8c58f68f1b37dd22", "0xc5afc092f2bf14c9" }
+  local MASTERY_PANEL_VALUE = { "0x65bd4931568b0af6", "0x294fa1b3f0f5f070", "0x5da8a0d5db28bc7e", "0xc5afc092f2bf14c9" }
+  -- The panel (LoadoutItemDetails), a part of the picker, and in it the right stick
+  -- prompt left of STATS (built only when MASTERY is shown; gamepad only).
+  local ITEM_DETAILS = "0x354c9534d2cdc8b2"
+  local PANEL_STICK_PROMPT = "0x356cf8ff6e7ead5b"
 
   -- Two hooks (both through cursed_vanilla_plus_menu_fix_runner_post.lua): the
   -- fill, to know which picker is filling, and the show, to cut the list.
@@ -287,6 +309,8 @@ do
       HEADER_PLACE.top, HEADER_PLACE.top + HEADER_PLACE.height)
     picker:addElement(header)
     local stick_icon = new_text(header, STICK_ICON, 0, STICK_ICON_WIDTH, STICK_ICON_SIZE)
+    local icon_top = (HEADER_PLACE.height - STICK_ICON_SIZE) / 2 - STICK_ICON_RAISE
+    stick_icon:SetAnchorsAndPosition(0, 1, 0, 1, 0, STICK_ICON_WIDTH, icon_top, icon_top + STICK_ICON_SIZE)
     local tab_looks = {}
     for tab in ipairs(TAB_NAMES) do
       tab_looks[tab] = build_tab(header, picker, tab, log_line)
@@ -347,6 +371,9 @@ do
     weapons.picker = picker
   end
 
+  -- Filled in further down: the STATS / MASTERY part (it needs in_builds_view).
+  local panel = {}
+
   -- After the fill: the header, for the list that was shown.
   function fill_fix.change_answers(answers, log_line, picker)
     weapons.filling = nil
@@ -358,6 +385,12 @@ do
     end
     state.header = state.header or build_header(picker, log_line)
     state.header.widget:SetVisible(true)
+    state.panel_ms = 0
+    if panel.take_over_stick then
+      local succeeded, error_message = pcall(panel.take_over_stick, picker, state)
+      if not succeeded then log_line("ERROR while taking the stick from STATS / MASTERY: " .. tostring(error_message)) end
+    end
+    if panel.show_prompt then pcall(panel.show_prompt, picker, state) end
     show_stick_icon(state)
     show_chosen_tab(state.header, state.tab)
   end
@@ -426,6 +459,139 @@ do
     return state
   end
 
+  ---------------------------------------------------------------------------
+  -- STATS / MASTERY: not on the stick while the tabs are shown, by itself instead
+  ---------------------------------------------------------------------------
+  local function value_at(path)
+    local value = rawget(_G, "_DataSources")
+    for _, name in ipairs(path) do
+      if value == nil then return nil end
+      value = value[key(name)]
+    end
+    return value
+  end
+
+  -- Would the game switch the panel on this event? Only while our tabs are shown and
+  -- the builds view is not open (there the stick works as in the game).
+  local function stick_switches_panel(picker, event)
+    local state = picker.cvp_weapon_tabs
+    if state == nil or state.broken or not state.with_tabs or state.header == nil then return false end
+    if in_builds_view(picker) then return false end
+    local went = false
+    for _, check in ipairs({ STICK_WENT_LEFT, STICK_WENT_RIGHT }) do
+      local succeeded, answer = pcall(game_function("CONDITIONS", check), picker, event)
+      if succeeded and answer then went = true end
+    end
+    return went
+  end
+
+  -- Wraps the picker's own handler of the gamepad buttons, once per picker: a right
+  -- stick push left or right goes no further while the tabs are shown. Every other
+  -- button, and the stick elsewhere, reaches the game's handler as before.
+  function panel.take_over_stick(picker, state)
+    if state.stick_taken then return end
+    local name = key(GAMEPAD_BUTTON_EVENT)
+    local game_handler = picker.m_eventHandlers and picker.m_eventHandlers[name]
+    if type(game_handler) ~= "function" then
+      state.log_line("STATS / MASTERY: no stick handler found, left alone")
+      state.stick_taken = true
+      return
+    end
+    picker:replaceEventHandler(name, function(widget, event)
+      if stick_switches_panel(picker, event) then return true end
+      return game_handler(widget, event)
+    end)
+    state.stick_taken = true
+    state.log_line("STATS / MASTERY: the right stick now switches only the tabs")
+  end
+
+  -- Switches the panel as the stick would: both values to the other side.
+  local function switch_panel(state)
+    local set_value = game_function("DatasourceUtils", SET_VALUE)
+    local picker_value = value_at(PICKER_PANEL_VALUE)
+    if set_value == nil or picker_value == nil then return end
+    local controller = state.controller or 0
+    local mastery = picker_value:GetValue(controller) ~= true
+    set_value(controller, picker_value, mastery)
+    local succeeded, shown = pcall(game_function("MASTERY", MASTERY_SHOWN))
+    local mastery_value = value_at(MASTERY_PANEL_VALUE)
+    if succeeded and shown and mastery_value ~= nil then set_value(controller, mastery_value, mastery) end
+    state.panel_switches = (state.panel_switches or 0) + 1
+    if state.panel_switches <= 4 then state.log_line("STATS / MASTERY by itself: " .. (mastery and "MASTERY" or "STATS")) end
+  end
+
+  -- The RS prompt beside STATS / MASTERY: hidden while the stick switches the tabs
+  -- (the user, 2026-12-18), back in the builds view and without tabs. Hiding the named
+  -- part once was not enough: the icon stayed on the screen. So, on every check, every
+  -- part of the picker with the RS prompt text is hidden (our own header left out),
+  -- the named part too. The picker is searched again every PROMPT_SEARCH_EVERY_MS, in
+  -- case the game builds a new panel. SetVisible, so the game's own fades stay.
+  local PROMPT_TEXT = "stick_horizontal_r"
+  local PROMPT_SEARCH_EVERY_MS = 1000
+  local MAX_SEARCHED_PARTS = 3000
+
+  local function find_prompts(picker, state)
+    local found, stack, searched = {}, { picker }, 0
+    local named = picker[key(ITEM_DETAILS)]
+    named = named and named[key(PANEL_STICK_PROMPT)]
+    if named ~= nil then found[#found + 1] = named end
+    local our_header = state.header and state.header.widget
+    while #stack > 0 and searched < MAX_SEARCHED_PARTS do
+      local widget = table.remove(stack)
+      searched = searched + 1
+      local child = widget.getFirstChild and widget:getFirstChild()
+      while child ~= nil do
+        if child ~= our_header then
+          local succeeded, text = pcall(function() return child:getText() end)
+          if succeeded and type(text) == "string" and text:find(PROMPT_TEXT, 1, true) and child ~= named then
+            found[#found + 1] = child
+          end
+          stack[#stack + 1] = child
+        end
+        child = child.getNextSibling and child:getNextSibling() or nil
+      end
+    end
+    if #found ~= state.prompts_logged then
+      state.prompts_logged = #found
+      state.log_line("RS prompts beside STATS / MASTERY found: " .. #found .. " (" .. searched .. " parts searched)")
+    end
+    return found
+  end
+
+  function panel.show_prompt(picker, state)
+    state.prompt_search_ms = (state.prompt_search_ms or PROMPT_SEARCH_EVERY_MS) + CHECK_EVERY_MS
+    if state.prompts == nil or state.prompt_search_ms >= PROMPT_SEARCH_EVERY_MS then
+      state.prompt_search_ms = 0
+      state.prompts = find_prompts(picker, state)
+    end
+    local hide = state.stick_taken and state.with_tabs and not state.broken and not in_builds_view(picker)
+    hide = hide == true
+    if not hide and not state.prompt_hidden then return end   -- never hidden: the game's own
+    for _, prompt in ipairs(state.prompts) do pcall(function() prompt:SetVisible(not hide) end) end
+    if hide ~= state.prompt_hidden then
+      state.log_line(hide and "RS prompt beside STATS / MASTERY hidden" or "RS prompt beside STATS / MASTERY back")
+    end
+    state.prompt_hidden = hide
+  end
+
+  local function on_screen(picker)
+    local succeeded, parent = pcall(function() return picker:getParent() end)
+    return succeeded and parent ~= nil and picker:IsVisible() ~= false
+  end
+
+  -- Called every CHECK_EVERY_MS.
+  function panel.count(picker, state)
+    if SWITCH_PANEL_EVERY_MS <= 0 or not state.stick_taken then return end
+    if in_builds_view(picker) or not on_screen(picker) then
+      state.panel_ms = 0
+      return
+    end
+    state.panel_ms = (state.panel_ms or 0) + CHECK_EVERY_MS
+    if state.panel_ms < SWITCH_PANEL_EVERY_MS then return end
+    state.panel_ms = 0
+    switch_panel(state)
+  end
+
   local function on_click(picker, tab)
     local state = can_switch(picker)
     if state == nil then return end
@@ -462,9 +628,15 @@ do
     weapons.quiet_ms = (weapons.quiet_ms or 0) + CHECK_EVERY_MS
     if weapons.quiet_ms >= STICK_QUIET_MS then weapons.stick_ready = true end
     local state = weapons.picker and weapons.picker.cvp_weapon_tabs
+    if state and state.stick_taken then
+      local succeeded, error_message = pcall(panel.show_prompt, weapons.picker, state)
+      if not succeeded then state.log_line("ERROR with the RS prompt: " .. tostring(error_message)) end
+    end
     if state and state.header and state.with_tabs and not state.broken then
       local succeeded, error_message = pcall(show_stick_icon, state)
       if not succeeded then state.log_line("ERROR: " .. tostring(error_message)) end
+      succeeded, error_message = pcall(panel.count, weapons.picker, state)
+      if not succeeded then state.log_line("ERROR in STATS / MASTERY: " .. tostring(error_message)) end
     end
     timer:Wait(CHECK_EVERY_MS).onComplete = check_again
   end
