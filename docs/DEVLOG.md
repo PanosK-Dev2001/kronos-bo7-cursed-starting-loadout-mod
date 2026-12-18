@@ -566,3 +566,5 @@ count in the weapon circle.
 | The ammo numbers sat left of the circle | They are one widget deeper than the dump suggested (`ZMAmmoCounterPanel` > `AmmoCounterPanel`), so 0 digits were read |
 | The circle's middle is not the weapon picture's | Measured on screenshots: 222, 107 in the corner |
 | The game's place flashed for 0.1 s after switching from the knife | Subscribe to the weapon name and check at once |
+| The stick still switched tabs in a weapon's builds (branch `fix/weapon-tabs-stick`) | We guessed the view from the focus; the game has a value for the open view, read that |
+| The RS prompt beside STATS / MASTERY flashed at every tab switch | The game fades it in again when another weapon is selected; empty its text instead of only hiding it |

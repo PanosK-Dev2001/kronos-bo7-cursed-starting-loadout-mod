@@ -750,11 +750,11 @@ plus `NAME_STARTS`, `LOG_WEAPON_LIST` and `SWITCH_PANEL_EVERY_MS`. The RS prompt
 | `fill_fix.before_call`, `fill_fix.change_answers` | Around the game's fill: keeps the picker, builds the header, opens on BO7 for a new list |
 | `show_fix.before_call( log_line, controller, list )` | Cuts the list to the open tab just before the game shows it |
 | `show_tab( picker, state, tab )` | Opens a tab: the game fills the list again. On an error the tabs go and the whole list comes back |
-| `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open |
+| `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open: the game's own value of the open view (`OPEN_VIEW`), or the focus on the builds list |
 | `value_at( path )`, `stick_switches_panel( picker, event )` | A game value by its path; would the game switch STATS / MASTERY on this event? |
 | `panel.take_over_stick( picker, state )` | Wraps the picker's gamepad button handler once: a right stick push left or right stops there while the tabs are shown |
 | `switch_panel( state )`, `on_screen( picker )`, `panel.count( picker, state )` | Every 10 s, on the weapon list with tabs (not the builds view): STATS / MASTERY to the other side, as the stick would |
-| `find_prompts( picker, state )`, `panel.show_prompt( picker, state )` | Finds every RS prompt in the picker (again every second) and hides them on every check while the tabs take the stick (`SetVisible`, so the game's fades stay) |
+| `find_prompts( picker, state )`, `hide_prompt( prompt, hide )`, `panel.show_prompt( picker, state )` | Finds every RS prompt in the picker (again every second) and, while the tabs take the stick, hides it and empties its text, so the game has nothing to fade in. Gives the text back in the builds view and without tabs |
 | `on_click( picker, tab )`, `on_stick( picker, event )` | A click or a right stick push switches tabs |
 | `check_again()` | Every 150 ms: stick back in the middle, stick icon shown or hidden |
 

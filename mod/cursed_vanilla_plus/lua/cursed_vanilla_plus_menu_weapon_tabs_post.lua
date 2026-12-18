@@ -98,6 +98,12 @@ do
   -- The builds list of the chosen weapon (CREATE NEW BUILD and the builds), a part
   -- of the picker. It has the focus in the builds view, after you pick a weapon.
   local BUILDS_LIST = "0x5021d169df7de2f8"
+  -- Which view of the picker is open, the game's own value (public copy of
+  -- WeaponBaseSelect, 2026-12-18): 1 the weapon list, 2 the builds. The numbers are in
+  -- the table WeaponBuildUtils[VIEWS].
+  local OPEN_VIEW = { "0x08a94a07b5502cf8", "0x41cbd901b87fabb6", "0xf5e2f4190ce482de", "0x8c58f68f1b37dd22", "0xad24d66cac2db1e8" }
+  local VIEWS = "0xa8779724e5380640"
+  local BUILDS_VIEW = "0x3a6129602c615ff1"
   -- LOADOUT: () -> are the game's own game tabs on? No in Zombies.
   local GAME_TABS_ON = "0xfb636265a05082e6"
   -- The event a widget gets while the right stick is pushed.
@@ -437,10 +443,29 @@ do
     end
   end
 
+  local function value_at(path)
+    local value = rawget(_G, "_DataSources")
+    for _, name in ipairs(path) do
+      if value == nil then return nil end
+      value = value[key(name)]
+    end
+    return value
+  end
+
   -- In the builds view (a weapon picked, its builds open) the tabs take no right
-  -- stick and no clicks (the user, 2026-12-18): the builds list, or a part of it,
-  -- has the focus there. The game checks focus the same way.
+  -- stick and no clicks (the user, 2026-12-18). The game's own value of the open view
+  -- tells it. Asking only which list has the focus was not enough: the stick still
+  -- switched tabs there (the user, 2026-12-18). The focus stays as a second sign.
   local function in_builds_view(picker)
+    local state = picker.cvp_weapon_tabs
+    local view_read, view, builds_view = pcall(function()
+      return value_at(OPEN_VIEW):GetValue(state and state.controller or 0), game_function("WeaponBuildUtils", VIEWS)[key(BUILDS_VIEW)]
+    end)
+    if state and state.logged_view ~= tostring(view) then
+      state.logged_view = tostring(view)
+      state.log_line("open view: " .. tostring(view) .. ", the builds view is " .. tostring(builds_view))
+    end
+    if view_read and view ~= nil and view == builds_view then return true end
     local succeeded, answer = pcall(function()
       local builds = picker[key(BUILDS_LIST)]
       return builds ~= nil and (builds:isInFocus() or #builds:getAllFocusedChildren() > 0)
@@ -462,15 +487,6 @@ do
   ---------------------------------------------------------------------------
   -- STATS / MASTERY: not on the stick while the tabs are shown, by itself instead
   ---------------------------------------------------------------------------
-  local function value_at(path)
-    local value = rawget(_G, "_DataSources")
-    for _, name in ipairs(path) do
-      if value == nil then return nil end
-      value = value[key(name)]
-    end
-    return value
-  end
-
   -- Would the game switch the panel on this event? Only while our tabs are shown and
   -- the builds view is not open (there the stick works as in the game).
   local function stick_switches_panel(picker, event)
@@ -525,7 +541,11 @@ do
   -- part once was not enough: the icon stayed on the screen. So, on every check, every
   -- part of the picker with the RS prompt text is hidden (our own header left out),
   -- the named part too. The picker is searched again every PROMPT_SEARCH_EVERY_MS, in
-  -- case the game builds a new panel. SetVisible, so the game's own fades stay.
+  -- case the game builds a new panel.
+  -- The game fades the prompt in again each time another weapon is selected, so also at
+  -- every tab switch, and it showed until our next check (the user, 2026-12-18). So the
+  -- prompt's text is emptied too: then there is nothing to fade in. The game sets the
+  -- text only when it builds the prompt; we keep it and give it back.
   local PROMPT_TEXT = "stick_horizontal_r"
   local PROMPT_SEARCH_EVERY_MS = 1000
   local MAX_SEARCHED_PARTS = 3000
@@ -543,7 +563,9 @@ do
       while child ~= nil do
         if child ~= our_header then
           local succeeded, text = pcall(function() return child:getText() end)
-          if succeeded and type(text) == "string" and text:find(PROMPT_TEXT, 1, true) and child ~= named then
+          local is_prompt = child.cvp_prompt_text ~= nil       -- emptied by us
+            or (succeeded and type(text) == "string" and text:find(PROMPT_TEXT, 1, true) ~= nil)
+          if is_prompt and child ~= named then
             found[#found + 1] = child
           end
           stack[#stack + 1] = child
@@ -558,6 +580,20 @@ do
     return found
   end
 
+  local function hide_prompt(prompt, hide)
+    prompt:SetVisible(not hide)
+    if hide then
+      if prompt.cvp_prompt_text == nil then
+        local succeeded, text = pcall(function() return prompt:getText() end)
+        prompt.cvp_prompt_text = succeeded and type(text) == "string" and text ~= "" and text or STICK_ICON
+      end
+      prompt:setText("", 0)
+    elseif prompt.cvp_prompt_text ~= nil then
+      prompt:setText(prompt.cvp_prompt_text, 0)
+      prompt.cvp_prompt_text = nil
+    end
+  end
+
   function panel.show_prompt(picker, state)
     state.prompt_search_ms = (state.prompt_search_ms or PROMPT_SEARCH_EVERY_MS) + CHECK_EVERY_MS
     if state.prompts == nil or state.prompt_search_ms >= PROMPT_SEARCH_EVERY_MS then
@@ -567,7 +603,10 @@ do
     local hide = state.stick_taken and state.with_tabs and not state.broken and not in_builds_view(picker)
     hide = hide == true
     if not hide and not state.prompt_hidden then return end   -- never hidden: the game's own
-    for _, prompt in ipairs(state.prompts) do pcall(function() prompt:SetVisible(not hide) end) end
+    for _, prompt in ipairs(state.prompts) do
+      local succeeded, error_message = pcall(hide_prompt, prompt, hide)
+      if not succeeded then state.log_line("ERROR with one RS prompt: " .. tostring(error_message)) end
+    end
     if hide ~= state.prompt_hidden then
       state.log_line(hide and "RS prompt beside STATS / MASTERY hidden" or "RS prompt beside STATS / MASTERY back")
     end
