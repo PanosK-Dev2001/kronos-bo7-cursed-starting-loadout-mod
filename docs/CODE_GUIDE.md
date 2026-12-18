@@ -333,7 +333,6 @@ Not the weapon you start with: the game builds that from the loadout. Setting: `
 | `cvp_read_reticles_if_changed()`, `cvp_read_reticles()`, `cvp_read_entry( entry )`, `cvp_setting_text( index )` | Read the `@r` entries of Kronos's 40 settings, again when they change |
 | `cvp_keep_reticles_on_builds()`, `cvp_put_reticles_on_all_players()`, `cvp_put_reticles_on_builds()` | Every second: all players, all builds with a reticle |
 | `cvp_put_reticle_on_build( weapon_mp_name )` | Writes the reticle into the build, nothing more |
-| `cvp_log_weapon_in_hand()` | Log only: which reticle is really on the weapon in your hands |
 
 ## Functions: `cursed_vanilla_plus_weapon_pickup_builds.gsc`
 

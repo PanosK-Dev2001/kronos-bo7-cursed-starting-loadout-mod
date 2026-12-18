@@ -133,7 +133,6 @@ function private cvp_put_reticles_on_all_players()
         if ( isdefined( level.players[ level.cvp_bo6_player_index ] ) )
         {
             level.players[ level.cvp_bo6_player_index ] cvp_put_reticles_on_builds();
-            level.players[ level.cvp_bo6_player_index ] cvp_log_weapon_in_hand();
         }
         level.cvp_bo6_player_index++;
     }
@@ -169,31 +168,4 @@ function private cvp_put_reticle_on_build( weapon_mp_name )
     }
     zombie_build.reticle = reticle;
     cvp_debug_log::add_line( "RETICLE written in the build of " + weapon_mp_name + ": " + reticle );
-}
-
-// ---------------------------------------------------------------------
-// For the log only
-// ---------------------------------------------------------------------
-
-// Which reticle is really on the weapon in your hands, when it has one in its build.
-// function_4af0b444e167186d (hashed name): the game's "reticle of this weapon", such as
-// "scope3"; "scope0" is the optic's normal one.
-function private cvp_log_weapon_in_hand()
-{
-    held_weapon = self getcurrentweapon();
-    if ( !isdefined( held_weapon ) || !isweapon( held_weapon ) || isnullweapon( held_weapon ) )
-    {
-        return;
-    }
-    if ( !isdefined( level.cvp_bo6_reticles[ held_weapon.basename ] ) )
-    {
-        return;
-    }
-    message = "RETICLE in hand: " + held_weapon.basename + " has " + cvp_debug_log::to_text( function_4af0b444e167186d( held_weapon ) );
-    if ( isdefined( self.cvp_last_reticle_message ) && self.cvp_last_reticle_message == message )
-    {
-        return;
-    }
-    self.cvp_last_reticle_message = message;
-    cvp_debug_log::add_line( message );
 }

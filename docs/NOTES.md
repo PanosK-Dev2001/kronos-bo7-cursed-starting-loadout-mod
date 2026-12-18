@@ -559,7 +559,7 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   box and at a pickup (log). Charms and stickers have no entry at all.
 - **Reticles:** Kronos writes none, and its match script sets `reticle` to "none" and skips entries it does not know. We write `@r`
   and set it on the build ourselves. The game's `buildweapon()` takes the same name as for a BO7 build (`reticledata:<name>`,
-  public copy). A saved build gives it with `0x484d8b7ead300d6d`. Not seen in-game yet (2026-12-18).
+  public copy). A saved build gives it with `0x484d8b7ead300d6d`.
 - **The starting weapon** does not use the build: `class.gsc` builds it from the loadout, and `function_d6a06bf022cc9c90` first makes
   the reticle "none" when the optic's data has no `reticlecategory` (public copy). `function_4af0b444e167186d( weapon )` reads the
   reticle that is on a weapon. First test (17:40): the menu half worked (13 builds with `@r`), the match half did not.
@@ -567,7 +567,10 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   none refused), **but the match dropped a few seconds after the start**, before the HUD was up; the user could not boot any map. No error
   text anywhere. Not known yet: the start weapon or the 13 test builds, and whether the reticle's files are loaded in a match.
   With the script off, Cursed and standard loaded again (17:55 and 17:57). Third version: only writes the reticle into the builds, as Kronos
-  does with the camo; no new starting weapon, no test builds. Not tested yet.
+  does with the camo; no new starting weapon, no test builds. **Confirmed in-game (2026-12-18, standard, user and log):** the map loads, the ABLE18
+  starts with the optic's normal reticle, and after dropping it and picking it up it has the build's reticle (`cer_reticle_microreflex04_01_zm`).
+  So the reticle itself is fine in a match; the drop came from the new starting weapon or the test builds. Not tested: from the box,
+  after Pack-a-Punch.
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
