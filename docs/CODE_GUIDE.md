@@ -731,7 +731,7 @@ BO6 (`t10_`), when Kronos's Carry Forward adds BO6 weapons. The game fills the l
 `WEAPON[0x651a6c4adce94d00]( picker, controller )`, which hands it to `LOADOUT[0x2a4a8b69a4073ac3]( controller,
 list, blueprints )` to show it. Just before that, we cut the list in place to the open tab's weapons and drop
 headings with nothing under them; on the BO6 tab all weapons stand under the list's first heading (SEASONAL, or
-PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Always opens on BO7; the
+PROGRESSION in a class without it). A tab switch asks the game to fill the list again. Opens on BO7, or on the remembered tab when you come back from the Gunsmith (`cvp_open_tab` in the screen's scoped data); the
 open tab stays while switching classes with the bumpers; a class without BO6 weapons has no tabs. In the builds
 view (a weapon's builds open) the tabs take no stick and no clicks. While the tabs are shown, the right stick no
 longer switches the STATS / MASTERY panel (the picker's gamepad button handler is wrapped); the panel switches by
@@ -747,9 +747,9 @@ plus `NAME_STARTS`, `LOG_WEAPON_LIST` and `SWITCH_PANEL_EVERY_MS`. The RS prompt
 | `text_of( value )`, `log_list( list, log_line )` | Writes a list to the log, weapon by weapon (`LOG_WEAPON_LIST`) |
 | `new_text(...)`, `tab_left`, `draw_tab_text`, `build_tab`, `build_header`, `show_chosen_tab`, `show_stick_icon` | The header, as in the operator tabs |
 | `game_tabs_on( picker )` | Is the game's own tab row on? Then we stand aside |
-| `fill_fix.before_call`, `fill_fix.change_answers` | Around the game's fill: keeps the picker, builds the header, opens on BO7 for a new list |
-| `show_fix.before_call( log_line, controller, list )` | Cuts the list to the open tab just before the game shows it |
-| `show_tab( picker, state, tab )` | Opens a tab: the game fills the list again. On an error the tabs go and the whole list comes back |
+| `fill_fix.before_call`, `fill_fix.change_answers` | Around the game's fill: keeps the picker, builds the header, starts the state of a new picker |
+| `show_fix.before_call( log_line, controller, list )` | Looks up the remembered tab once per picker. Cuts the list to the open tab just before the game shows it |
+| `show_tab( picker, state, tab )` | Opens a tab and remembers it: the game fills the list again. On an error the tabs go and the whole list comes back |
 | `in_builds_view( picker )`, `can_switch( picker )` | No switching while a weapon's builds are open: the game's own value of the open view (`OPEN_VIEW`), or the focus on the builds list |
 | `value_at( path )`, `stick_switches_panel( picker, event )` | A game value by its path; would the game switch STATS / MASTERY on this event? |
 | `panel.take_over_stick( picker, state )` | Wraps the picker's gamepad button handler once: a right stick push left or right stops there while the tabs are shown |

@@ -367,7 +367,7 @@ do
     if picker == nil or game_tabs_on(picker) then return end
     local state = picker.cvp_weapon_tabs
     if state == nil then
-      -- A new picker: it opens on BO7.
+      -- A new picker: it opens on BO7, or on the remembered tab (see show_fix).
       state = { tab = 1, log_line = log_line }
       picker.cvp_weapon_tabs = state
       log_line("watching a weapon list")
@@ -411,6 +411,15 @@ do
     -- Only the list this picker is filling now, nothing else this function shows.
     local scoped = rawget(_G, "LUI").FlowManager.GetScopedData(picker)
     if scoped == nil or scoped.filteredWeaponDataList ~= list then return end
+    -- Back from the Gunsmith the game builds a new picker, so it opened on BO7 after
+    -- editing a BO6 weapon (the user, 2026-12-18). The game keeps one data table per
+    -- open screen: a screen you come back to gets its old table, a list opened from the
+    -- loadout a new one. So the chosen tab is remembered in that table (by show_tab).
+    if not state.looked_for_remembered_tab then
+      state.looked_for_remembered_tab = true
+      state.tab = TAB_NAMES[scoped.cvp_open_tab] and scoped.cvp_open_tab or 1
+      log_line("opens on " .. TAB_NAMES[state.tab] .. (scoped.cvp_open_tab and ", the remembered tab" or ", a new list"))
+    end
     if LOG_WEAPON_LIST then log_list(list, log_line) end
     state.with_tabs = has_bo6(list)
     if not state.with_tabs then
@@ -440,7 +449,9 @@ do
       if state.header then state.header.widget:SetVisible(false) end
       local restored, restore_error = pcall(game_function("WEAPON", FILL_WEAPON_LIST), picker, state.controller)
       if not restored then state.log_line("ERROR while giving the whole list back: " .. tostring(restore_error)) end
+      return
     end
+    pcall(function() rawget(_G, "LUI").FlowManager.GetScopedData(picker).cvp_open_tab = tab end)   -- for the way back
   end
 
   local function value_at(path)

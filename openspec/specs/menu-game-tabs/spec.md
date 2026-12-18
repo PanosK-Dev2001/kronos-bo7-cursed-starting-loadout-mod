@@ -77,6 +77,10 @@ Every weapon list and the operator screen SHALL open on the BO7 tab, also when t
 - **WHEN** the player leaves a list on the BO6 tab and opens it again
 - **THEN** it opens on the BO7 tab
 
+#### Scenario: Back from the Gunsmith
+- **WHEN** the player edits a weapon from the BO6 tab in the Gunsmith and comes back
+- **THEN** the weapon list is still on the BO6 tab (the user's decision, 2026-12-18)
+
 ### Requirement: No tabs without BO6 items
 When a list has no BO6 items (Carry Forward or BO6 Operators off in Kronos), it SHALL show no tabs and SHALL look and work as it does without this change (the user's decision, 2026-12-17).
 

@@ -226,7 +226,7 @@ SHOTGUNS...) lists the BO7 and the BO6 weapons mixed together; with BO6 Operator
 screen. A small header above the list now has two tabs, **BO7** and **BO6**: push the right stick left or right,
 or click a tab, to switch. The stick icon beside them shows only while you use a gamepad.
 
-- The lists always open on BO7. On the weapon lists the tab stays while you switch classes with the bumpers.
+- The lists always open on BO7. On the weapon lists the tab stays while you switch classes with the bumpers, and when you come back from the Gunsmith.
 - The BO6 weapons all stand under one heading, the list's first (SEASONAL).
 - A class without BO6 weapons, or the screens without Carry Forward or BO6 Operators, show no tabs and look as before.
 - While a weapon's builds are open, the stick and clicks leave the tabs alone.

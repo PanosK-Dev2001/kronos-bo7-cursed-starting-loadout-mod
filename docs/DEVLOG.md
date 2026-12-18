@@ -568,3 +568,4 @@ count in the weapon circle.
 | The game's place flashed for 0.1 s after switching from the knife | Subscribe to the weapon name and check at once |
 | The stick still switched tabs in a weapon's builds (branch `fix/weapon-tabs-stick`) | We guessed the view from the focus; the game has a value for the open view, read that |
 | The RS prompt beside STATS / MASTERY flashed at every tab switch | The game fades it in again when another weapon is selected; empty its text instead of only hiding it |
+| After editing a BO6 weapon the list came back on BO7 | The game builds a new picker on the way back. Remember the tab in the screen's scoped data (`LUI.FlowManager.GetScopedData`): kept for a screen you come back to, new for one you open |
