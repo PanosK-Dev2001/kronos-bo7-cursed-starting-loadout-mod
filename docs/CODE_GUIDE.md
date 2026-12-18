@@ -324,16 +324,16 @@ look every second for the whole match.
 
 The match half of the reticles, in every Zombies mode. Kronos gives every BO6 build the reticle "none" and skips the `@r`
 entries our menu file writes, so we write them into the builds (`favoriteweapons`), the way Kronos does with the camo.
-The game builds the weapon you start with from the loadout; we swap that one for the build about 4 seconds after the builds
-are there. Settings: `level.cvp_bo6_build_reticles`, `level.cvp_bo6_starting_weapon_reticle`. Log lines: `RETICLE ...`. The loops keep their counters in `level.` fields and use no `foreach` (see the armor rules).
+The game builds the weapon you start with from the loadout; we swap that one for the build as soon as the builds
+are there (about 4 seconds in). Settings: `level.cvp_bo6_build_reticles`, `level.cvp_bo6_starting_weapon_reticle`. Log lines: `RETICLE ...`. The loops keep their counters in `level.` fields and use no `foreach` (see the armor rules).
 
 | Function | Does |
 |---|---|
 | `start()` | Called once by `init()`: constants, starts the loop |
 | `cvp_read_reticles_if_changed()`, `cvp_read_reticles()`, `cvp_read_entry( entry )`, `cvp_setting_text( index )` | Read the `@r` entries of Kronos's 40 settings, again when they change |
-| `cvp_keep_reticles_on_builds()`, `cvp_put_reticles_on_all_players()`, `cvp_put_reticles_on_builds()` | Every second: all players, all builds with a reticle |
+| `cvp_keep_reticles_on_builds()`, `cvp_put_reticles_on_all_players()`, `cvp_put_reticles_on_builds()` | Every second (four times a second in the first 10 seconds): all players, all builds with a reticle |
 | `cvp_put_reticle_on_build( weapon_mp_name )` | Writes the reticle into the build, nothing more |
-| `cvp_check_starting_weapon()` | Every second per player: remembers the weapon in hand until the builds are there, then waits for the right moment; at most one swap per match |
+| `cvp_check_starting_weapon()` | At every check, per player: remembers the weapon in hand until the builds are there, then swaps when it is in hand; at most one swap per match |
 | `cvp_swap_starting_weapon()` | Takes the weapon and gives the build, with its ammo and rarity, as the game does in Hornet's Easter egg "roll" |
 | `cvp_reason_not_to_swap( old_weapon, new_weapon )` | Leaves it alone when more than the reticle would change: charm, stickers, fewer attachments, akimbo, Pack-a-Punched |
 | `cvp_is_usable_weapon( candidate_weapon )` | Helper |

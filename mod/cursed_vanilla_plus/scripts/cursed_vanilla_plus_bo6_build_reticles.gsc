@@ -8,7 +8,7 @@
 // reticle "none". The Mystery Box, the walls and weapons from the ground use the build.
 //
 // The weapon you start with: the game builds that one from your loadout, without the
-// reticle. Some seconds after the builds are there we swap it for your build, the way
+// reticle. As soon as the builds are there we swap it for your build, the way
 // the game swaps a held weapon itself (Hornet's Easter egg "roll", public copy). Not
 // earlier: a version that changed it while the match was loading, and also built all the
 // builds once as a test, made matches drop at the start (2026-12-18, docs/NOTES.md).
@@ -33,8 +33,9 @@ function start()
     // CONSTANTS (set once here and never changed)
     level.cvp_bo6_setting_name = "kronos_bo6_zmb";
     level.cvp_bo6_setting_count = 40;
-    level.cvp_bo6_checks_before_swap = 4;   // the starting weapon is swapped this many seconds after the builds are there
+    level.cvp_bo6_checks_before_swap = 1;   // the starting weapon is swapped at this check after the builds are there (1 = at once)
     level.cvp_bo6_checks_at_most = 60;      // not in your hands by then: it stays as it is
+    level.cvp_bo6_quick_checks_until = 10000;    // milliseconds of match time: until then 4 checks a second, so the swap comes quickly
 
     level.cvp_bo6_setting_texts = [];       // what we read last, to see a change
     level.cvp_bo6_reticles = [];            // reticle by weapon: [ "t10_sm_p52_lisbon_mp" ]
@@ -114,7 +115,8 @@ function private cvp_read_entry( entry )
 // Putting them on the Zombie Builds
 // ---------------------------------------------------------------------
 
-// Every second, the whole match: Kronos gives the builds late, and again when they change.
+// The whole match, four times a second at the start and then every second: Kronos gives
+// the builds about 4 seconds in, and again when they change.
 function private cvp_keep_reticles_on_builds()
 {
     level endon( #"game_ended" );
@@ -122,7 +124,14 @@ function private cvp_keep_reticles_on_builds()
     {
         cvp_read_reticles_if_changed();
         cvp_put_reticles_on_all_players();
-        wait 1;
+        if ( gettime() < level.cvp_bo6_quick_checks_until )
+        {
+            wait 0.25;
+        }
+        else
+        {
+            wait 1;
+        }
     }
 }
 
@@ -181,7 +190,7 @@ function private cvp_put_reticle_on_build( weapon_mp_name )
 // The weapon you start with
 // ---------------------------------------------------------------------
 
-// Every second, self = the player. What the game's functions on the player give back is
+// At every check, self = the player. What the game's functions on the player give back is
 // kept in self. fields: in a local variable it has come back undefined before (DEVLOG.md).
 function private cvp_check_starting_weapon()
 {
