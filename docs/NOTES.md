@@ -549,6 +549,22 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   while the menu is closed. D-pad right with the menu closed makes the whole slot list see-through, D-pad left brings it back.
 - **Our Lua files load before the `[cvp]` log file**, so a line written in the first moments is lost unless kept until it is there.
 
+## Zombie Builds of BO6 weapons (Kronos)
+
+- Kept by Kronos, not the game: `Assets/Lua/bo6_zombie_builds_post.lua` writes them in the settings `kronos_bo6_zmb`,
+  `kronos_bo6_zmb1`..`39` (900 characters each), `mp_bo6_store.gsc` saves those in `kronos\bo6zmb\builds.json`, and
+  `zm_bo6_builds.gsc` puts them in the player's `favoriteweapons` in the match (result in `kronos\bo6zmbapply`).
+- Entries: `<weapon>=<blueprint>;`, `@a` attachments, `@v` their blueprints, `@i` place in the list of saved builds,
+  `@c` camo. For a saved build Kronos writes no `@c` (31 of 31 builds, 2026-12-18), so `camoref` was `camo_none` in the
+  box and at a pickup (log). Charms and stickers have no entry at all.
+- A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
+  `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
+- If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
+- **Confirmed in-game (2026-12-18, user and logs):** 31 of 31 builds got their camo, none refused; right camo from the
+  box and after a pickup. Later in that session 6 builds, all made from a blueprint, were "not found" in the saved list
+  (why is not known). They keep the camo already written; a new camo on them may only follow after a restart.
+- The BO7 / BO6 tabs opening on the equipped weapon or operator: confirmed in-game by the user the same day.
+
 ## Weapons picked up from the ground
 
 From the public copy of the game's scripts (`common_item_weapon.gsc`) and our `PICKUP` log lines (2026-12-15 and 16):
@@ -862,8 +878,10 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
   `LOADOUT[0x2a4a8b69a4073ac3]( controller, list, blueprints )`, which shows it. A row's `bundleData` holds the weapon
   name (`0x89e9c01960f4c582`): `sat_` is BO7, `t10_` BO6. Heading rows (SEASONAL, PROGRESSION) have
   `0xe960b8e9adb741b0` true and their text in `0x39f7fcec8fcb623d`. Cutting that table in place just before it is
-  shown keeps the picker, its scoped data and the screen in step. The builds list is `0x5021d169df7de2f8`: when it
-  or a part of it has the focus, the builds view is open.
+  shown keeps the picker, its scoped data and the screen in step. The builds list is `0x5021d169df7de2f8`.
+  Which view is open is the game's value `_DataSources[0x08a94a07b5502cf8][0x41cbd901b87fabb6][0xf5e2f4190ce482de]`
+  `[0x8c58f68f1b37dd22][0xad24d66cac2db1e8]`: 1 the weapon list, 2 the builds (table `WeaponBuildUtils[0xa8779724e5380640]`,
+  public copy, 2026-12-18). The focus alone is no safe sign: the stick still switched tabs in the builds view.
 - **The right stick** reaches the menus as event `0xdbc220b2d867b42c`, sideways in `rightStickYaw`. On the operator
   screen it did nothing before; on the weapon list it switches STATS / MASTERY (the panel does not switch by itself).
   Its prompt is `[{button_stick_horizontal_r}]`.

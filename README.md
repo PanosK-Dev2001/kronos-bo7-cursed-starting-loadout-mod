@@ -118,6 +118,12 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - In every Zombies mode: Cursed, standard and Survival (since 2026-12-17; before, Cursed only).
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
 
+### Camos of BO6 Zombie Builds
+
+With Carry Forward on, Kronos gives BO6 weapons from the Mystery Box the attachments of your Zombie Build, but not
+the camo. This mod adds the camo of your saved build, in the box and from the ground. Charms and stickers are not
+kept by Kronos. File: `lua/cursed_vanilla_plus_bo6_build_camos_post.lua`.
+
 ### Weapons from the ground
 
 A weapon on the ground keeps the attachments it lies there with. A weapon knocked out of the Mystery Box
@@ -226,7 +232,7 @@ SHOTGUNS...) lists the BO7 and the BO6 weapons mixed together; with BO6 Operator
 screen. A small header above the list now has two tabs, **BO7** and **BO6**: push the right stick left or right,
 or click a tab, to switch. The stick icon beside them shows only while you use a gamepad.
 
-- The lists always open on BO7. On the weapon lists the tab stays while you switch classes with the bumpers.
+- The lists open on the game of the weapon or operator you have equipped. On the weapon lists the tab stays while you switch classes with the bumpers, and when you come back from the Gunsmith.
 - The BO6 weapons all stand under one heading, the list's first (SEASONAL).
 - A class without BO6 weapons, or the screens without Carry Forward or BO6 Operators, show no tabs and look as before.
 - While a weapon's builds are open, the stick and clicks leave the tabs alone.
