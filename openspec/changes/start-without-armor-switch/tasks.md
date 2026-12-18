@@ -10,7 +10,7 @@
 ## 2. Finish the button and page
 
 - [ ] 2.1 Set the place, size and texts on the user's screenshots; verify that the user confirms them, and that Multiplayer does not show the button
-- [ ] 2.2 Add the file and its settings to README and `docs/CODE_GUIDE.md`; verify that every setting at the top of the file is in both
+- [x] 2.2 Add the file and its settings to README and `docs/CODE_GUIDE.md`; verify that every setting at the top of the file is in both
 
 ## 3. The armor in standard and Survival
 

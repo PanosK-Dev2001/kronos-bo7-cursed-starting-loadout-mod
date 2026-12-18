@@ -576,9 +576,11 @@ count in the weapon circle.
 1. A box above SELECT MATCH, only to prove that an option reaches the match. It worked with the mouse only, so it became a
    button that opens a page of our own in the game's settings screen.
 2. The armor part was already free of any mode check; only `init()` kept it to the Cursed modes.
-
 3. The HUD option: our HUD always in the Cursed modes, in standard and Survival only by choice, nowhere else. At the user's request
    the same option brings back the game's own score feed, which Kronos had replaced with the Cursed one.
+4. The user's look at it in a match: the empty GobbleGum slots follow the option too; the START :: EQUIPPED frame and the bright
+   numeral boxes stay on everywhere; and the Pack-a-Punch tier moved opposite the ammo mod icon (two tries, on screenshots).
+5. Does the Scarab boss attack break without a vest? It divides by vest level 0: the test tool showed the game gives 0 and goes on.
 
 | Pitfall | Fix |
 |---|---|

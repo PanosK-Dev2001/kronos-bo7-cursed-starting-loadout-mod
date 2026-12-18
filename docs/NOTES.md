@@ -695,6 +695,9 @@ Still untested: see "Test results (armor and HUD)" below.
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 | Camo category order, BO7 Cut and BO7 PAP | Gunsmith > Camos > Universal | The user's order across the rows, BO7 Cut 10, BO7 PAP 34, also after coming back from a category (user, screenshots, log, 2026-12-17). 1911, Ballistic Knife, Samar, Ray Gun; the Ray Gun has 56 in Kronos's category, 22 stay in BO7 Cut |
 
+**Still untested from CVP OPTIONS (2026-12-18):** standard with the HUD option on; Cursed and Survival on the final version; a match saved
+without a vest, loaded with the armor option off; Directed and Mister Peeks Mayhem; co-op (the host's options should count).
+
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
 purchases in Cursed Survival; buying a second self-revive (the icon should come back); the menu
@@ -767,7 +770,8 @@ player picks another theme during the match (log, 2026-12-14).
 - The saved choice is the profile value `appliedhudthemeid`.
 
 ## The score feed
-Read 2026-12-18 in Kronos's files and the public game scripts; not yet seen in-game with our change.
+Read 2026-12-18 in Kronos's files and the public game scripts. Our change works in a standard match with the HUD option off
+(`SCORE FEED the game's own is back, frames waited=1`, and confirmed by the user).
 
 - **The game's own:** a kill shows in the middle of the screen ("+150 Critical Melee Kill"), from `killeventtextpopup()` in
   `scripts/mp/events.gsc`. It returns at once when `level.var_f5062c36d13e920c` is 1. The Cursed script (`zm_rb_r_mod`) sets that.
@@ -934,7 +938,7 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 
 ## A vest level of 0 in the game's own scripts (2026-12-18)
 
-From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fight.gsc`; not yet seen in-game:
+From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fight.gsc`; only the division was tried in-game:
 - The game gives level 1 only when a player has no level at all. After our part set 0, a respawn gives 0 again, so a level
   above 0 later on always comes from a purchase, a quest, a pickup or a GobbleGum.
 - A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The

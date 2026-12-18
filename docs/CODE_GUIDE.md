@@ -3,7 +3,8 @@
 A walk through the scripts: what happens during a match, what each function
 and variable does, and the rules any rewrite must keep.
 The scripts behave as in v0.1; v0.2 adds the menu part, v0.3 the start without an armor vest, v0.4 the HUD changes and the new name.
-After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes (the BO7 and BO6 tabs among them), the GobbleGum HUD fixes, the area name and self-revive icon, the ammo count in the weapon circle, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons. The start in the Black Ops 7 menu is for the whole game.
+After v0.4 came the menu fixes and the GobbleGum HUD fixes. Parts that also work outside the Cursed modes, in every Zombies mode: the menu fixes (the BO7 and BO6 tabs among them), the GobbleGum HUD fixes, the numeral boxes, the place of the Pack-a-Punch tier, the power-up GobbleGums, picked-up weapons and the box Wonder Weapons. The start in the Black Ops 7 menu is for the whole game.
+The area name, self-revive icon and ammo count in the weapon circle show in the Cursed modes, and in standard and Survival with the HUD option of CVP OPTIONS; the armor part follows the armor option there.
 
 ## Files
 
@@ -102,7 +103,7 @@ every 1 s   cvp_debug_log::save_every_second()  writes the debug log if anything
 | Function | Line | Does |
 |---|---|---|
 | `__init__system__()` | 43 | `autoexec`: registers the system so `init()` runs during level load |
-| `init()` | 48 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and switches the three HUD parts on. Stops outside Cursed modes; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
+| `init()` | 48 | Settings (`level.cvp_debug`), constants, reads the gametype, switches the self-revive icon, area name and numeral box parts off. Stops outside Zombies; in every Zombies mode starts the debug log, the picked-up weapons file (and passes it `cvp_build_with_zombie_build`) the box Wonder Weapons file and the power-up GobbleGums, and sets the dvars of the HUD parts (`cvp_our_hud`: by mode and HUD option; `cvp_game_hud`: standard and Survival with the option off, where it also starts `cvp_bring_back_game_score_feed()`). Outside the Cursed modes it calls `cvp_start_armor_in_standard_modes()` and stops; there registers the `player_spawned` callback, starts the hook threads, the armor part, the ammo prices, the Pack-a-Punch fix, the melee Essence and the standard box weapon list |
 | `cvp_is_zombies_mode()` | 168 | True when the gametype has `zm_` in its name (every Zombies mode; `zm_rb` is the standard one) |
 | `cvp_is_standard_or_survival()` | 173 | True in the two modes the CVP OPTIONS page is about |
 | `cvp_shows_our_hud()` | 179 | True in the Cursed modes, and in standard and Survival with the HUD option on. `init()` puts it in the dvar `cvp_our_hud` |
