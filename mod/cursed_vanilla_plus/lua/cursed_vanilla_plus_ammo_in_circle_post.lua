@@ -48,6 +48,14 @@ do
   -- just left of the Roman numeral boxes, where the numbers were (80 x 80, its middle
   -- at the height the game gives it).
   local SCORESTREAK_PLACE = { left = -15, middle_y = 80, size = 80 }
+  -- The ammo mod icon (the lightning...) and the Pack-a-Punch tier (I, II, III) are in
+  -- the ammo panel too, right of the numbers. They stay on the circle's edge instead,
+  -- the ammo mod under the left number and the tier under the right one (the user,
+  -- 2026-12-18): their middles, in the corner. The circle's edge is about 81 from its
+  -- middle (222, 107), measured on a screenshot; 37 left and right of it is under the
+  -- akimbo numbers. Then 10 more to the right, both (the user, 2026-12-18).
+  local AMMO_MOD_MIDDLE = { x = 195, y = 179 }
+  local PAP_TIER_MIDDLE = { x = 269, y = 179 }
   -- Melee weapons treated as guns: they have ammo (Lua patterns, the game name).
   local MELEE_WITH_AMMO = { "ballisticknife" }
 
@@ -69,6 +77,9 @@ do
   local RIGHT_CLIP_END, LEFT_CLIP_END = 204.5, 131
   local SCORESTREAK = "0x18b65747a92461e5"         -- in the ammo panel, left of the numbers
   local SCORESTREAK_GAME_PLACE = { -148.5, -68.5, -40, 40 }   -- left end from the panel's left, height from its middle
+  -- In the ammo panel, placed from its right edge and its middle (UI inspector, 2026-12-18)
+  local AMMO_MOD_ICON = { part = "0x4126cc0e7b8196fd", size = 32, game_place = { 25, 57, 100, 132 } }
+  local PAP_TIER_ICON = { part = "0xe0b3b9f107fab685", size = 20, game_place = { 91, 111, 100, 120 } }
 
   local CHECK_EVERY_MS = 100
   local MAX_KEPT_WIDGETS = 4
@@ -226,6 +237,18 @@ do
       local from_middle = SCORESTREAK_PLACE.middle_y - (top + height / 2)
       local half = SCORESTREAK_PLACE.size / 2
       call_method(scorestreak, "SetAnchorsAndPosition", 0, 1, 0.5, 0.5, from_left, from_left + SCORESTREAK_PLACE.size, from_middle - half, from_middle + half)
+    end
+    -- The ammo mod and the tier: on the circle's edge, or back.
+    local at_game_place = left == AMMO_PANEL_PLACE.left and top == AMMO_PANEL_PLACE.top
+    for _, icon in ipairs({ { AMMO_MOD_ICON, AMMO_MOD_MIDDLE }, { PAP_TIER_ICON, PAP_TIER_MIDDLE } }) do
+      local part, middle = icon[1], icon[2]
+      local place = part.game_place
+      if not at_game_place then
+        local from_right = middle.x - part.size / 2 - (left + width)
+        local from_middle = middle.y - part.size / 2 - (top + height / 2)
+        place = { from_right, from_right + part.size, from_middle, from_middle + part.size }
+      end
+      call_method(get_field(panel, part.part), "SetAnchorsAndPosition", 1, 0, 0.5, 0.5, unpack(place))
     end
   end
 
