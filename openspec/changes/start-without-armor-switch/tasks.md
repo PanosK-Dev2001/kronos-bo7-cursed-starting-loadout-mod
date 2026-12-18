@@ -18,7 +18,7 @@
 - [ ] 3.2 Start the armor part in `zm_rb` and `zm_rb_survival` when the armor switch is ON. Verify that the scripts compile with `acts.exe gscc`, and in-game in a standard match: no vest, no plates on the HUD, level I, II and III for 2500, 5000 and 10000 with blue, purple and orange chalk
 - [ ] 3.3 Mark a vest from any source as earned after round 1 starts. Verify in the debug log, and that a bought vest is kept after going down and after a respawn
 - [ ] 3.4 Saved matches: level I is for sale to a player saved without a vest, whatever the switch says. Verify in-game by saving without a vest with the switch ON and loading with it OFF, and with a level II vest
-- [ ] 3.5 Update README (start without armor, settings), code guide, notes, devlog and the scope lines of `CLAUDE.md`; verify that they name the modes and the switch
+- [x] 3.5 Update README (start without armor, settings), code guide, notes, devlog and the scope lines of `CLAUDE.md`; verify that they name the modes and the switch
 
 ## 4. The HUD by mode
 
@@ -31,7 +31,7 @@
 - [ ] 4.7 Verify the score feed in-game: switch OFF, a critical melee kill shows its text in the middle and nothing beside the player card; switch ON, the other way round; Cursed as before
 - [x] 4.8 With the switch OFF also leave the empty GobbleGum slots and D-pad left to the game, but not the START :: EQUIPPED frame or the numeral boxes. Verify with the offline Lua test
 - [x] 4.9 Put the Pack-a-Punch tier opposite the ammo mod icon while the corner has the game's look. Verify with the offline Lua test
-- [ ] 4.10 The user confirms the tier's place on a screenshot
+- [x] 4.10 The user confirms the tier's place on a screenshot
 
 ## 5. Whole check
 
