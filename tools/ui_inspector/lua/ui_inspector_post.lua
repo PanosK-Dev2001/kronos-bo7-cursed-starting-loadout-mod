@@ -28,9 +28,9 @@
 --      each weapon list the game reads, with the game code that read it. Read from
 --      the places Kronos's own BO6 code uses (cod25\kronos\Assets\Lua\ui\LUIFPSCounter.lua).
 --   6. INPUT: the events the menus get (gamepad buttons, sticks, keys), only logged.
--- Set now (2026-12-18) for the menus' top bar and the BO7 menu: snapshots of every
--- text when a menu comes on top, with the chain of widgets above the texts in
--- CHAIN_FOR_TEXTS, and the built widgets.
+-- Set now (2026-12-18) for the ammo corner of the match HUD: a snapshot of REGION a
+-- moment after each weapon switch, and the built widgets (the weapon picture in the
+-- circle, to be replaced by the ammo count).
 --
 -- Log: Kronos's own log, cod25\poi_reg.log (rewritten at every game start).
 -- Every line starts with "[uii]".
@@ -42,10 +42,10 @@ do
   -- 1. Snapshots. The part of the screen to look at, on a screen of 1920 x 1080.
   --    The ammo corner:  { left = 1000, top = 760, right = 1920, bottom = 1080 }
   --    The whole screen: { left = 0, top = 0, right = 1920, bottom = 1080 }
-  local REGION = { left = 0, top = 0, right = 1920, bottom = 1080 }
+  local REGION = { left = 1000, top = 760, right = 1920, bottom = 1080 }
   local MAX_PART_WIDTH, MAX_PART_HEIGHT = 700, 330   -- bigger parts are whole screens or panels: left out
   local SHOW_HIDDEN_PARTS = false        -- true: also hidden and see-through parts in REGION
-  local SNAPSHOT_ON_WEAPON_SWITCH = false
+  local SNAPSHOT_ON_WEAPON_SWITCH = true
   local WAIT_AFTER_SWITCH_MS = 1500      -- the HUD animates after a weapon switch
   local SNAPSHOT_EVERY_SECONDS = 0       -- 0 = never; for menus, where nothing is switched
   local MAX_SNAPSHOTS = 30
@@ -65,13 +65,13 @@ do
   local MAX_BUILT_NAMES = 1500
 
   -- 4. Menus.
-  local SNAPSHOT_ON_MENU_CHANGE = true
+  local SNAPSHOT_ON_MENU_CHANGE = false
   local WAIT_AFTER_MENU_MS = 2000        -- menus animate in
-  local TEXT_PARTS_ONLY = true           -- snapshots: every part with a text, anywhere, hidden too
+  local TEXT_PARTS_ONLY = false          -- snapshots: every part with a text, anywhere, hidden too
   -- With TEXT_PARTS_ONLY: for a text that has one of these in it, the chain of widgets
   -- above it too (once per piece and snapshot), to find the part to hide. Set for the
   -- top bar's level and XP widget and the mode box of the BO7 menu (2026-12-18).
-  local CHAIN_FOR_TEXTS = { "1000", "ROUND BASED", "Survive as long" }
+  local CHAIN_FOR_TEXTS = {}
 
   -- 5. Weapon lists.
   local LOG_WEAPON_GRID = false          -- the picker grid's rows, each time they change
