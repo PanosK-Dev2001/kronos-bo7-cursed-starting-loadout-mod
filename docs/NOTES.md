@@ -576,7 +576,7 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   Kronos's builds are there (`self.zm_bo6_zb_ver`, about 4.0 s). **Confirmed in-game (2026-12-18, standard, user and log)** with 3 s more: swapped
   at 7.0 s, ammo 45 / 300 kept. The user wanted it faster, so that margin is gone: swapped at 3.6 s
   (log, standard). At that moment the weapon has no reserve ammo yet (45 / 0): `zm.gsc` `on_player_spawned` fills clip and reserve of every
-  weapon in `self.primaryinventory` after `begin_round_logic`, so the new weapon should be filled too. The log does not show the ammo after that. Searched the public scripts: no quest remembers the starting weapon; `primaryweaponobj` is only
+  weapon in `self.primaryinventory` after `begin_round_logic`, so the new weapon is filled too (confirmed by the user: 300 in reserve). Searched the public scripts: no quest remembers the starting weapon; `primaryweaponobj` is only
   used for statistics and by a killstreak.
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
