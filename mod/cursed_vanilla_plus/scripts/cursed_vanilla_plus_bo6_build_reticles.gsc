@@ -30,6 +30,10 @@
 // reticle when the main file remembers it.
 function start()
 {
+    if ( !istrue( level.cvp_bo6_build_reticles ) )
+    {
+        return;
+    }
     // CONSTANTS (set once here and never changed)
     level.cvp_bo6_setting_name = "kronos_bo6_zmb";
     level.cvp_bo6_setting_count = 40;
