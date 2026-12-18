@@ -30,18 +30,18 @@ The button SHALL open a page named CVP OPTIONS in the style of the game's settin
 
 #### Scenario: The game's own settings
 - **WHEN** the player closes the page and opens the game's settings
-- **THEN** all of the game's pages are there as before, and the CVP OPTIONS page is not among them
+- **THEN** all of the game's pages are there as before, and the CVP OPTIONS page is not among them, nor in the settings drawer
 
 ### Requirement: Mouse and controller
 The player SHALL be able to reach and press the button, change every option and go back to the lobby with the mouse and with a controller. Every other button of the lobby SHALL keep working as before.
 
 #### Scenario: Controller to the button
 - **WHEN** the player presses up on SELECT MATCH with a controller
-- **THEN** CVP OPTIONS is selected, and down goes back to SELECT MATCH
+- **THEN** CVP OPTIONS is selected without opening the page, down goes back to SELECT MATCH, and the select button (A) opens the page
 
 #### Scenario: Controller on the page
 - **WHEN** the player changes an option with a controller and presses back
-- **THEN** the option is changed and the player is in the Zombies lobby again
+- **THEN** the option is changed and the player is in the Zombies lobby again, without the settings drawer
 
 ### Requirement: Off at first, then remembered
 Each option SHALL be Off until the player turns it on for the first time. After that its state SHALL stay as the player left it, after a match and after the game was closed and started again.

@@ -902,11 +902,15 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 
 - First test box, log of 14:44: a click was remembered (`cvpnoarmor` in `kronos_bo6_zmb39`, written to Kronos's
   `builds.json`, all builds intact), but a new dvar made from the menu was refused (`match dvar false`). So the match has
-  to read the remembered entry. Not proven yet: the match sees it, and it survives a restart.
+  to read the remembered entry. It survived a restart (`remembered as 0 (setting 39)` in the next
+  game start). Not proven yet: the match sees it.
 - The lobby's controller routes are in the `navigation` table (`up`, `down`, `left`, `right`) of each button. The game
   writes them again in `Lobby[0xb844a5a5b69a9834]` (public copy of the menu scripts).
 - The settings screen (`0x62fef28ef5004504`) asks `OPTIONS` for its pages and rows; Kronos's Debug Options add rows
-  the same way. `ACTIONS[0x8ae007e284e3fc26]` opens it at a page. Our own page in it is not tested in-game yet.
+  the same way. `ACTIONS[0x8ae007e284e3fc26]` opens it at a page. Our own page in it works (second test, 2026-12-18).
+- Button events: `0xb0a3c7cac3e03af5` is "got the focus" and `0xe7eefe998522ec88` is "pressed".
+- The settings screen brings up the settings drawer when it closes, unless it was opened "by shortcut" (third value
+  of the open function). A group of rows without a name is shown as UNAVAILABLE.
 
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:

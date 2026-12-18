@@ -9,8 +9,9 @@
 --
 -- How the page gets there: the settings screen asks the game for its list of pages, and
 -- for the data of each row (name, description, kind, how to read and change it). While
--- our page is open we answer the first question with our page only, and the second for
--- our rows. The game draws the rest, as it does for Kronos's Debug Options.
+-- the screen is being built after a press on our button, we add our page to the first
+-- answer; and we answer the second for our rows. The screen is opened at our page and
+-- without its list of pages, so the player only sees ours. The game draws the rest, as it does for Kronos's Debug Options.
 --
 -- Where an option is remembered: in the settings Kronos keeps its BO6 Zombie Builds in
 -- (kronos_bo6_zmb, kronos_bo6_zmb1 .. 39), as an entry of our own, "cvpnoarmor=1".
@@ -29,11 +30,12 @@ do
   -- SETTINGS
   ---------------------------------------------------------------------------
   local BUTTON_TEXT, PAGE_TITLE = "CVP OPTIONS", "CVP OPTIONS"
+  local ROWS_HEADING = "Standard and Survival matches"   -- above the rows; without one the game writes UNAVAILABLE
   -- id: any number no setting of the game has. entry: the name it is remembered under.
   local OPTION_ROWS = {
-    { id = "0x6376700000000001", entry = "cvpnoarmor", name = "Armor in Standard",
+    { id = "0x6376700000000001", entry = "cvpnoarmor", name = "Cursed Armor Rework in Standard",
       description = "Standard and Survival matches start without an armor vest, and the armor wall sells level I, II and III, as in the Cursed modes. The Cursed modes always do this." },
-    { id = "0x6376700000000002", entry = "cvphud", name = "HUD in Standard",
+    { id = "0x6376700000000002", entry = "cvphud", name = "Cursed HUD Rework in Standard",
       description = "Standard and Survival matches show the mod's HUD: the area name instead of the compass, the self-revive icon on the portrait, and the ammo count in the weapon circle. The Cursed modes always show it. Needs the Aetherium HUD theme." },
   }
   -- The button's place on the PLAY tab, which is 1920 wide and 1080 high. SELECT MATCH
@@ -56,7 +58,8 @@ do
   local BUTTON_WIDGET = "0xa1824a9a46f763c4"       -- MinimalButton: an empty button with the game's frame and sounds
   local SETTINGS_SCREEN = "0x62fef28ef5004504"     -- OptionsMenuLayout
   -- Events of a button.
-  local PRESSED_EVENT = "0xb0a3c7cac3e03af5"
+  -- (0xb0a3c7cac3e03af5 is "got the focus", not "pressed": it opened the page on passing over.)
+  local PRESSED_EVENT = "0xe7eefe998522ec88"
   local SELECTED_EVENT, LEFT_EVENT = "0x51573f49a6333a48", "0x3872fd384b8e9347"
   -- Functions. The first is in ACTIONS, the others are in OPTIONS.
   local OPEN_SETTINGS = "0x8ae007e284e3fc26"       -- (player, page id, by shortcut, without page list, refresh)
@@ -177,13 +180,14 @@ do
     return hashed
   end
 
-  local function new_page()
+  -- place: its number in the game's list of pages.
+  local function new_page(place)
     local page = {
       [name_hash(FIELD_ID)] = id_hash(OUR_PAGE),
       [name_hash(FIELD_NAME)] = function() return PAGE_TITLE end,
       [name_hash(FIELD_LIST_FUNCTION)] = name_hash(OUR_LIST_FUNCTION),
     }
-    page.index = 1
+    page.index = place
     return page
   end
 
@@ -194,7 +198,7 @@ do
     return { game_table({
       [FIELD_NAME] = function() return PAGE_TITLE end,
       [FIELD_LOG_ID] = "cvp_options",
-      [FIELD_LIST] = { game_table({ [FIELD_LIST] = rows }) },
+      [FIELD_LIST] = { game_table({ [FIELD_NAME] = ROWS_HEADING, [FIELD_LIST] = rows }) },
     }) }
   end
 
@@ -246,10 +250,10 @@ do
       kept[name] = memory[name]
       memory[name] = nil
     end
-    memory.menuIndex = 1                           -- ours is the first page: open it at once
-    shared.open_page = { player = player, kept = kept, checks = 0, seen = false }
+    shared.open_page = { player = player, kept = kept, checks = 0, seen = false, built = false }
     log_line("button pressed, opening the page")
-    rawget(_G, "ACTIONS")[name_hash(OPEN_SETTINGS)](player, id_hash(OUR_PAGE), false, true, false)
+    -- "By shortcut" is true: otherwise the screen opens the settings drawer when it closes.
+    rawget(_G, "ACTIONS")[name_hash(OPEN_SETTINGS)](player, id_hash(OUR_PAGE), true, true, false)
   end
 
   local function put_back_memory(page)
@@ -347,24 +351,45 @@ do
       link_button()
     end,
   }
-  -- Only when the game asks for its normal pages: with a second value it prepares
-  -- something of its own, once, and needs them all.
+  -- Our page joins the game's pages only while the screen is being built, so the settings
+  -- drawer never lists it. The screen keeps the game's pages too: the gear button still
+  -- works while our page is open.
+  fixes["cvp options: screen"] = {
+    module_name = "MenuBuilder",
+    function_name = "BuildRegisteredType",
+    only_for = SETTINGS_SCREEN,
+    before_call = function() if shared.open_page ~= nil then shared.open_page.built = false end end,
+    change_answers = function() if shared.open_page ~= nil then shared.open_page.built = true end end,
+  }
+  -- With a second value the game prepares something of its own: not for us.
+  local function wants_our_page(pages_to_add)
+    return shared.open_page ~= nil and not shared.open_page.built and pages_to_add == nil
+  end
   fixes["cvp options: page list"] = {
     module_name = "OPTIONS", function_hash = GET_PAGE_LIST,
-    change_answers = function(answers, _, _, pages_to_add)
-      if shared.open_page ~= nil and pages_to_add == nil then answers[1] = { new_page() } end
+    change_answers = function(answers, _, player, pages_to_add)
+      if not wants_our_page(pages_to_add) then return end
+      local pages = {}
+      for place, page in ipairs(answers[1]) do pages[place] = page end
+      pages[#pages + 1] = new_page(#pages + 1)
+      answers[1] = pages
+      screen_memory(player).menuIndex = #pages       -- the screen then selects our rows at once
     end,
   }
   fixes["cvp options: pages by id"] = {
     module_name = "OPTIONS", function_hash = GET_PAGES_BY_ID,
     change_answers = function(answers, _, _, pages_to_add)
-      if shared.open_page ~= nil and pages_to_add == nil then answers[1] = { [id_hash(OUR_PAGE)] = new_page() } end
+      if not wants_our_page(pages_to_add) then return end
+      local pages, count = {}, 0
+      for id, page in pairs(answers[1]) do pages[id], count = page, count + 1 end
+      pages[id_hash(OUR_PAGE)] = new_page(count + 1)
+      answers[1] = pages
     end,
   }
   fixes["cvp options: page"] = {
     module_name = "OPTIONS", function_hash = GET_PAGE,
     own_answer = function(_, _, page_id)
-      if page_id == id_hash(OUR_PAGE) then return new_page() end
+      if page_id == id_hash(OUR_PAGE) then return new_page(1) end
     end,
   }
   local function answer_row(_, row_id)
