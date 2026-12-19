@@ -33,8 +33,6 @@ function start()
     // CONSTANTS (set once here and never changed)
     level.cvp_bo6_setting_name = "kronos_bo6_zmb";
     level.cvp_bo6_setting_count = 40;
-    level.cvp_bo6_checks_before_swap = 1;   // the starting weapon is swapped at this check after the builds are there (1 = at once)
-    level.cvp_bo6_checks_at_most = 60;      // not in your hands by then: it stays as it is
     level.cvp_bo6_quick_checks_until = 10000;    // milliseconds of match time: until then 4 checks a second, so the swap comes quickly
 
     level.cvp_bo6_setting_texts = [];       // what we read last, to see a change
@@ -198,37 +196,39 @@ function private cvp_check_starting_weapon()
     {
         return;
     }
+    // zm_bo6_zb_ver: Kronos sets it on the player when it has handed over the builds.
+    if ( !isdefined( self.zm_bo6_zb_ver ) )
+    {
+        return;
+    }
     self.cvp_held_weapon = self getcurrentweapon();
     if ( !cvp_is_usable_weapon( self.cvp_held_weapon ) )
     {
         return;
     }
-    // zm_bo6_zb_ver: Kronos sets it on the player when it has handed over the builds.
-    if ( !isdefined( self.zm_bo6_zb_ver ) )
-    {
-        // Not there yet, so this is still a weapon you started with.
-        self.cvp_starting_weapon = self.cvp_held_weapon;
-        self.cvp_starting_weapon_checks = 0;
-        return;
-    }
-    if ( !isdefined( self.cvp_starting_weapon ) || !isdefined( level.cvp_bo6_reticles[ self.cvp_starting_weapon.basename ] ) )
-    {
-        self.cvp_starting_weapon_done = 1;    // nothing to do for this one
-        return;
-    }
-    self.cvp_starting_weapon_checks++;
-    if ( self.cvp_starting_weapon_checks > level.cvp_bo6_checks_at_most )
-    {
-        self.cvp_starting_weapon_done = 1;
-        cvp_debug_log::add_line( "RETICLE start: the weapon was not in hand in time, it stays as it is" );
-        return;
-    }
-    if ( self.cvp_starting_weapon_checks < level.cvp_bo6_checks_before_swap || self.cvp_held_weapon != self.cvp_starting_weapon )
-    {
-        return;
-    }
     self.cvp_starting_weapon_done = 1;
+    self cvp_find_starting_weapon();
+    if ( !isdefined( self.cvp_starting_weapon ) )
+    {
+        cvp_debug_log::add_line( "RETICLE start: no weapon with a saved reticle, in hand " + self.cvp_held_weapon.basename );
+        return;
+    }
     self cvp_swap_starting_weapon();
+}
+
+// Looks through all your weapons, not only the one in your hands: in Cursed you can have
+// the melee weapon out when the builds come, and then the pistol was missed (2026-12-19).
+function private cvp_find_starting_weapon()
+{
+    self.cvp_starting_weapon = undefined;
+    foreach ( weapon in self getweaponslistall() )
+    {
+        if ( cvp_is_usable_weapon( weapon ) && isdefined( level.cvp_bo6_reticles[ weapon.basename ] ) )
+        {
+            self.cvp_starting_weapon = weapon;
+            return;
+        }
+    }
 }
 
 function private cvp_swap_starting_weapon()
@@ -244,7 +244,7 @@ function private cvp_swap_starting_weapon()
         cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon.basename + " left alone: " + reason );
         return;
     }
-    cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon.basename + ": swapping" );
+    cvp_debug_log::add_line( "RETICLE start " + self.cvp_starting_weapon.basename + ": swapping, in hand " + self.cvp_held_weapon.basename );
 
     // What the weapon had: ammo, and its rarity (the game keeps that by weapon).
     self.cvp_clip_ammo = self getweaponammoclip( self.cvp_starting_weapon );
@@ -257,7 +257,10 @@ function private cvp_swap_starting_weapon()
 
     self takeweapon( self.cvp_starting_weapon );
     self giveweapon( self.cvp_starting_weapon_new );
-    self switchtoweaponimmediate( self.cvp_starting_weapon_new );
+    if ( self.cvp_held_weapon == self.cvp_starting_weapon )
+    {
+        self switchtoweaponimmediate( self.cvp_starting_weapon_new );    // not when you hold another weapon
+    }
     self setweaponammoclip( self.cvp_starting_weapon_new, self.cvp_clip_ammo );
     self setweaponammostock( self.cvp_starting_weapon_new, self.cvp_stock_ammo );
     // #"hash_e546039029657cd5" (hashed name): the game's "give this weapon a rarity"

@@ -333,7 +333,8 @@ are there (about 4 seconds in). Settings: `level.cvp_bo6_build_reticles`, `level
 | `cvp_read_reticles_if_changed()`, `cvp_read_reticles()`, `cvp_read_entry( entry )`, `cvp_setting_text( index )` | Read the `@r` entries of Kronos's 40 settings, again when they change |
 | `cvp_keep_reticles_on_builds()`, `cvp_put_reticles_on_all_players()`, `cvp_put_reticles_on_builds()` | Every second (four times a second in the first 10 seconds): all players, all builds with a reticle |
 | `cvp_put_reticle_on_build( weapon_mp_name )` | Writes the reticle into the build, nothing more |
-| `cvp_check_starting_weapon()` | At every check, per player: remembers the weapon in hand until the builds are there, then swaps when it is in hand; at most one swap per match |
+| `cvp_check_starting_weapon()` | At every check, per player: waits for the builds, then swaps the starting weapon once per match |
+| `cvp_find_starting_weapon()` | The first weapon you carry that has a saved reticle, in hand or not |
 | `cvp_swap_starting_weapon()` | Takes the weapon and gives the build, with its ammo and rarity, as the game does in Hornet's Easter egg "roll" |
 | `cvp_reason_not_to_swap( old_weapon, new_weapon )` | Leaves it alone when more than the reticle would change: charm, stickers, fewer attachments, akimbo, Pack-a-Punched |
 | `cvp_is_usable_weapon( candidate_weapon )` | Helper |
