@@ -578,7 +578,8 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
   (log, standard). At that moment the weapon has no reserve ammo yet (45 / 0): `zm.gsc` `on_player_spawned` fills clip and reserve of every
   weapon in `self.primaryinventory` after `begin_round_logic`, so the new weapon is filled too (confirmed by the user: 300 in reserve).
   **Cursed (2026-12-19, user and log):** the Grekhova kept the normal reticle, without a `RETICLE start` line. The script only looked at the
-  weapon in hand when the builds came; with the melee weapon out it found no reticle and stopped. Now it looks through all weapons carried. Not tested yet.
+  weapon in hand when the builds came; with the melee weapon out it found no reticle and stopped. Now it looks through all weapons carried. Confirmed by the user
+  in Cursed, also after Pack-a-Punch (log: swapped at 8.5 s, with the Grekhova in hand; with the melee weapon in hand has no log of its own).
 - **"Disconnected due to transmission error" while a map loads (2026-12-19):** Cursed with 2 relics, on Firefly and Locust, also after a restart. No
   match script had been linked yet (no `frontend=0` line in `poi_reg.log`, no debug log). Cursed loaded on both maps later that day with the
   same mod files. Cause not found. Searched the public scripts: no quest remembers the starting weapon; `primaryweaponobj` is only
@@ -970,6 +971,10 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
 From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fight.gsc`; only the division was tried in-game:
 - The game gives level 1 only when a player has no level at all. After our part set 0, a respawn gives 0 again, so a level
   above 0 later on always comes from a purchase, a quest, a pickup or a GobbleGum.
+- **Saved without a vest, loaded with the armor option off (2026-12-19, user):** no vest, the wall says level 1 for 0 and sells nothing: the
+  game's price list has no level 1. Kronos's save file had no `armor_level` at all (it leaves out zeros). Our rescue
+  (`start_if_saved_without_vest`) never started and the log does not say why; its check needed `is_loading_saved_round` and a level that
+  equals 0. Rewritten: with the option off, any living player at level 0 starts it. It logs level, kind and the loading mark. Not tested yet.
 - A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The
   armor part sets it to 0, or a plate would be divided over 0 levels.
 - One Scarab boss attack takes `maxarmorhealth / platecarrierlevel`: 0 / 0 without a vest, in the Cursed modes too.

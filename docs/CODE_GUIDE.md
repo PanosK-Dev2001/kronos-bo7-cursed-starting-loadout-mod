@@ -150,7 +150,7 @@ and, in a standard or Survival match with the option off, `cvp_armor::start_if_s
 | Function | Line | Does |
 |---|---|---|
 | `start()` | 39 | Called once. Constants, then the thread below |
-| `start_if_saved_without_vest()`, `cvp_watch_for_saved_player_without_vest()` | 61 | Option off: looks for 30 s after a saved match is loaded, and calls `start()` when a player has no vest |
+| `start_if_saved_without_vest()`, `cvp_watch_for_saved_player_without_vest()` | With the armor option off: looks for a living player at vest level 0 in the first two minutes of round play, and then starts this part so the wall sells level I | Option off: looks for 30 s after a saved match is loaded, and calls `start()` when a player has no vest |
 | `cvp_is_anyone_without_vest()` | 84 | True when a player has vest level 0 and no gold |
 | `cvp_start_unless_cursed_reimagined_is_on()` | 100 | Gives Cursed Reimagined 10 frames to show up. If it is on: does nothing at all. Else registers the spawn and purchase callbacks and starts the threads |
 | `cvp_is_cursed_reimagined_on()` | 131 | Looks for two values only that mod sets |
