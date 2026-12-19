@@ -88,7 +88,8 @@ stays as you left it after a restart.
   middle of the screen. Kronos replaces that feed with the Cursed one; we put it back. Only three fixes
   stay: the place of the START :: EQUIPPED frame, the equally bright I / II / III boxes, and with the Aetherium theme the
   Pack-a-Punch tier (I, II, III) on the circle's edge, opposite the ammo mod icon.
-- In co-op the host's options count for everybody.
+- Co-op is not tested yet. The host's armor option counts for everybody. The HUD option is also read from the host, but
+  the other players' screens may not follow it.
 - A match saved without a vest can still buy level I when you load it with the option Off.
 
 ### Ammo crate prices

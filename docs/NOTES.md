@@ -725,8 +725,9 @@ Still untested: see "Test results (armor and HUD)" below.
 **CVP OPTIONS, confirmed by the user and the logs (2026-12-18):** standard with both options on, and with the HUD option off; Survival with both
 on; Mister Peeks Mayhem with both off (still our HUD and no vest). Plain Cursed goes through the same check as Mayhem; no log of its own.
 
-**Still untested from CVP OPTIONS (2026-12-18):** a match saved
-without a vest, loaded with the armor option off; Directed; co-op (the host's options should count).
+**Still untested from CVP OPTIONS (2026-12-19):** only co-op; the user tested the rest. The armor runs in the match scripts, at the host,
+so the host's option counts. The HUD option is read there too, but reaches the screen through `setdvar( "cvp_our_hud" )` at the host: another
+player's screen may not get it.
 
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
@@ -974,7 +975,8 @@ From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fi
 - **Saved without a vest, loaded with the armor option off (2026-12-19, user):** no vest, the wall says level 1 for 0 and sells nothing: the
   game's price list has no level 1. Kronos's save file had no `armor_level` at all (it leaves out zeros). Our rescue
   (`start_if_saved_without_vest`) never started and the log does not say why; its check needed `is_loading_saved_round` and a level that
-  equals 0. Rewritten: with the option off, any living player at level 0 starts it. It logs level, kind and the loading mark. Not tested yet.
+  equals 0. Rewritten: with the option off, any living player at level 0 starts it. It logs level, kind and the loading mark. Works (user).
+  The other way round, saved with level II and loaded with the option on: level 2, 300 of 300 points (log, 2026-12-19).
 - A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The
   armor part sets it to 0, or a plate would be divided over 0 levels.
 - One Scarab boss attack takes `maxarmorhealth / platecarrierlevel`: 0 / 0 without a vest, in the Cursed modes too.
