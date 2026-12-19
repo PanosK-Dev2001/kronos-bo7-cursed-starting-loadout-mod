@@ -817,7 +817,9 @@ Read 2026-12-18 in Kronos's files and the public game scripts. Our change works 
 - The flag only stops the text: Essence and score events are given elsewhere.
 
 ## The permanent upgrades of Rogue Run
-From the public copy of `zm_rb_echo.gsc` (2026-12-19). Not tested in-game yet.
+From the public copy of `zm_rb_echo.gsc` (2026-12-19). Confirmed in a match on Kowakujo the same day, with both options on (user, and the
+log: `owns 8 of 8` 15 s after the spawn): the better pistol, armor upgrades among the rewards, our HUD, Rogue Run's own armor.
+Not seen yet: a Pack-a-Punch crystal (the rewards are random), and Rogue Run with the HUD option off.
 
 - Eight upgrades, each tied to an online achievement in `level.var_d0ac5374bbc2b3a0`: `start_pistol_uncommon` (71018), `start_pistol_rare` (71020),
   `extra_portal` (71012), `extra_portal_2` (71007), `unlock_pap_crystals` (71011), `unlock_aether_tools` (71004),
@@ -911,6 +913,11 @@ From the same public copies, checked with the log (2026-12-14).
   `0x7ad14c6e7156b923` is the normal one.
 - **Watching a value:** `widget:AddDataSourceSubscriber( target, get_value_from_data, on_value )`.
   It is called again when the widget gets other data.
+- **The shuffle tile** (read in the public copies, 2026-12-19): `OPERATOR[0x28572aa1432e0304]( controller, kind, side )` picks the operator.
+  Shuffling all asks the list we filter; shuffling favourites takes any saved favourite
+  (`PLAYERPROFILE[0x7766374e6d556a11]`), so a favourite we hide can still come up, and it has no tile left to remove it with.
+  The user got a hidden robot that way (the likely cause, not proven). The same saved list gives the place of a favourite when
+  one is removed, so never filter it outside the shuffle.
 - **Picking a BO6 operator does not work in Kronos (seen 2026-12-18, Cursed Vanilla Plus off, so not ours).**
   The pick is saved (Kronos's log line `lobby: local operators west <ref> east <ref>` changes with each pick;
   east was NIKOLAI, `6eb958c258f756f0`), but the lobby shows the operator picked before, and a match loads with
