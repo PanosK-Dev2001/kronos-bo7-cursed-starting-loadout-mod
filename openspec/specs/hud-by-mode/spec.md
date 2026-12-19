@@ -29,7 +29,7 @@ In standard and Survival matches the mod's HUD SHALL show only while the HUD swi
 - **THEN** the Cursed match shows the mod's HUD and the standard match the game's own
 
 ### Requirement: Score feed by choice
-In standard and Survival matches with the HUD switch OFF a kill SHALL show the game's own score feed in the middle of the screen ("+150 Critical Melee Kill"), and no points beside the player card. With the switch ON it SHALL look as in Cursed: the points beside the player card, no text in the middle. This does not depend on the HUD theme. In every other mode the score feed SHALL stay as it is without the mod.
+In standard and Survival matches with the HUD switch OFF a kill SHALL show the game's own score feed in the middle of the screen ("+150 Critical Melee Kill"), and no points beside the player card. With the switch ON it SHALL look as in Cursed: the points beside the player card, no text in the middle. This does not depend on the HUD theme. In Directed matches the game's own score feed SHALL show whatever the switch says. In every other mode the score feed SHALL stay as it is without the mod.
 
 #### Scenario: Switch OFF
 - **WHEN** the HUD switch is OFF and the player kills a zombie in a standard match
@@ -43,12 +43,16 @@ In standard and Survival matches with the HUD switch OFF a kill SHALL show the g
 - **WHEN** the player kills a zombie in a Cursed match
 - **THEN** the score feed is the one Cursed always had
 
+#### Scenario: Directed
+- **WHEN** the player kills a zombie in a Directed match, with the HUD switch ON or OFF
+- **THEN** the points and the name of the kill show in the middle of the screen, and no points show beside the player card
+
 ### Requirement: No other mode
 In Directed, Rogue Run and every other mode the mod's HUD SHALL NOT show, whatever the switch says.
 
 #### Scenario: Directed
-- **WHEN** the HUD switch is ON and the player plays a Directed match
-- **THEN** the game's own HUD shows
+- **WHEN** the player plays a Directed match, with any of the switches ON or OFF
+- **THEN** it has the same HUD, score feed and armor as a standard match with both switches OFF
 
 ### Requirement: Only with the Aetherium theme
 The mod's HUD SHALL show only with the HUD theme Aetherium, in every mode.

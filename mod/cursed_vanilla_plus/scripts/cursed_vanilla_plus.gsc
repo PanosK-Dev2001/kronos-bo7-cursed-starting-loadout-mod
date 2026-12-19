@@ -69,6 +69,7 @@ function init()
     level.cvp_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
     level.cvp_mode_standard = "zm_rb";    // this one and the next only with an option of the CVP OPTIONS page
     level.cvp_mode_survival = "zm_rb_survival";
+    level.cvp_mode_directed = "zm_guided";    // always the game's own HUD, whatever the options say
     level.cvp_zombies_mode_marker = "zm_";    // every Zombies gametype has it (zm_rb is the standard mode); Multiplayer ones do not
 
     // The weapons the Cursed modes force at spawn.
@@ -129,10 +130,10 @@ function init()
     // the portrait, and the ammo in the weapon circle. Not in every mode, see
     // cvp_shows_our_hud(), and only with the Aetherium theme (the screen parts check that).
     setdvar( "cvp_our_hud", cvp_shows_our_hud() ? "1" : "0" );
-    // Standard and Survival with the HUD option off: the game's own HUD. This also turns
+    // Directed, and standard and Survival with the HUD option off: the game's own HUD. This also turns
     // off the hidden empty GobbleGum slots. Only two fixes stay: the place of the
     // START :: EQUIPPED frame and the bright numeral boxes (the user's decision, 2026-12-18).
-    if ( cvp_is_standard_or_survival() && !cvp_shows_our_hud() )
+    if ( cvp_shows_game_hud() )
     {
         setdvar( "cvp_game_hud", "1" );
         level thread cvp_bring_back_game_score_feed();
@@ -190,6 +191,17 @@ function private cvp_shows_our_hud()
         return 1;
     }
     return cvp_is_standard_or_survival() && cvp_option( "cvphud" ) == "1";
+}
+
+// Directed always, whatever the options say (the user, 2026-12-19); standard and
+// Survival with the HUD option off.
+function private cvp_shows_game_hud()
+{
+    if ( level.cvp_gametype == level.cvp_mode_directed )
+    {
+        return 1;
+    }
+    return cvp_is_standard_or_survival() && !cvp_shows_our_hud();
 }
 
 // Kills in the middle of the screen again ("+150 Critical Melee Kill").
