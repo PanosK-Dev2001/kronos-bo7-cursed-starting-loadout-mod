@@ -37,6 +37,7 @@
 #using custom_scripts\cursed_vanilla_plus_power_up_gums;    // our seventh file: power-up GobbleGums drop it in front of you
 #using custom_scripts\cursed_vanilla_plus_weapon_pickup_builds;    // our eighth file: weapons picked up from the ground use your Zombie Build
 #using custom_scripts\cursed_vanilla_plus_box_wonder_weapons;    // our ninth file: the map's Wonder Weapon in the Mystery Box from the start
+#using custom_scripts\cursed_vanilla_plus_bo6_build_reticles;    // our tenth file: the reticles of your BO6 Zombie Builds
 
 #namespace cursed_vanilla_plus;
 
@@ -55,6 +56,8 @@ function init()
     level.cvp_critical_melee_kill_essence = 150;    // Essence for a critical melee kill (before Double Points); Cursed gives 130 like any melee kill
     level.cvp_power_up_gums_drop_in_front = 1;    // 1 = GobbleGums like Kill Joy drop their power-up in front of you (as in BO6), 0 = it starts at once
     level.cvp_picked_up_weapons_use_zombie_build = 1;    // 1 = a weapon you pick up from the ground comes with your Zombie Build
+    level.cvp_bo6_build_reticles = 1;    // 1 = BO6 weapons from the box, walls and ground get the reticle of your Zombie Build, 0 = the optic's normal one
+    level.cvp_bo6_starting_weapon_reticle = 1;    // 1 = also the BO6 weapon you start with, some seconds into the match (needs the line above), 0 = only after you drop it and pick it up
     level.cvp_box_map_wonder_weapons = 1;    // 1 = the Mystery Box can give the map's own Wonder Weapon before its quest is done
     level.cvp_box_survival_only_ray_guns = 1;    // 1 = in Survival the box keeps the map's own Wonder Weapon out: Ray Gun and Ray Gun Mark II only (not with Mister Peeks Mayhem)
     level.cvp_box_same_weapons_as_standard = 1;    // 1 = in Cursed the box gives the same weapons as in the standard mode (Cursed adds the Ballistic Knife)
@@ -64,6 +67,8 @@ function init()
     level.cvp_mode_cursed = "zm_rb_r_mod";
     level.cvp_mode_cursed_survival = "zm_rb_r_mod_survival";
     level.cvp_mode_mister_peeks_mayhem = "zm_rb_rh_mod";
+    level.cvp_mode_standard = "zm_rb";    // this one and the next only with an option of the CVP OPTIONS page
+    level.cvp_mode_survival = "zm_rb_survival";
     level.cvp_zombies_mode_marker = "zm_";    // every Zombies gametype has it (zm_rb is the standard mode); Multiplayer ones do not
 
     // The weapons the Cursed modes force at spawn.
@@ -89,6 +94,8 @@ function init()
     setdvar( "cvp_self_revive_icon_on_portrait", "0" );
     setdvar( "cvp_show_only_area_name", "0" );
     setdvar( "cvp_bright_weapon_slot_numerals", "0" );
+    setdvar( "cvp_our_hud", "0" );
+    setdvar( "cvp_game_hud", "0" );
     if ( !cvp_is_zombies_mode() )
     {
         return;
@@ -96,12 +103,18 @@ function init()
     // The debug log lives in its own file: cursed_vanilla_plus_debug_log.gsc.
     cvp_debug_log::start_if_enabled();
     cvp_debug_log::add_line( "INIT mode=" + level.cvp_gametype );
+    // What the player chose on the lobby's CVP OPTIONS page.
+    cvp_debug_log::add_line( "CVP OPTIONS: armor=" + cvp_option( "cvpnoarmor" ) + " hud=" + cvp_option( "cvphud" ) );
 
     // In every Zombies mode (the user's decision, 2026-12-15): weapons picked up
     // from the ground use your full Zombie Build:
     // cursed_vanilla_plus_weapon_pickup_builds.gsc. It builds them with ours.
     level.cvp_build_with_zombie_build_function = &cvp_build_with_zombie_build;
     cvp_weapon_pickup_builds::start();
+
+    // Your BO6 Zombie Builds keep their reticle (the user, 2026-12-18):
+    // cursed_vanilla_plus_bo6_build_reticles.gsc.
+    cvp_bo6_build_reticles::start();
 
     // Also in every Zombies mode (the user's decision, 2026-12-16): the map's own
     // Wonder Weapon in the Mystery Box from the start:
@@ -112,9 +125,18 @@ function init()
     // give a power-up drop it in front of you: cursed_vanilla_plus_power_up_gums.gsc.
     cvp_power_up_gums::start();
 
-    // And the two HUD changes, still only with the Aetherium theme (the screen
-    // parts check that): the area name without the compass, and the self-revive
-    // icon on the portrait.
+    // And the HUD changes: the area name without the compass, the self-revive icon on
+    // the portrait, and the ammo in the weapon circle. Not in every mode, see
+    // cvp_shows_our_hud(), and only with the Aetherium theme (the screen parts check that).
+    setdvar( "cvp_our_hud", cvp_shows_our_hud() ? "1" : "0" );
+    // Standard and Survival with the HUD option off: the game's own HUD. This also turns
+    // off the hidden empty GobbleGum slots. Only two fixes stay: the place of the
+    // START :: EQUIPPED frame and the bright numeral boxes (the user's decision, 2026-12-18).
+    if ( cvp_is_standard_or_survival() && !cvp_shows_our_hud() )
+    {
+        setdvar( "cvp_game_hud", "1" );
+        level thread cvp_bring_back_game_score_feed();
+    }
     setdvar( "cvp_self_revive_icon_on_portrait", level.cvp_self_revive_icon_on_portrait ? "1" : "0" );
     setdvar( "cvp_show_only_area_name", level.cvp_show_only_area_name ? "1" : "0" );
     // With every HUD theme (2026-12-17): the Roman numeral boxes beside the ammo
@@ -123,6 +145,7 @@ function init()
 
     if ( !cvp_is_cursed_mode() )
     {
+        cvp_start_armor_in_standard_modes();
         return;
     }
     level callback::add( #"player_spawned", &cvp_on_player_spawned );
@@ -152,6 +175,80 @@ function init()
 function private cvp_is_zombies_mode()
 {
     return isstring( level.cvp_gametype ) && issubstr( level.cvp_gametype, level.cvp_zombies_mode_marker );
+}
+
+function private cvp_is_standard_or_survival()
+{
+    return level.cvp_gametype == level.cvp_mode_standard || level.cvp_gametype == level.cvp_mode_survival;
+}
+
+// Always in the Cursed modes, in standard and Survival with the HUD option, nowhere else.
+function private cvp_shows_our_hud()
+{
+    if ( cvp_is_cursed_mode() )
+    {
+        return 1;
+    }
+    return cvp_is_standard_or_survival() && cvp_option( "cvphud" ) == "1";
+}
+
+// Kills in the middle of the screen again ("+150 Critical Melee Kill").
+// level.var_f5062c36d13e920c (hashed name): 1 turns that text off. The game sets it in
+// Cursed only; Kronos (cursedpointshud.gscc) sets it in the other modes too, once, in a
+// later step of the match load than ours. So we wait until it has. The other half, the numbers Kronos
+// draws beside the player card: lua/cursed_vanilla_plus_score_feed_post.lua.
+function private cvp_bring_back_game_score_feed()
+{
+    level.cvp_frames_waited_for_score_feed = 0;
+    while ( !istrue( level.var_f5062c36d13e920c ) )
+    {
+        if ( level.cvp_frames_waited_for_score_feed >= level.cvp_max_frames_waiting_for_game_hook )
+        {
+            cvp_debug_log::add_line( "SCORE FEED nobody turned the game's own off" );
+            return;
+        }
+        level.cvp_frames_waited_for_score_feed++;
+        waitframe();
+    }
+    level.var_f5062c36d13e920c = 0;
+    cvp_debug_log::add_line( "SCORE FEED the game's own is back, frames waited=" + level.cvp_frames_waited_for_score_feed );
+}
+
+// Standard and Survival start without a vest when the player turned the armor option on.
+// With the option off, only a saved match whose player has no vest gets the armor part:
+// the game's own wall has no price for level 1.
+function private cvp_start_armor_in_standard_modes()
+{
+    if ( !cvp_is_standard_or_survival() )
+    {
+        return;
+    }
+    if ( cvp_option( "cvpnoarmor" ) == "1" )
+    {
+        cvp_armor::start();
+        return;
+    }
+    cvp_armor::start_if_saved_without_vest();
+}
+
+// An option of the lobby's CVP OPTIONS page: "1", "0", or "none" when it was never used.
+// The menu keeps it as an entry "name=value" in the settings of Kronos's BO6 builds:
+// lua/cursed_vanilla_plus_menu_cvp_options_post.lua.
+function private cvp_option( name )
+{
+    for ( index = 0; index < 40; index++ )
+    {
+        setting_name = index == 0 ? "kronos_bo6_zmb" : "kronos_bo6_zmb" + index;
+        foreach ( entry in strtok( getdvar( setting_name, "" ), ";" ) )
+        {
+            parts = strtok( entry, "=" );
+            if ( parts.size == 2 && parts[0] == name )
+            {
+                return parts[1];
+            }
+        }
+    }
+    return "none";
 }
 
 function private cvp_is_cursed_mode()

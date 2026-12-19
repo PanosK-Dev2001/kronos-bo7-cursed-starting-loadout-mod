@@ -8,6 +8,7 @@ The normal Cursed modes, with a few improvements:
   knife. Here you start with the pistol and melee weapon from your normal Zombies
   loadout, built with your saved Zombie Build (attachments, camo, everything).
 - **Start without an armor vest** and buy your way up from level 1.
+- **CVP OPTIONS in the Zombies lobby:** turn the start without armor and our HUD on for standard and Survival matches too.
 - **Other ammo crate prices,** lower in Mister Peeks Mayhem.
 - **GobbleGums drop their power-up in front of you, in every Zombies mode,** as in BO6, instead of starting it at once.
 - **Weapons from the ground get your Zombie Build, in every Zombies mode:** a weapon knocked out of
@@ -17,13 +18,16 @@ The normal Cursed modes, with a few improvements:
   except with Mister Peeks Mayhem.
 - **The same Mystery Box weapons as in the standard mode:** Cursed adds the Ballistic Knife to its box; we
   take it out again. You can still pick it as your melee weapon.
-- **A tidier HUD, in every Zombies mode:** the area name without the compass, the self-revive icon on your portrait,
-  the Roman numeral boxes beside the ammo all as bright, and with the Aetherium theme the ammo count in the weapon circle.
+- **A tidier HUD in the Cursed modes,** with the Aetherium theme: the area name without the compass, the self-revive icon on your
+  portrait and the ammo count in the weapon circle. In standard and Survival it is an option.
+- **Two fixes beside the ammo, in every Zombies mode:** the Roman numeral boxes are all as bright, and the Pack-a-Punch tier
+  sits opposite the ammo mod icon (Aetherium theme).
+- **The game's own score feed in standard and Survival:** kills in the middle of the screen again ("+150 Critical Melee Kill").
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, the BO6 camos under their own name, the camo categories in our order (with
   Kronos's BO7 cut content split into BO7 Cut and BO7 PAP), and no level widget or mode box cluttering the menus.
-- **GobbleGum HUD fixes, in every Zombies mode:** used GobbleGums leave no empty
-  circle, and the START :: EQUIPPED frame and its text sit on the first three GobbleGums.
+- **GobbleGum HUD fixes, in every Zombies mode:** the START :: EQUIPPED frame and its text sit on the first three
+  GobbleGums, and used GobbleGums leave no empty circle (in standard and Survival only with the HUD option).
 - **BO7 and BO6 tabs, in every Zombies mode:** with Kronos's Carry Forward and BO6 Operators on, each weapon
   class and the operator screen get a BO7 and a BO6 tab, switched with the right stick or a click.
 - **Start in the Black Ops 7 menu** instead of Call of Duty HQ.
@@ -41,7 +45,7 @@ Called "Cursed Starting Loadout" up to v0.3.
 | No Zombie Build saved for the weapon | The weapon as your loadout built it, or the plain default |
 
 - Active in **Cursed**, **Cursed Survival** and **Mister Peeks Mayhem** only. In every other mode
-  matches are untouched; only the menus, the HUD, the power-up GobbleGums, weapons picked up from the ground and the
+  matches are untouched, unless you turn an option on (see CVP OPTIONS); only the menus, the HUD, the power-up GobbleGums, weapons picked up from the ground and the
   Mystery Box's Wonder Weapons change (see Menus, HUD, GobbleGums, Weapons from the ground and Wonder Weapons in the Mystery Box).
 - Works **with or without** [Cursed Reimagined](https://github.com/MeowRaK/bo7-cursed-reimagined).
   With it, your starting pistol keeps its full build at spawn even when Cursed
@@ -68,6 +72,25 @@ You spawn with no armor vest and no plates. The armor wall buy sells one level a
 
 - The armor plates on the HUD are hidden until you own a vest. Plates can still drop and be crafted.
 - **With Cursed Reimagined on, this part stays off:** that mod has its own start without armor.
+
+### CVP OPTIONS
+
+A button above SELECT MATCH in the Zombies lobby, for mouse and controller. Everything there is Off until you turn it on, and
+stays as you left it after a restart.
+
+| Option | When On |
+|---|---|
+| Armor - CVP rework in Standard | Standard and Survival matches also start without armor, with the wall prices 2500, 5000 and 10000 of the table above |
+| HUD - CVP rework in Standard | Standard and Survival matches also show [our HUD](#hud) (Aetherium theme only), and the points of a kill beside your player card as in Cursed (every theme) |
+
+- The Cursed modes always start without armor and show our HUD, whatever the options say. Directed and Rogue Run never do.
+- **With the HUD option Off** standard and Survival have the game's own HUD, empty GobbleGum slots and all. That includes its score feed: a kill shows in the
+  middle of the screen. Kronos replaces that feed with the Cursed one; we put it back. Only three fixes
+  stay: the place of the START :: EQUIPPED frame, the equally bright I / II / III boxes, and with the Aetherium theme the
+  Pack-a-Punch tier (I, II, III) on the circle's edge, opposite the ammo mod icon.
+- Co-op is not tested yet. The host's armor option counts for everybody. The HUD option is also read from the host, but
+  the other players' screens may not follow it.
+- A match saved without a vest can still buy level I when you load it with the option Off.
 
 ### Ammo crate prices
 
@@ -118,11 +141,14 @@ in front of you, as in Black Ops 6, so you pick it up when you want it.
 - In every Zombies mode: Cursed, standard and Survival (since 2026-12-17; before, Cursed only).
 - The Z-Tron arcade game gives GobbleGums its own rules; there we leave them alone.
 
-### Camos of BO6 Zombie Builds
+### Camos and reticles of BO6 Zombie Builds
 
 With Carry Forward on, Kronos gives BO6 weapons from the Mystery Box the attachments of your Zombie Build, but not
 the camo. This mod adds the camo of your saved build, in the box and from the ground. Charms and stickers are not
 kept by Kronos. File: `lua/cursed_vanilla_plus_bo6_build_camos_post.lua`.
+
+The reticle of your optic is kept the same way. The weapon you start with gets it a few seconds into the match. Kronos's match script cannot read
+one, so a script of ours writes it into the build: `scripts/cursed_vanilla_plus_bo6_build_reticles.gsc`.
 
 ### Weapons from the ground
 
@@ -166,7 +192,8 @@ gave you a second gun at the Pack-a-Punch machine.
 
 ### HUD
 
-In every Zombies mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
+Always in Cursed, Cursed Survival and Mister Peeks Mayhem; in standard and Survival with the HUD option of
+[CVP OPTIONS](#cvp-options); in no other mode. Made for the **Aetherium** HUD theme (the purple lightning), and only on with that theme.
 With any other theme you get the game's normal HUD. To have them with every theme, set
 `ONLY_WITH_AETHERIUM` to `false` (see Settings).
 
@@ -178,13 +205,13 @@ With any other theme you get the game's normal HUD. To have them with every them
   scorestreak icon left of the I / II boxes. Melee weapons keep their
   icon; the Ballistic Knife counts as a gun, since it has ammo.
 
-**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode and with every
+**The Roman numeral boxes** beside the ammo (I, II and, with Mule Kick, III), in every Zombies mode, whatever the HUD option says, and with every
 HUD theme: the box of the weapon in your hands lights up in its rarity colour, equally bright for every slot. The
 game drew box III brighter: only box III got the small full-colour piece on its left edge. Boxes I and II get it too now.
 
 **GobbleGums,** in every Zombies mode and with every HUD theme:
 
-- **No empty slots.** A GobbleGum you used leaves no empty circle on the right of the screen. The ones
+- **No empty slots** (standard and Survival: with the HUD option). A GobbleGum you used leaves no empty circle on the right of the screen. The ones
   you still have stay where they are, and a slot shows again when it gets a GobbleGum back.
   Once every slot is empty, the "Open" prompt under them goes too, and D-pad left no longer opens an
   empty GobbleGum menu: it goes straight to your weapon (select fire, double tap to inspect).
@@ -294,7 +321,7 @@ Options:
 | `-Diag` | Also deploys the diagnostic tool (`tools/starting_loadout_diag`) |
 | `-MenuDiag` | Also deploys the menu diagnostic (`tools/loadout_menu_diag`). Never enable it together with the mod |
 | `-ArmorDiag` | Also deploys the armor diagnostic (`tools/armor_wallbuy_diag`). Never enable it together with the mod |
-| `-TestTools` | Also deploys the test tools (`tools/test_tools`): Wonder Weapons from the box, Ballistic Knife counts, 900000 Essence and 50000 salvage. Switches at the top of its script |
+| `-TestTools` | Also deploys the test tools (`tools/test_tools`): Wonder Weapons from the box, Ballistic Knife counts, 900000 Essence and 50000 salvage, and a division by 0 as in the Scarab boss fight. Switches at the top of its script |
 | `-UiInspector` | Also deploys the UI inspector (`tools/ui_inspector`), which logs HUD and menu parts. Changes nothing |
 | `-KronosDir "<path>\cod25\kronos"` | Your Kronos install is not at the default `D:\Games\Kronos BO7\cod25\kronos` |
 
@@ -327,6 +354,7 @@ Each setting is at the top of its file:
 | `ONLY_WITH_AETHERIUM` in `lua/cursed_vanilla_plus_hud_theme_post.lua` | `true` | `false` shows our HUD changes with every HUD theme |
 | `CIRCLE_MIDDLE`, `FIRE_MODE_LEFT`, `SCORESTREAK_PLACE` in `lua/cursed_vanilla_plus_ammo_in_circle_post.lua` | see the file | Where the ammo numbers, the fire mode icons and the scorestreak icon go. Confirmed centred by hand: see `docs/NOTES.md` before changing them |
 | `AMMO_MOD_MIDDLE`, `PAP_TIER_MIDDLE` in the same file | see the file | Where the ammo mod icon and the Pack-a-Punch tier sit on the circle's edge |
+| `PAP_TIER_MIDDLE_GAME_LOOK` in the same file | `266, 195` | Where the Pack-a-Punch tier sits while the corner has the game's look |
 | `MELEE_WITH_AMMO` in the same file | `ballisticknife` | Melee weapons that show their ammo in the circle instead of their icon |
 | `SECONDS_VISIBLE` in `lua/cursed_vanilla_plus_area_name_post.lua` | `5` | How long the area name stays; `0` = always |
 | `DISTANCE_FROM_TOP` in the same file | `33` | How far the area name is from the top, on a screen 1080 high |
@@ -362,6 +390,9 @@ Each setting is at the top of its file:
 | `CENTRE_FRAME_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED frame where the game puts it |
 | `CENTRE_LABEL_ON_FIRST_THREE` in the same file | `true` | `false` leaves the START :: EQUIPPED text where the game puts it |
 | `LABEL_GAP_ABOVE_FRAME` in the same file | `5` | Pixels (on a screen 1080 high) between that text and the frame |
+| `OPTION_ROWS` in `lua/cursed_vanilla_plus_menu_cvp_options_post.lua` | 2 options | The rows of the CVP OPTIONS page: name, description, and the name each is remembered under |
+| `BUTTON_TEXT`, `PAGE_TITLE`, `ROWS_HEADING` in the same file | see the file | The texts of the button and the page |
+| `BUTTON_PLACE`, `TEXT_SIZE` in the same file | see the file | Where the button sits in the lobby, and the size of its text |
 | `DEBUG_LOG` in `lua/cursed_vanilla_plus_menu_debug_log_post.lua` | `true` | Writes `[cvp]` lines about the menus and the HUD to `cod25/poi_reg.log` |
 
 ## Repository layout
@@ -372,7 +403,7 @@ Each setting is at the top of its file:
 | `tools/starting_loadout_diag/` | Diagnostic mod used during development. Changes nothing in-game; logs the loadout, the starting-weapon hand-out and Zombie Builds. Deploy with `.\deploy.ps1 -Diag` |
 | `tools/loadout_menu_diag/` | Diagnostic used to find how the loadout menus work. Not part of the mod; don't enable both. Deploy with `.\deploy.ps1 -MenuDiag` |
 | `tools/armor_wallbuy_diag/` | Diagnostic used to build the start without armor. Not part of the mod; don't enable both. Deploy with `.\deploy.ps1 -ArmorDiag` |
-| `tools/test_tools/` | Test tools, every Zombies mode, four switches at the top of its script (1 = on). Not part of the mod. **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_tools/rolls_<mode>.json`. **Essence:** every player gets 900000 Essence when round 1 starts, to check prices. **Salvage:** every player also gets 50000 salvage then, to craft. Deploy with `.\deploy.ps1 -TestTools` |
+| `tools/test_tools/` | Test tools, every Zombies mode, five switches at the top of its script (1 = on). Not part of the mod. **Wonder Weapons:** every Mystery Box spin asks for the map's own Wonder Weapon (the box still checks its limit); in Survival (without Mister Peeks Mayhem) every spin is a Wonder Weapon roll. **Ballistic Knife:** a few seconds into a match it rolls the box's weapon lists 3000 times each, as the box does, and writes how many Ballistic Knives came out to `kronos/test_tools/rolls_<mode>.json`. **Essence:** every player gets 900000 Essence when round 1 starts, to check prices. **Salvage:** every player also gets 50000 salvage then, to craft. **Divide by 0:** two minutes into round 1 it divides by 0 once and writes the result to `kronos/test_tools/divide_<mode>.json`. Deploy with `.\deploy.ps1 -TestTools` |
 | `tools/ui_inspector/` | Test tool for HUD and menu work. Changes nothing; writes `[uii]` lines to `cod25/poi_reg.log`. Settings at the top of its file: a part of the screen to log after each weapon switch or every few seconds; widgets to follow, hidden parts too; a list of every widget the game builds. Found why the Roman numeral boxes differ. Deploy with `.\deploy.ps1 -UiInspector` |
 | `docs/NOTES.md` | Engine facts: hooks, loadout fields, Zombie Builds, weapon names, test results |
 | `docs/CODE_GUIDE.md` | What every function and variable does, and the rules the code must keep |

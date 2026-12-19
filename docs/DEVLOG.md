@@ -570,3 +570,27 @@ count in the weapon circle.
 | BO6 weapons from the box and the ground had their attachments but no camo | Not our pickup code: the build itself said `camo_none`. Kronos leaves the camo out of saved BO6 builds; we add it to its settings |
 | The RS prompt beside STATS / MASTERY flashed at every tab switch | The game fades it in again when another weapon is selected; empty its text instead of only hiding it |
 | After editing a BO6 weapon the list came back on BO7 | The game builds a new picker on the way back. The scoped data (`LUI.FlowManager.GetScopedData`) did not keep our tab either (no such line in the log, 2026-12-18), so a new picker also looks at the open view (a weapon's builds: the tab you left) and at the equipped weapon |
+
+## 2026-12-18: CVP OPTIONS, and the start without armor in standard matches (branch `feature/start-without-armor-switch`)
+
+1. A box above SELECT MATCH, only to prove that an option reaches the match. It worked with the mouse only, so it became a
+   button that opens a page of our own in the game's settings screen.
+2. The armor part was already free of any mode check; only `init()` kept it to the Cursed modes.
+3. The HUD option: our HUD always in the Cursed modes, in standard and Survival only by choice, nowhere else. At the user's request
+   the same option brings back the game's own score feed, which Kronos had replaced with the Cursed one.
+4. The user's look at it in a match: the empty GobbleGum slots follow the option too; the START :: EQUIPPED frame and the bright
+   numeral boxes stay on everywhere; and the Pack-a-Punch tier moved opposite the ammo mod icon (two tries, on screenshots).
+5. Does the Scarab boss attack break without a vest? It divides by vest level 0: the test tool showed the game gives 0 and goes on.
+
+| Pitfall | Fix |
+|---|---|
+| Kronos turns the game's score feed off in a later load step than our `init()` | Wait until its flag is set, then clear it |
+| The match did not see a new dvar made by the menu | The game refuses it; the match reads the entry we keep in Kronos's BO6 build settings |
+| The page opened when the button was only passed over | That event means "got the focus"; "pressed" is another one |
+| Closing the page brought up the settings drawer | Open the screen "by shortcut" |
+| Right after the lobby appeared the options read as empty | Kronos has not read its file yet: changes wait until it has |
+| A vest from a quest would have been taken at the next respawn, in the Cursed modes too (read in the code) | Only the starting vest is taken; any later one is the player's |
+| BO6 builds had no reticle either (the user) | Kronos leaves it out in the menus and sets "none" in the match: our menu file writes it down, our script puts it on the build |
+| First version of that script wrote no log line at all | It had a `foreach` in the loop that waits, against our own rule, and the game gives no error, so the exact cause is not proven. Rewritten with counters in `level.` fields and a log line for each step |
+| The weapon you start with never uses the build | The game makes its reticle "none" in its own check; we build that weapon once more in the loadout callback |
+| With both in place no map could be booted | The log shows the reticles on the weapons, then the match drops. Third version does only what Kronos does with the camo: it writes the reticle into the build (the user's idea) |

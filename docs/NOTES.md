@@ -557,6 +557,33 @@ From the public dump of the HUD Lua (`ProjectHiNAtyu/CoDs_Lua_Dump_IW8Plus`, `So
 - Entries: `<weapon>=<blueprint>;`, `@a` attachments, `@v` their blueprints, `@i` place in the list of saved builds,
   `@c` camo. For a saved build Kronos writes no `@c` (31 of 31 builds, 2026-12-18), so `camoref` was `camo_none` in the
   box and at a pickup (log). Charms and stickers have no entry at all.
+- **Reticles:** Kronos writes none, and its match script sets `reticle` to "none" and skips entries it does not know. We write `@r`
+  and set it on the build ourselves. The game's `buildweapon()` takes the same name as for a BO7 build (`reticledata:<name>`,
+  public copy). A saved build gives it with `0x484d8b7ead300d6d`.
+- **The starting weapon** does not use the build: `class.gsc` builds it from the loadout, and `function_d6a06bf022cc9c90` first makes
+  the reticle "none" when the optic's data has no `reticlecategory` (public copy). `function_4af0b444e167186d( weapon )` reads the
+  reticle that is on a weapon. First test (17:40): the menu half worked (13 builds with `@r`), the match half did not.
+  **Second test (17:51, Survival): the reticles were really on the weapons** (start weapon `scope0` -> `scope3`, all 13 builds `scope3`,
+  none refused), **but the match dropped a few seconds after the start**, before the HUD was up; the user could not boot any map. No error
+  text anywhere. Not known yet: the start weapon or the 13 test builds, and whether the reticle's files are loaded in a match.
+  With the script off, Cursed and standard loaded again (17:55 and 17:57). Third version: only writes the reticle into the builds, as Kronos
+  does with the camo; no new starting weapon, no test builds. **Confirmed in-game (2026-12-18, standard, user and log):** the map loads, the ABLE18
+  starts with the optic's normal reticle, and after dropping it and picking it up it has the build's reticle (`cer_reticle_microreflex04_01_zm`).
+  So the reticle itself is fine in a match; the drop came from the new starting weapon or the test builds. Not tested: from the box,
+  after Pack-a-Punch.
+- **Swapping a held weapon:** `zm_sat_hornet_ee_roll.gsc` (`function_f1adcf6e411f375b`) notes ammo, Pack-a-Punch level, ammo mod and rarity,
+  then `takeweapon`, `giveweapon`, `switchtoweaponimmediate`, and puts them back. We do the same for the starting weapon, as soon as
+  Kronos's builds are there (`self.zm_bo6_zb_ver`, about 4.0 s). **Confirmed in-game (2026-12-18, standard, user and log)** with 3 s more: swapped
+  at 7.0 s, ammo 45 / 300 kept. The user wanted it faster, so that margin is gone: swapped at 3.6 s
+  (log, standard). At that moment the weapon has no reserve ammo yet (45 / 0): `zm.gsc` `on_player_spawned` fills clip and reserve of every
+  weapon in `self.primaryinventory` after `begin_round_logic`, so the new weapon is filled too (confirmed by the user: 300 in reserve).
+  **Cursed (2026-12-19, user and log):** the Grekhova kept the normal reticle, without a `RETICLE start` line. The script only looked at the
+  weapon in hand when the builds came; with the melee weapon out it found no reticle and stopped. Now it looks through all weapons carried. Confirmed by the user
+  in Cursed, also after Pack-a-Punch (log: swapped at 8.5 s, with the Grekhova in hand; with the melee weapon in hand has no log of its own).
+- **"Disconnected due to transmission error" while a map loads (2026-12-19):** Cursed with 2 relics, on Firefly and Locust, also after a restart. No
+  match script had been linked yet (no `frontend=0` line in `poi_reg.log`, no debug log). Cursed loaded on both maps later that day with the
+  same mod files. Cause not found. Searched the public scripts: no quest remembers the starting weapon; `primaryweaponobj` is only
+  used for statistics and by a killstreak.
 - A saved build: `WeaponBuildEntry.new( controller, WeaponBuildUtils[0x63f4d0aba52160b4]( place ) )`, with
   `0x296e1ad6c0c05ba1` valid, `0xe8d8971e4e50aed8` weapon, `0x8ba57ffc3d100343` camo (public copy, 2026-12-18).
 - If the game refuses a build with its camo, Kronos drops the attachments too ("blueprint only" in `bo6zmbapply`).
@@ -695,6 +722,13 @@ Still untested: see "Test results (armor and HUD)" below.
 | BO6 camo tile | Gunsmith > Camos > Universal | Says BO6, normal frame, no logo (user, screenshot). Its name was still yellow; the fix for that ran without errors (log) |
 | Camo category order, BO7 Cut and BO7 PAP | Gunsmith > Camos > Universal | The user's order across the rows, BO7 Cut 10, BO7 PAP 34, also after coming back from a category (user, screenshots, log, 2026-12-17). 1911, Ballistic Knife, Samar, Ray Gun; the Ray Gun has 56 in Kronos's category, 22 stay in BO7 Cut |
 
+**CVP OPTIONS, confirmed by the user and the logs (2026-12-18):** standard with both options on, and with the HUD option off; Survival with both
+on; Mister Peeks Mayhem with both off (still our HUD and no vest). Plain Cursed goes through the same check as Mayhem; no log of its own.
+
+**Still untested from CVP OPTIONS (2026-12-19):** only co-op; the user tested the rest. The armor runs in the match scripts, at the host,
+so the host's option counts. The HUD option is read there too, but reaches the screen through `setdvar( "cvp_our_hud" )` at the host: another
+player's screen may not get it.
+
 **Still untested:** co-op (2+ players); Cursed Reimagined on with a non-pistol starting
 weapon, and with the armor and HUD parts; respawning without a vest; saved rounds; armor
 purchases in Cursed Survival; buying a second self-revive (the icon should come back); the menu
@@ -766,8 +800,21 @@ player picks another theme during the match (log, 2026-12-14).
   `src-2026-10-17/scriptbundle/hudtheme/`.
 - The saved choice is the profile value `appliedhudthemeid`.
 
+## The score feed
+Read 2026-12-18 in Kronos's files and the public game scripts. Our change works in a standard match with the HUD option off
+(`SCORE FEED the game's own is back, frames waited=1`, and confirmed by the user).
+
+- **The game's own:** a kill shows in the middle of the screen ("+150 Critical Melee Kill"), from `killeventtextpopup()` in
+  `scripts/mp/events.gsc`. It returns at once when `level.var_f5062c36d13e920c` is 1. The Cursed script (`zm_rb_r_mod`) sets that.
+- **Cursed:** numbers beside the player card instead: the game's `ZMPlayerInfo` (`0xac6292508927d6f5`) gets one more part
+  there (`0x5c4f58305b1b40d0`).
+- **Kronos, in the other modes:** `custom_scripts\cursedpointshud.gscc` sets the same flag, once, at match load, in `zm_rb`, `zm_guided`,
+  `zm_rb_survival`, `zm_rb_startroom`, `zm_rb_echo`, `zm_training_course` and `zm_rb_daisy`. `Assets\Lua\cursed_points_hud_post.lua`
+  draws the numbers; its global table `LumenCursedPointsP2` has `enabled` and `Disable()`.
+- The flag only stops the text: Essence and score events are given elsewhere.
+
 ## The ammo count in the weapon circle
-`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, every Zombies mode.
+`lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, where our HUD shows.
 Found with the UI inspector and the public dump (2026-12-18); the places below were tuned on
 screenshots until the user called them **perfectly centred** (2026-12-18). Keep them.
 
@@ -792,6 +839,9 @@ screenshots until the user called them **perfectly centred** (2026-12-18). Keep 
     on the circle's edge at **195, 179** and **269, 179**, under the akimbo numbers (2026-12-18, the
     circle's edge about 81 from its middle; confirmed in-game by the user). They are not in the fire mode
     part (`WeaponAltInstruction`), which holds only the fire mode icons.
+  - **while the corner has the game's look** (option off, melee weapon, other modes) only the tier moves, to
+    **266, 195**: the game has it at 258, 190 and the ammo mod at 198, 196, not mirrored around the circle
+    (looks centred at x 232). Both game places are in the game's own screen file. 191 was a little too high (the user, 2026-12-18).
   - The circle is not centred on the weapon picture (219, 112.5): the first try there and a
     second at 259, 122 were both off.
 - **Melee weapons** (`<game>_me_...`) keep the game's look, except the Ballistic Knife, which
@@ -897,6 +947,42 @@ runs is in `openspec/changes/archive/2026-12-18-bo7-bo6-menu-tabs/design.md`; th
   and keyboard are in use (the stick icon hides then).
 - **Pictures of our own:** `images/<name>.png` of the mod, used by name (`cvp_tab_bo7`). The game keeps them open
   while it runs, so `deploy.ps1` copies only pictures that changed.
+
+## The CVP OPTIONS button and page (2026-12-18)
+
+- First test box, log of 14:44: a click was remembered (`cvpnoarmor` in `kronos_bo6_zmb39`, written to Kronos's
+  `builds.json`, all builds intact), but a new dvar made from the menu was refused (`match dvar false`). So the match has
+  to read the remembered entry. It survived a restart (`remembered as 0 (setting 39)` in the next
+  game start). The match sees it: `CVP OPTIONS: armor=1 hud=1` in `debug_zm_rb.json` (15:02).
+- Right after the lobby appears the settings are still empty: Kronos's lobby script (`mp_bo6_store.gsc`) has not read
+  its file yet. It fills all 40 at once, each only when empty, so a change written before that could replace what the
+  file has. Our page waits until one has text, or 5 seconds in the lobby without any.
+- The lobby's controller routes are in the `navigation` table (`up`, `down`, `left`, `right`) of each button. The game
+  writes them again in `Lobby[0xb844a5a5b69a9834]` (public copy of the menu scripts).
+- The settings screen (`0x62fef28ef5004504`) asks `OPTIONS` for its pages and rows; Kronos's Debug Options add rows
+  the same way. `ACTIONS[0x8ae007e284e3fc26]` opens it at a page. Our own page in it works (second test, 2026-12-18).
+- LOADOUT, AUGMENTS, ZOMBIES SKINS and FIRING RANGE are the widget `0x5347348e83c176eb` (`MPWeaponMenuButton`), its text the
+  field `0x39f7fcec8fcb623d`. It needs no data of its own and takes any size (read in the public copy); CVP OPTIONS uses it.
+- Button events: `0xb0a3c7cac3e03af5` is "got the focus" and `0xe7eefe998522ec88` is "pressed".
+- The settings screen brings up the settings drawer when it closes, unless it was opened "by shortcut" (third value
+  of the open function). A group of rows without a name is shown as UNAVAILABLE.
+
+## A vest level of 0 in the game's own scripts (2026-12-18)
+
+From the public copy of `zm_armor.gsc`, `zm_save.gsc` and `zm_sat_scarab_boss_fight.gsc`; only the division was tried in-game:
+- The game gives level 1 only when a player has no level at all. After our part set 0, a respawn gives 0 again, so a level
+  above 0 later on always comes from a purchase, a quest, a pickup or a GobbleGum.
+- **Saved without a vest, loaded with the armor option off (2026-12-19, user):** no vest, the wall says level 1 for 0 and sells nothing: the
+  game's price list has no level 1. Kronos's save file had no `armor_level` at all (it leaves out zeros). Our rescue
+  (`start_if_saved_without_vest`) never started and the log does not say why; its check needed `is_loading_saved_round` and a level that
+  equals 0. Rewritten: with the option off, any living player at level 0 starts it. It logs level, kind and the loading mark. Works (user).
+  The other way round, saved with level II and loaded with the option on: level 2, 300 of 300 points (log, 2026-12-19).
+- A saved match keeps level 0 and gives it back, but the room for armor points may then be that of level 1 (375). The
+  armor part sets it to 0, or a plate would be divided over 0 levels.
+- One Scarab boss attack takes `maxarmorhealth / platecarrierlevel`: 0 / 0 without a vest, in the Cursed modes too.
+  **Harmless:** `tools/test_tools` tried it in a standard match (`divide_zm_rb.json`, 2026-12-18): `0 / 0` and `375 / 0` both
+  give 0, and the script goes on.
+- `#"is_loading_saved_round"` is the game's function `hash_8b52dcc4e869e5e5` (checked by compiling both names).
 
 ## Finding the real name behind a hash
 The hashes in the screen files (Lua) are plain FNV-1a, 64 bit, of the name in lower case:

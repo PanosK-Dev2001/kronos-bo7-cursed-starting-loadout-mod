@@ -2,7 +2,7 @@
 // Deploy with: .\deploy.ps1 -TestTools
 // (Before 2026-12-17 two tools: test_box and test_essence.)
 //
-// Three tests, each with its switch below (1 = on, 0 = off). They don't get in each
+// Five tests, each with its switch below (1 = on, 0 = off). They don't get in each
 // other's way, but turn on only what you are testing:
 // - Wonder Weapons: every spin of the Mystery Box asks for the map's own Wonder
 //   Weapon, so a test does not wait for luck.
@@ -12,6 +12,9 @@
 //   check prices without playing for it.
 // - Salvage: the same for salvage (the game's currency #"salvage"), to craft
 //   without playing for it.
+// - Dividing by 0: two minutes after round 1 starts, divides by 0 the way the Scarab
+//   boss fight does for a player without a vest, and writes what came out.
+//   Writes kronos/test_tools/divide_<mode>.json.
 // Everything this tool adds starts with tt_.
 //
 // WONDER WEAPONS. How (public copy of the game's scripts, magicbox.gsc): after the
@@ -45,6 +48,12 @@
 // ESSENCE. Given 1 s after the game's flag "begin_round_logic" (round 1 has
 // started): earlier, the game could still set the starting Essence over ours.
 
+// DIVIDING BY 0. The Scarab boss has an attack that takes one vest level of armor:
+// int( maxarmorhealth / platecarrierlevel ) (public copy of the game's scripts). Without a
+// vest both are 0. If the game stops a script there, the fight would break. Each
+// division runs in a thread of its own, so one that stops does not stop the other:
+// a line "started" without a line "result" means the script was stopped.
+
 #using scripts\common\callbacks;
 #using scripts\common\system;
 #using scripts\common\utility;
@@ -67,6 +76,8 @@ function init()
     level.tt_test_ballistic_knife = 0;    // count Ballistic Knives in 3000 rolls of each box list
     level.tt_give_essence = 1;            // every player gets level.tt_essence when round 1 starts
     level.tt_give_salvage = 1;            // every player gets level.tt_salvage then
+
+    level.tt_test_divide_by_zero = 1;     // divide by 0 once, and write what came out
 
     // SETTINGS
     level.tt_essence = 900000;    // the game's own maximum is 999999
@@ -91,6 +102,10 @@ function init()
     {
         level.tt_lines = [];
         level thread tt_count_knives( mode );
+    }
+    if ( level.tt_test_divide_by_zero )
+    {
+        level thread tt_divide_by_zero( mode );
     }
     if ( level.tt_give_essence || level.tt_give_salvage )
     {
@@ -271,6 +286,45 @@ function private tt_save( mode )
         nengine_store_set( level.tt_log_store, key, level.tt_lines[ line_number ] );
     }
     nengine_store_save( level.tt_log_store, "rolls_" + mode );
+}
+
+// ---------------------------------------------------------------------
+// Dividing by 0
+// ---------------------------------------------------------------------
+
+// The numbers live in level fields, so the compiler cannot work them out beforehand.
+function private tt_divide_by_zero( mode )
+{
+    level endon( #"game_ended" );
+    level utility::flag_wait( "begin_round_logic" );
+    wait 120;
+    level.tt_vest_level = 0;
+    level.tt_no_points = 0;
+    level.tt_some_points = 375;
+    level.tt_divide_file = "divide_" + mode;
+    level thread tt_divide_no_points();
+    level thread tt_divide_some_points();
+}
+
+function private tt_divide_no_points()
+{
+    tt_write_division( "0 / 0", "started" );
+    level.tt_result_no_points = int( level.tt_no_points / level.tt_vest_level );
+    tt_write_division( "0 / 0", "result " + ( level.tt_result_no_points ?? "undefined" ) );
+}
+
+function private tt_divide_some_points()
+{
+    wait 1;
+    tt_write_division( "375 / 0", "started" );
+    level.tt_result_some_points = int( level.tt_some_points / level.tt_vest_level );
+    tt_write_division( "375 / 0", "result " + ( level.tt_result_some_points ?? "undefined" ) );
+}
+
+function private tt_write_division( division, text )
+{
+    nengine_store_set( level.tt_log_store, division, text );
+    nengine_store_save( level.tt_log_store, level.tt_divide_file );
 }
 
 // ---------------------------------------------------------------------

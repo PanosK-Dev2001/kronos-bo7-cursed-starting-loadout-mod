@@ -20,6 +20,8 @@
 --                    number of the player (controller). Optional.
 --   before_call      optional, function( log_line, ... ): runs just before the
 --                    game function, with what the game gave it.
+--   own_answer       optional, function( log_line, ... ): when it returns something,
+--                    the game gets that and its own function is not called.
 --   game_hash        filled in by this file: game_hash( kind, name ) gives the
 --                    game's own hash of a name.
 --
@@ -95,6 +97,11 @@ do
       -- Looked up every time: the fix's file may have been loaded again.
       local current_fix = fixes[fix_name]
       current_fix.game_hash = game_hash
+      if state.active and current_fix.own_answer ~= nil then
+        local succeeded, answer = pcall(current_fix.own_answer, log_line, ...)
+        if succeeded and answer ~= nil then return answer end
+        if not succeeded then log_line("ERROR in our own answer: " .. tostring(answer)) end
+      end
       if state.active and current_fix.before_call ~= nil then
         local succeeded, error_message = pcall(current_fix.before_call, log_line, ...)
         if not succeeded then log_line("ERROR before the call: " .. tostring(error_message)) end
