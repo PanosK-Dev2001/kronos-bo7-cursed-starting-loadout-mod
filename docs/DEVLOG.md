@@ -594,3 +594,9 @@ count in the weapon circle.
 | First version of that script wrote no log line at all | It had a `foreach` in the loop that waits, against our own rule, and the game gives no error, so the exact cause is not proven. Rewritten with counters in `level.` fields and a log line for each step |
 | The weapon you start with never uses the build | The game makes its reticle "none" in its own check; we build that weapon once more in the loadout callback |
 | With both in place no map could be booted | The log shows the reticles on the weapons, then the match drops. Third version does only what Kronos does with the camo: it writes the reticle into the build (the user's idea) |
+
+## 2026-12-19: Rogue Run upgrades, and the HUD option there (branch `feature/rogue-run-unlocks`)
+
+1. The game decides everything from one list on the player, so we fill that list instead of touching the pistol, portals or rewards.
+2. Kronos's `challenges.tsv` was the first idea (the user): the launcher checks it by its hash, so a script it is.
+3. The HUD option counts in Rogue Run too, the armor option does not: two separate questions in `init()` now.

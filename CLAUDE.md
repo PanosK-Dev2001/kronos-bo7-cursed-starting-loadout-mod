@@ -7,7 +7,7 @@ HUD improvements. Everything goes into this one mod, and only the Cursed modes c
 With the option "Armor - CVP rework in Standard" (the CVP OPTIONS page in the Zombies lobby, Off at first, `lua/cursed_vanilla_plus_menu_cvp_options_post.lua`,
 2026-12-18) standard and Survival matches start without a vest too; never Directed or Rogue Run.
 Its second option, "HUD - CVP rework in Standard", does the same for our HUD (area name without the compass, self-revive icon
-on the portrait, ammo in the weapon circle): always in the Cursed modes, in standard and Survival only with the option, nowhere
+on the portrait, ammo in the weapon circle): always in the Cursed modes, in standard, Survival and Rogue Run (2026-12-19) only with the option, nowhere
 else. With it Off the GobbleGum slots below are the game's own too (only the START :: EQUIPPED frame fix, the bright numeral boxes and the Pack-a-Punch tier opposite the ammo mod stay), and they get the game's own score feed back, kills in the middle of the screen
 (`lua/cursed_vanilla_plus_score_feed_post.lua`); with it On Kronos's Cursed-style points stay.
 Directed is always as standard with both options Off, whatever the options say (the user's decision, 2026-12-19).
@@ -28,6 +28,7 @@ Weapons picked up from the ground get the player's full Zombie Build in every Zo
 (`scripts/cursed_vanilla_plus_weapon_pickup_builds.gsc`, the user's decision, 2026-12-15); Multiplayer is untouched.
 So do the camos and reticles of BO6 Zombie Builds (`lua/cursed_vanilla_plus_bo6_build_camos_post.lua`, 2026-12-18): it adds what Kronos leaves out of its own
 saved BO6 builds. The reticle also needs `scripts/cursed_vanilla_plus_bo6_build_reticles.gsc`, since Kronos's match script reads no reticle (written into the builds; the starting weapon is swapped some seconds into the match. A version that rebuilt it during loading and test-built every build made matches drop, see `docs/NOTES.md`).
+Rogue Run: every player owns its eight permanent upgrades from the first match (`scripts/cursed_vanilla_plus_rogue_run_unlocks.gsc`, the user's decision, 2026-12-19); nothing is saved.
 So does the map's own Wonder Weapon in the Mystery Box before its quest
 (`scripts/cursed_vanilla_plus_box_wonder_weapons.gsc`, the user's decision, 2026-12-16); in Survival the box gives only the Ray Guns, except with Mister Peeks Mayhem.
 

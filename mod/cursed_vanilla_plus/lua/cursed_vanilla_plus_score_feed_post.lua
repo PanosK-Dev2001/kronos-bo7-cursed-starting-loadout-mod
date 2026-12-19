@@ -1,11 +1,11 @@
--- Cursed Vanilla Plus: the game's own score feed in standard, Survival and Directed matches.
+-- Cursed Vanilla Plus: the game's own score feed in standard, Survival, Directed and Rogue Run matches.
 --
 -- The game shows a kill in the middle of the screen: "+150 Critical Melee Kill". Cursed
 -- shows only numbers beside your player card instead. Kronos gives the other modes
 -- the Cursed way too, in two halves:
 --   1. its script cursedpointshud.gscc turns the text in the middle off
 --   2. its menu file cursed_points_hud_post.lua draws the numbers beside the card
--- Directed always gets the game's own feed back, standard and Survival with the HUD
+-- Directed always gets the game's own feed back, standard, Survival and Rogue Run with the HUD
 -- option of CVP OPTIONS off. Our script (scripts/cursed_vanilla_plus.gsc) undoes half 1 and sets the dvar
 -- SWITCH_DVAR to 1; this file then switches half 2 off, with the switch Kronos's file
 -- has for it. A dvar is a named value of the game that scripts and menu files share.

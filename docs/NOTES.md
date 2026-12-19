@@ -816,6 +816,17 @@ Read 2026-12-18 in Kronos's files and the public game scripts. Our change works 
   (user, and the log: `SCORE FEED the game's own is back, frames waited=1`, no `ARMOR` line).
 - The flag only stops the text: Essence and score events are given elsewhere.
 
+## The permanent upgrades of Rogue Run
+From the public copy of `zm_rb_echo.gsc` (2026-12-19). Not tested in-game yet.
+
+- Eight upgrades, each tied to an online achievement in `level.var_d0ac5374bbc2b3a0`: `start_pistol_uncommon` (71018), `start_pistol_rare` (71020),
+  `extra_portal` (71012), `extra_portal_2` (71007), `unlock_pap_crystals` (71011), `unlock_aether_tools` (71004),
+  `unlock_armor_upgrade` (71019), `unlock_wonder_weapons` (71003).
+- The two portals are separate (places 4 and 5 of the portal list), so owning both gives two more. The pistol is the better of its two.
+- What a player owns: `self.var_e0b80cc615b06c35[ name ]` = 1. Only `zm_rb_echo.gsc` uses these two fields, no quest script.
+- None of the eight is in Kronos's `challenges.tsv`. Adding them there is no way out: the launcher checks that file by its hash, and it is not part of a mod.
+- The best weapon rarity and Pack-a-Punch level follow `level.zm_relic_tier` of the match, not these upgrades.
+
 ## The ammo count in the weapon circle
 `lua/cursed_vanilla_plus_ammo_in_circle_post.lua`, Aetherium theme only, where our HUD shows.
 Found with the UI inspector and the public dump (2026-12-18); the places below were tuned on

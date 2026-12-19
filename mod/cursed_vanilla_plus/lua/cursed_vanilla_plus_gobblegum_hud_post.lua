@@ -1,8 +1,8 @@
 -- Cursed Vanilla Plus: the GobbleGum HUD.
 --
 -- Two fixes, in every Zombies mode and with every HUD theme (the user's
--- decision, 2026-12-15). Only the second one in Directed, and in standard and Survival
--- with the HUD option of CVP OPTIONS off (2026-12-19): our script then sets GAME_HUD_DVAR to 1.
+-- decision, 2026-12-15). Only the second one in Directed, and in standard, Survival
+-- and Rogue Run with the HUD option of CVP OPTIONS off (2026-12-19): our script then sets GAME_HUD_DVAR to 1.
 --   1. EMPTY SLOTS: the GobbleGum slots on the match HUD (right side) stayed on
 --      the screen as empty circles after you used the GobbleGum in them. We hide
 --      each empty slot. The other slots stay where they are. When every
