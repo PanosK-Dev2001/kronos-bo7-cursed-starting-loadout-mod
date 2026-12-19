@@ -811,6 +811,9 @@ Read 2026-12-18 in Kronos's files and the public game scripts. Our change works 
 - **Kronos, in the other modes:** `custom_scripts\cursedpointshud.gscc` sets the same flag, once, at match load, in `zm_rb`, `zm_guided`,
   `zm_rb_survival`, `zm_rb_startroom`, `zm_rb_echo`, `zm_training_course` and `zm_rb_daisy`. `Assets\Lua\cursed_points_hud_post.lua`
   draws the numbers; its global table `LumenCursedPointsP2` has `enabled` and `Disable()`.
+- **Directed (`zm_guided`, 2026-12-19):** it had Kronos's numbers too (user). It is now always as
+  standard with both options off: `cvp_game_hud` = 1, so the empty GobbleGum slots show too. No option reaches it: tested with both on
+  (user, and the log: `SCORE FEED the game's own is back, frames waited=1`, no `ARMOR` line).
 - The flag only stops the text: Essence and score events are given elsewhere.
 
 ## The ammo count in the weapon circle

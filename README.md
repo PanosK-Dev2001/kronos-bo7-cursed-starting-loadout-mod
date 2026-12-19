@@ -22,7 +22,7 @@ The normal Cursed modes, with a few improvements:
   portrait and the ammo count in the weapon circle. In standard and Survival it is an option.
 - **Two fixes beside the ammo, in every Zombies mode:** the Roman numeral boxes are all as bright, and the Pack-a-Punch tier
   sits opposite the ammo mod icon (Aetherium theme).
-- **The game's own score feed in standard and Survival:** kills in the middle of the screen again ("+150 Critical Melee Kill").
+- **The game's own score feed in standard, Survival and Directed:** kills in the middle of the screen again ("+150 Critical Melee Kill").
 - **Tidier menus, in every Zombies mode:** maps in the right order, no broken or
   duplicate operators, the BO6 camos under their own name, the camo categories in our order (with
   Kronos's BO7 cut content split into BO7 Cut and BO7 PAP), and no level widget or mode box cluttering the menus.
@@ -84,6 +84,7 @@ stays as you left it after a restart.
 | HUD - CVP rework in Standard | Standard and Survival matches also show [our HUD](#hud) (Aetherium theme only), and the points of a kill beside your player card as in Cursed (every theme) |
 
 - The Cursed modes always start without armor and show our HUD, whatever the options say. Directed and Rogue Run never do.
+  Directed is always as standard with both options Off.
 - **With the HUD option Off** standard and Survival have the game's own HUD, empty GobbleGum slots and all. That includes its score feed: a kill shows in the
   middle of the screen. Kronos replaces that feed with the Cursed one; we put it back. Only three fixes
   stay: the place of the START :: EQUIPPED frame, the equally bright I / II / III boxes, and with the Aetherium theme the
